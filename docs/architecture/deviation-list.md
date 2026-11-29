@@ -1,0 +1,361 @@
+# 规范偏离清单
+
+> 审计日期：2026-11-30。原则编号对应任务书：P1 SSOT、P2 Canonical、P3 Deep Modules、
+> P4 高内聚低耦合、P5 Locality of Change、P6 Deletion over Accumulation、P7 Enforceable。
+> 严重度：**高** = 已造成真实分叉/门禁失效；**中** = 增加维护成本或隐藏耦合；
+> **低** = 命名/布局不一致，暂不影响行为。对应治理任务见 [`task-pool.md`](./task-pool.md)。
+
+## 汇总
+
+| ID | 类别 | 偏离 | 严重度 | 任务 |
+| --- | --- | --- | --- | --- |
+| DEV-01 | 门禁 | 超时白名单 38 条中 22 条指向不存在的 `src/*` | 高 | GOV-01 |
+| DEV-02 | 门禁 | cycle 检查不解析同包 `@pico/<pkg>` 自引用，隐藏 2 个值循环 | 高 | GOV-01/GOV-03 |
+| DEV-03 | 门禁 | 包层依赖规则不覆盖 apps；`desktop → cli` 无规则可依 | 高 | GOV-01/GOV-16 |
+| DEV-04 | 公开面 | pico-host 211 subpath exports / 114 条 `export *`；35 个无外部消费者 | 高 | GOV-14 |
+| DEV-05 | 公开面 | CLI 88 subpath exports；43 个无外部消费者 | 中 | GOV-14 |
+| DEV-06 | 边界 | Desktop 向 CLI 反向依赖命令值实现 | 高 | GOV-16 |
+| DEV-07 | 边界 | CLI 直接导入 41 个 host 模块，“瘦客户端”叙述不可验证 | 高 | GOV-17 |
+| DEV-08 | 边界 | 外壳导入执行内核工具（`runtime/deadline` 等） | 中 | GOV-08 |
+| DEV-09 | 边界 | remote-gateway 直接依赖 host 具体服务而非端口 | 中 | GOV-17 |
+| DEV-10 | 边界 | storage 依赖 `marked` 并发布 workbar artifact | 中 | GOV-18 |
+| DEV-11 | 契约 | `finishReason` 在 core 是自由字符串，runtime 比较 SDK 字面量 | 中 | GOV-27 |
+| DEV-12 | 内聚 | pico-host 混放 25 个 `desktop-*` 服务（14.9k 行）与通用 host 能力 | 中 | GOV-25 |
+| DEV-13 | 命名 | `input/` 同时表示用户配置与文档输入 | 低 | GOV-30 |
+| DEV-14 | 命名 | 通用 `types.ts` 4 处、`values.ts` 3 处 | 低 | GOV-30 |
+| DEV-15 | 命名 | 包名 `pico-host` 与其余名词包不一致 | 低 | GOV-30 |
+| DEV-16 | 错误 | 2,957 处 `throw new Error` vs 99 个自定义 Error 类；3 处空 catch | 中 | GOV-27 |
+| DEV-17 | 错误 | RPC/Provider/Gateway/Relay 错误码各自维护，无统一 wire 映射 | 中 | GOV-27 |
+| DEV-18 | 日志 | pino 仅 pico-host；desktop main/relay/gateway 用 console；CLI reporter 混合 UI | 中 | GOV-29 |
+| DEV-19 | 配置 | 104 处直接 `process.env`，约 45 个键，无 schema/allowlist | 中 | GOV-28 |
+| DEV-20 | 配置 | 8 个版本化 JSON Store 各自实现版本/锁/原子写 | 中 | GOV-11 |
+| DEV-21 | 工具链 | 各包 tsconfig 严格度不一致；root/desktop 另起一套 | 中 | GOV-04 |
+| DEV-22 | UI | 622 个硬编码颜色、16 个 `!important`、35 个 CSS 文件；无 token 门禁 | 中 | GOV-23 |
+| DEV-23 | UI | `components.tsx`（入度 35）与 `ui-controls.tsx`（24）是 UI 抓包模块 | 中 | GOV-23 |
+| DEV-24 | 生成物 | 14k 行生成价格/能力表无 freshness 门禁；生成 CSS 与其他生成物策略不一 | 低 | GOV-31 |
+| DEV-25 | 文档 | 边界图仍画 `src/*` 兼容层；至少 12 个架构/决策文档引用旧路径 | 中 | GOV-32 |
+| DEV-26 | 状态 | 进程级缓存/锁无统一 `@process-local-cache` 标记；`settingsBySession` 待评审 | 中 | GOV-33 |
+| DEV-27 | 体量 | `desktop-runtime-service` 5,942 行、`agent-runtime` 5,260 行、SQLite Store 4,953 行 | 高 | GOV-25/GOV-26 |
+| DEV-28 | 体量 | Renderer 单 store 4,749 行；`ConversationPage` 2,134 行 | 高 | GOV-20/GOV-21/GOV-22/GOV-24 |
+
+---
+
+## 1. 边界与依赖
+
+### DEV-01 超时白名单已腐化（高，P7）
+
+`scripts/check-architecture-boundaries.mjs` 的 `HANDWRITTEN_TIMEOUT_WHITELIST` 有 38 条，
+其中 **22 条**指向已不存在的旧路径：
+
+```text
+src/approval/manager.ts
+src/code-intelligence/lsp-client.ts
+src/daemon/client.ts
+src/hooks/executors/executor.ts
+src/input/user-config-store.ts
+src/internal/headless-one-shot-runner.ts
+src/mcp/http-client.ts
+src/mcp/stdio-client.ts
+src/mcp/user-config-store.ts
+src/os/process-tree.ts
+src/provider/provider-operation-journal.ts
+src/provider/retry.ts
+src/runtime/agent-recoverable-task-adapter.ts
+src/runtime/runtime-run.ts
+src/storage/atomic-json.ts
+src/storage/file-history-mutation-lease.ts
+src/storage/local-file-storage.ts
+src/storage/owner-lease.ts
+src/tasks/worktree-supervisor.ts
+src/tools/background-manager.ts
+src/tools/bash.ts
+src/tui/system-actions.ts
+```
+
+后果：基线注释声称“既有 25 处”，实际有效条目更少；新增违规可能被不存在的路径掩盖。
+同一文件的 `sourceArea()` 仍保留 `src/input|provider|engine|agent-graph|daemon|runtime`
+分支，`MODEL_PROCESS_ENTRYPOINTS` 也保留 legacy `src/*`。这些是迁移完成后的死配置。
+
+**目标**：白名单只包含当前存在且逐条核验的文件；死分支删除；新增违规无法通过历史路径逃避。
+
+### DEV-02 自引用循环不可见（高，P4/P7）
+
+`scanTypeScriptValueImportCycles` 的 `resolveImportPath` 只处理 `.` 开头的说明符。
+包内代码常通过 `@pico/<同包>/subpath` 或 `@pico/<同包>`（index）自引用：
+pico-host 224 次、runtime 34 次、cli 26 次。当前因此隐藏：
+
+1. `cli/session-args.ts` → `@pico/cli`（index）→ `export * from "./session-args.js"`；
+2. pico-host 7 模块环，由 `atomic-memory-runtime.ts`、`session-permissions.ts`、
+   `session-runtime.ts` 从 `@pico/pico-host`（index）值导入触发。
+
+门禁输出“没有逆依赖”，但包索引实际被当作依赖节点。**目标**：解析同包 subpath 到
+`src`，并把 `@pico/<pkg>` 自身导入纳入 SCC；同时禁止业务模块从本包 index 取实现。
+
+### DEV-03 apps 不在包层门禁内（高，P4/P7）
+
+`PACKAGE_DEPENDENCY_LAYERS` 只列 `packages/*`；`apps/desktop` 与 `apps/mobile` 仅有
+mobile 专用脚本。实际存在 `desktop → cli`（9）、`desktop → runtime`（6）、
+`desktop → pico-host`（13）等边，没有规则说明哪些允许。**目标**：为 apps 定义层规则
+（renderer 只允许协议/纯客户端；main 允许 host 客户端；禁止 renderer → main 实现），
+并把 `desktop → cli` 的例外写入 ADR 或消除。
+
+### DEV-04 / DEV-05 公开面即全部内部（高/中，P3/P6）
+
+- `packages/pico-host/package.json`：211 个 exports；`src/index.ts` 114 条 `export *`。
+  含 tests/scripts/src 后仍 35 个 subpath 无外部消费者。
+- `packages/cli/package.json`：88 个 exports；43 个无外部消费者。
+- `runtime` 123 个 exports（4 无消费者）、`core` 55（4）、`storage` 26（1）。
+
+“每个文件一个 subpath”使内部重构成为潜在破坏性变更，也无法用公开面表达深模块。
+**目标**：按域收敛入口；无消费者 subpath 先删；加导出预算测试。注意 `provider/*`、
+`plugins/*`、`input/*` 通配导出需先确认插件/测试是否依赖。
+
+### DEV-06 Desktop → CLI 反向依赖（高，P4）
+
+`apps/desktop/src/main/command-service.ts` 值导入 `@pico/cli/client-commands`、
+`command-registry`、`command-availability`；preload/renderer 类型导入
+`@pico/cli/command-contracts`。两个外壳共享命令实现是合理需求，但方向错误：
+Desktop 成为 CLI 的下游。**目标**：命令契约/注册表移到中立层（protocol 或新 shared
+包），命令执行实现归属明确；ADR 记录选择。
+
+### DEV-07 CLI 直接使用 host 服务（高，P4/P7）
+
+41 条声明中：
+- 纯类型/纯函数（多数）：`file-history*`、`transcript-event-store`、
+  `transcript-tool-result-hydration`、`pico-paths`；
+- 有状态本地服务：`FileIndex`（`client-repl.tsx` 值导入，本地 `git ls-files`）；
+- 连接：`LocalRuntimeClient`（合法）。
+
+`ARCHITECTURE.md §2.1` 与 `docs/architecture/00-overview.md` 都叙述 TUI 只经
+`LocalRuntimeClient`；`architecture-invariants.test.ts` D14 只拦截引擎装配面。
+**目标**：先 ADR 明确“纯 client 投影/本地只读索引”是否允许；把投影函数迁到
+`transcript-replica`/core；把服务类导入改为纯端口或 RPC；门禁建立 CLI→host allowlist。
+
+### DEV-08 外壳 → runtime 工具函数（中，P4）
+
+`apps/desktop/src/main/{application,computer-use-executor,remote-management-service,runtime-supervisor}.ts`
+导入 `@pico/runtime/deadline`；`application.ts` 还导入 `provider-retry` 的 `sleepForRetry`；
+`remote-management.ts` 导入 `runtime/host-shell`。外壳不应把执行内核当工具库。
+**目标**：deadline/backoff 下沉到 core（D4/D5），Provider retry 的 sleep 改为 core；
+`host-shell` 属于 host/runtime-host 适配，Desktop 改走 host 公开能力。
+
+### DEV-09 remote-gateway → host 具体服务（中，P4）
+
+`packages/remote-gateway/src/{policy,relay-config,server}.ts` 依赖
+`@pico/pico-host/local-runtime-client`、`workspace-registration`、`workspace-trust`、
+`pico-paths`。同机部署合理，但 `RuntimeAccessSession` 的文档目标是“不依赖 HTTP/WS/
+Electron”，进一步复用（微信/企微适配器）会被 host 具体模块限制。
+**目标**：网关只依赖 `RuntimeClient` 端口 + protocol；host 在组合根注入具体实现。
+
+### DEV-10 storage 吸收内容/UI 语义（中，P3/P4）
+
+- `storage/package.json` 依赖 `marked`；
+- `sqlite/markdown-inline-media.ts` 解析 Markdown 并调用
+  `sqlite-session-workbar-repository.publishArtifactSnapshotLocked`；
+- `sqlite-session-workbar-repository.ts`（42KB）同时是 workbar 状态与 artifact 快照发布者。
+
+持久化层负责 schema/事务是合理的；Markdown 解析与 artifact 发布策略不属于数据访问。
+**目标**：Markdown→媒体引用投影移到 core/runtime 纯函数；storage 只接收结构化引用；
+artifact 发布归 host；删除 storage 的 `marked` 依赖。
+
+## 2. 契约与命名
+
+### DEV-11 Provider finishReason 泄漏（中，P1/P2）
+
+`core/provider-interface.ts:37,58` 把 `finishReason` 定义为 `string`；runtime
+`agent-engine.ts:1587` 与 `full-compactor.ts:459` 直接比较 `"length"`；host
+`ai-sdk-provider.ts` 比较 `"error" | "interrupted" | "other"` 等 SDK 词表。
+内核因此依赖具体 SDK 的字符串。**目标**：core 定义 `FinishReason` 枚举/映射，
+Provider adapter 负责归一化，runtime 只消费归一化值。
+
+### DEV-12 pico-host 的 Desktop 子域（中，P4）
+
+25 个 `desktop-*` 文件、14,899 行：`desktop-runtime-service`(5942)、
+`desktop-provider-config-service`(1766)、`desktop-atomic-memory-service`(1157)、
+`desktop-*-request-handlers`、`desktop-transcript-persistence`、`desktop-review`、
+`desktop-rewind-service`、`desktop-workbar-*`。它们是 daemon 对 Desktop 协议的实现，
+放在 pico-host 可运行，但包名/命名把“产品”与“宿主”混在一起。
+**目标**：不急于搬包；先在 pico-host 内按域切分并明确 `desktop-*` 只允许通过
+`DesktopRuntimeService` 端口访问，避免其他 host 模块直接依赖这些服务。
+
+### DEV-13 `input/` 名称过载（低，P5）
+
+`pico-host/src/input/` 同时包含：
+- 用户/项目配置：`pico-config.ts`、`user-config-store.ts`、`effective-config.ts`、
+  `project-initializer.ts`、`session-settings.ts`；
+- 文档/附件：`document-*`、`context-attachments.ts`、`mentions.ts`、`prepare-prompt.ts`、
+  `skill-activation.ts`、`agent-activation.ts`。
+
+“input”既指用户输入又指附件输入。**目标**：命名规则先定（GOV-30），只重命名高混淆项；
+不做整目录搬迁。
+
+### DEV-14 通用 `types.ts` / `values.ts`（低，P5）
+
+`types.ts`：`cli/tui/commands`、`pico-host/code-intelligence`、`pico-host/hooks`、
+`pico-host/process-sandbox`；`values.ts`：`desktop/renderer/runtime-projections`、
+`workbar-panels`、`timeline.ts` 内联。通用名导致 IDE 跳转与所有权不清。
+**目标**：新文件禁止裸 `types.ts`/`values.ts`；存量按域改名。
+
+### DEV-15 包名不一致（低，P5）
+
+`@pico/pico-host` 是唯一带产品前缀的包；其余为 `core/storage/runtime/...`。
+改名影响所有 import 与发行包，收益低。**目标**：记录命名约定，不重命名。
+
+## 3. 错误处理与日志
+
+### DEV-16 错误身份不统一（中，P1/P2）
+
+- `throw new Error(`：**2,957** 处；`export class *Error`：**99** 个；空 catch 3 处。
+- 高频分布：`sqlite-memory-item-store`(114)、`file-history-runtime`(79)、
+  `agent-runtime`(74)、`transcript-event-store`(64)、`renderer/runtime.ts`(59)。
+- 常见模式：同一模块内用 `String(error)` / `errorMessage` 反复转换（36 个
+  `errorMessage` 定义），错误 `code` 只在部分路径保留。
+
+**后果**：RPC/UI 无法可靠区分“参数错误 / 冲突 / 不可用 / 超时 / 内部错误”；
+重试分类依赖字符串或 provider 专用类。**目标**：core 定义错误类别与稳定 code，
+协议层统一映射；业务抛出携带 code 的错误；保留 99 个领域类的语义，不让它们各自发明
+wire 字符串（与 GOV-27 合并）。
+
+### DEV-17 wire 错误码各自维护（中，P1）
+
+`protocol/runtime/errors.ts`、`remote-error.ts`、`remote-gateway/errors.ts`、
+`remote-relay` 的 `RelayError`、`pico-host/local-runtime-client.RuntimeClientError`
+各自定义 code 集合。数种 `INVALID_PARAMS`/`CONFLICT` 重复但无共享常量。
+**目标**：core 定义类别，protocol/remote 各自投影；远端错误保留脱敏边界。
+
+### DEV-18 日志策略分叉（中，P1/P7）
+
+| 区域 | 事实 |
+| --- | --- |
+| pico-host | `logger.ts` 用 pino；33 处导入 host/相对 logger |
+| desktop main | 15 处 `console.error`，无结构化 logger |
+| remote-relay | 6 处 `console.log/error`（CLI 输出） |
+| remote-gateway | 1 处；主要经注入 output |
+| CLI | `terminal-reporter.ts` 9 处 `console.log`（这是 TUI 输出，不是运维日志） |
+
+**目标**：定义 `Logger` 端口（debug/info/warn/error + 结构化字段）；pico-host 用 pino
+实现，Desktop main/relay/gateway 用 console adapter；CLI 的 `TerminalReporter` 明确是
+产品输出，不走 logger。禁止生产代码裸 `console.*`（白名单：CLI 输出、启动失败兜底）。
+
+## 4. 配置与环境
+
+### DEV-19 环境变量无单一清单（中，P1）
+
+`process.env` 直接引用 **104** 处，约 45 个键；高频：`SystemRoot` 7、`PATH` 4、
+`PICO_*` 10+、`LLM_*` 5、`OPENCODE_DB_PATH` 2。分布：
+runtime `host-shell.ts`(5)、pico-host `agent-runtime.ts`(5)、cli `model-commands.ts`(5)、
+desktop `forge.config.ts`(5)、runtime-host `workbar-terminal-authority.ts`(4)。
+
+`PICO_HOME` 已收敛到 `pico-host/pico-paths.resolvePicoHome`（1 处读取），是正面例子。
+**目标**：host 定义 `PicoEnv` schema（键、必填、解析、敏感标记），启动时一次性解析并注入；
+仅平台探测（SystemRoot/ProgramFiles/PATH）允许白名单直读；门禁禁止新增裸读。
+
+### DEV-20 配置 Store 版本/锁分叉（中，P1）
+
+8 个 Store（D9）；版本常量分散：`USER_CONFIG_VERSION=1`、`TRUST_STORE_VERSION=1`、
+Hook trust `STORE_VERSION=2`、SQLite operational schema 多 scope、`memory.sqlite` v20。
+各自实现 temp+rename、锁、revision。**目标**：版本化 JSON primitive + 迁移注册表；
+SQLite schema 保持 storage 单一所有者。
+
+## 5. 构建与工具链
+
+### DEV-21 tsconfig 严格度漂移（中，P7）
+
+- 根 `tsconfig.json`：`strict`、`noUnused*`、`noUncheckedIndexedAccess`，但**无**
+  `exactOptionalPropertyTypes`；只 include `src` + 一个 d.ts。
+- `packages/cli` 与 `packages/pico-host`：有 `exactOptionalPropertyTypes`；
+  `core/protocol/runtime/storage` 没有。
+- `pico-host`/`cli` 无 `noUnusedLocals`（core/protocol 有）。
+- `apps/desktop` 另有 `tsconfig.base.json`；main/preload/renderer 三套 include。
+- 每包 `tsc -p tsconfig.json`，无 `composite/references`，无共享 base。
+
+**后果**：同样的可选属性写法在不同包行为不同；CI 通过不代表所有包同等严格。
+**目标**：单一 `tsconfig.base.json`（strict + exactOptional + noUnused + noUnchecked），
+各包仅声明 `lib/types/include`；桌面三套 extends；先跑一遍基线并记录不可避免例外。
+
+### DEV-22 / DEV-23 设计系统未门禁化（中，P1/P7）
+
+- 35 个 CSS 文件、14,841 行；622 个十六进制颜色；16 个 `!important`
+  （`styles.css` 13、`InspectorPanel.css` 1、`motion.css` 1、`commands.css` 1）。
+- `astryx-theme/pico.css` 700 行/139 个颜色是生成文件（见 DEV-24），不是手写债务。
+- `components.tsx` 入度 35，混放通用 `Button/IconButton` 与产品
+  `CapabilityList/WorkspaceModeBadge`；`ui-controls.tsx` 入度 24，表单原语。
+- 动效 token 已在近期治理（`motion.css` / `--motion-*`），**本项不重复该工作**。
+
+**目标**：通用原语独立模块并禁止页面直接引 Astryx 内部路径；颜色/间距只允许 token
+（生成主题除外）；门禁以 baseline 方式阻止新增硬编码；逐步迁移 `ToolPanels.css`(139)
+与 `styles.css`(59) 的高频色值。`!important` 只允许在跨 astryx 覆盖处并注明原因。
+
+### DEV-24 生成物策略不一致（低，P1/P7）
+
+- `packages/pico-host/src/model-pricing.generated.ts` 14,176 行；
+  `model-capabilities.generated.ts` 14 行；`apps/mobile/src/terminal.generated.ts`；
+  `apps/desktop/src/renderer/astryx-theme/pico.css`（构建生成）。
+- `.prettierignore` 只忽略 mobile terminal 与 docs 图；生成 TS 仍进入 lint/format 视野。
+- 无 freshness 测试：脚本更新后生成文件可能与源数据/脚本不一致。
+
+**目标**：统一生成物标记；加 freshness gate（生成脚本 + `--check`）；生成文件不参与
+人工风格修改，但类型/构建仍校验。
+
+## 6. 文档
+
+### DEV-25 架构文档漂移（中，P1）
+
+- `docs/architecture/pico-package-boundaries.architecture.json/html` 仍包含
+  `legacy-src` 组件，说明“旧 src 入口保留兼容导出”；实际 `src/` 只有 4 个进程入口，
+  `scanRootSourceLayout` 已禁止其他文件。
+- `docs/architecture/01-engine.md`、`02-tools.md`、`04-provider-entry.md`、
+  `13-progressive-disclosure.md` 等文档仍以 `src/...` 为路径基准；
+  部分已标注“部分过期”，但路径会误导定位。
+- `docs/decisions/24a` 等决策文档引用 `src/storage/...`（历史记录可接受，但当前入口应补链接）。
+- `ARCHITECTURE.md §13` 的依赖图未画 `remote-gateway → pico-host/runtime`、
+  `desktop → cli`、`runtime-host → runtime`。
+
+**目标**：更新/删除冻结图；旧路径文档加“历史路径 → 当前包路径”对照；ADR 记录新图。
+
+## 7. 状态与体量
+
+### DEV-26 进程级状态无标记（中，P2/P4）
+
+`dependency-graph.md §5` 列出 17 处模块级可变状态；全仓没有 `@process-local-cache`
+标记。特别是：
+
+- `pico-host/input/session-settings.ts:91` `settingsBySession`：内存 session 设置缓存，
+  与 durable session settings 的一致性未在类型/注释中声明；
+- `pico-host/client-capability-grants.ts` 全局单例授权；
+- `pico-host/atomic-memory-runtime.ts` 待提取 Map。
+
+**目标**：逐个判定“可重建缓存 / 进程内锁 / 事实权威”；前者加标记与重建路径注释，
+后者必须持久化或降级为缓存；加一条 review 检查项（ADR-0001 模板）。
+
+### DEV-27 宿主 god 服务（高，P5）
+
+- `pico-host/desktop-runtime-service.ts` 5,942 行：实现大量 RPC 方法，已拆出
+  `desktop-*-request-handlers` 但主体仍集中。
+- `pico-host/agent-runtime.ts` 5,260 行：装配、运行、工具、记忆、经验、图执行混合。
+- `storage/sqlite/sqlite-runtime-event-store.ts` 4,953 行；
+  `sqlite-memory-item-store.ts` 3,783；`sqlite-runtime-control-store.ts` 2,934。
+
+**目标**：按协议/领域切分 service，保留一个稳定门面；每次切分以现有集成测试验收，
+不改变公开方法。SQLite Store 优先抽查询/迁移/行解码模块，不重写 SQL。
+
+### DEV-28 Renderer god store / god page（高，P5）
+
+- `apps/desktop/src/renderer/runtime.ts` 4,749 行、44 个 hooks；17 个模块直接导入，
+  另有 15 个经 `runtime-context`。
+- `pages/ConversationPage.tsx` 2,134 行、29 个 hooks：提交/模式/编辑/审批/工作栏/快捷键/
+  引述/项目选择。
+- `TaskExperiencePanel.tsx` 1,902、`MemoryPage.tsx` 1,814。
+
+**目标**：按域拆 action/hook（pending sends、provider/config、sessions/conversation、
+memory/experience），`runtime.ts` 只做组合与稳定 context；页面拆为容器 + 子组件。
+以 `tests/integration/desktop` 现有行为测试 + renderer typecheck 验收，不改视觉。
+
+## 8. 测试与验收偏离（观察，非缺陷）
+
+- 测试以 `tests/integration` 为主（577 文件），符合 `AGENTS.md`“只写集成测试”的约束；
+  但 `architecture-invariants.test.ts` 以正则断言源码文本（14 处 `assert.match/doesNotMatch`），
+  修复代码形状时需同步改测试。这是**有意的活体追踪**，不应简单删除；新增门禁应优先
+  用 AST/行为测试，避免继续增加源码字符串断言。
+- `package.json` 的 `lint` 使用 `--no-error-on-unmatched-pattern`；若目标文件被删除，
+  lint 不会失败。建议在 CI 另跑 `check:architecture`（已包含）并显式列文件存在性。
