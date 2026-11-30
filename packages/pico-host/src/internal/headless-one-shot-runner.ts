@@ -33,7 +33,7 @@ import {
 import { resolvePicoHome, resolvePicoPaths } from "../pico-paths.js";
 import type { CredentialVault } from "../provider/credential-vault.js";
 import { loadEffectiveModelRuntime } from "../provider/effective-model-runtime.js";
-import { DEFAULT_PROVIDER_TIMEOUT_MS, type LLMProvider } from "@pico/core";
+import { DEFAULT_PROVIDER_TIMEOUT_MS, computeBackoffDelay, type LLMProvider } from "@pico/core";
 import type { ModelProviderConfig } from "../provider/model-router.js";
 import { coordinateReasoningLevel } from "@pico/runtime";
 import {
@@ -1808,7 +1808,11 @@ async function releaseCaseLocks(locks: ExclusiveCaseLocks): Promise<boolean> {
 function schedulePendingLockRelease(locks: ExclusiveCaseLocks): void {
   const state = pendingLockReleases.get(locks) ?? { attempt: 0 };
   if (state.timer) return;
-  const delayMs = Math.min(1_000, 10 * 2 ** Math.min(state.attempt, 7));
+  const delayMs = computeBackoffDelay({
+    attempt: Math.min(state.attempt, 7),
+    baseMs: 10,
+    maxMs: 1_000,
+  });
   state.attempt++;
   state.timer = scheduleUnrefDeadline(() => {
     state.timer = undefined;

@@ -3,6 +3,7 @@ import { lstatSync, readdirSync, type BigIntStats, type Dirent } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { computeBackoffDelay } from "@pico/core";
 import {
   type VerifiedEvidenceDirectory,
   withVerifiedEvidenceDirectory,
@@ -609,7 +610,11 @@ function decodeRetentionIntent(row: Record<string, unknown>): BlobGcIntent {
 }
 
 function retryDelayMs(attemptCount: number): number {
-  return Math.min(60 * 60_000, 1_000 * 2 ** Math.min(12, Math.max(0, attemptCount - 1)));
+  return computeBackoffDelay({
+    attempt: Math.min(12, Math.max(0, attemptCount - 1)),
+    baseMs: 1_000,
+    maxMs: 60 * 60_000,
+  });
 }
 
 function boundedError(error: unknown): string {

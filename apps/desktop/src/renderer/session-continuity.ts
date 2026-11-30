@@ -1,3 +1,4 @@
+import { computeBackoffDelay } from "@pico/core/backoff";
 import {
   type RuntimeParams,
   type RuntimePlanControlSnapshot,
@@ -254,7 +255,11 @@ export class DesktopSessionContinuity {
 
   private scheduleRetry(binding: Binding): void {
     if (!this.isCurrent(binding) || binding.retryTimer) return;
-    const delay = Math.min(250 * 2 ** binding.retryAttempt, 5_000);
+    const delay = computeBackoffDelay({
+      attempt: binding.retryAttempt,
+      baseMs: 250,
+      maxMs: 5_000,
+    });
     binding.retryAttempt += 1;
     binding.retryTimer = setTimeout(() => {
       binding.retryTimer = undefined;

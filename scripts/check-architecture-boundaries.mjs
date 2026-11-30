@@ -445,7 +445,7 @@ const PACKAGE_DEPENDENCY_LAYERS = {
   // Wire validation reuses pure Core Goal contracts; no Runtime/Storage dependency.
   protocol: ["core"],
   "transcript-replica": ["protocol"],
-  "remote-client": ["protocol"],
+  "remote-client": ["core", "protocol"],
   "remote-gateway": ["core", "storage", "protocol", "runtime", "runtime-host", "pico-host"],
   "runtime-host": ["core", "runtime"],
   "pico-host": ["core", "storage", "runtime", "protocol", "runtime-host"],

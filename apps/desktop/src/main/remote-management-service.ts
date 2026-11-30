@@ -1,3 +1,4 @@
+import { computeBackoffDelay } from "@pico/core";
 import { waitForDelay } from "@pico/runtime/deadline";
 import { access } from "node:fs/promises";
 import {
@@ -166,7 +167,12 @@ export class RemoteManagementService {
             return;
           }
           await (this.dependencies.delay ?? waitForDelay)(
-            STARTUP_RECOVERY_BACKOFF_MS * 2 ** attempt,
+            computeBackoffDelay({
+              attempt,
+              baseMs: STARTUP_RECOVERY_BACKOFF_MS,
+              // 仅 attempt 0..2 可达（1s/2s/4s），封顶等于最后一次延迟。
+              maxMs: STARTUP_RECOVERY_BACKOFF_MS * 4,
+            }),
           );
         }
       }

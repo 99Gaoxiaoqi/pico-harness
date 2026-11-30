@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { randomBytes } from "node:crypto";
 import { WebSocket } from "ws";
+import { computeBackoffDelay } from "@pico/core";
 import { createRelayHostSession } from "@pico/protocol/relay-crypto";
 import { RELAY_MAX_FRAME_BYTES, type RemoteRelayEndpoint } from "@pico/protocol/relay";
 
@@ -247,7 +248,8 @@ export class GatewayRelay {
       this.status.lastError ??= "连接中断，正在重新连接";
       this.timer = setTimeout(
         () => this.connect(),
-        Math.min(30_000, 500 * 2 ** Math.min(this.attempt++, 6)) + Math.floor(Math.random() * 250),
+        computeBackoffDelay({ attempt: this.attempt++, baseMs: 500, maxMs: 30_000 }) +
+          Math.floor(Math.random() * 250),
       );
     });
   }

@@ -136,7 +136,9 @@ pico-harness/
 `core` 不依赖其他 workspace 包，是依赖图的基础层。纯原语只允许无 I/O、无平台 API 的
 纯函数（ADR-0012）；业务策略、UI 文案与显示宽度逻辑不得下沉到 core。各层调用方直接
 从 `@pico/core` 导入这些原语；架构门禁禁止在 core 之外重新定义 `isRecord` /
-`errorMessage` / `isNodeCode`（canonical 文件为 `json.ts` / `errors.ts`）。
+`errorMessage` / `isNodeCode`（canonical 文件为 `json.ts` / `errors.ts`）。退避指数
+计算统一使用 `computeBackoffDelay`，工程测试禁止在 `packages/*/src`、`apps/*/src`
+新增 `2 **` / `Math.pow(2, …)` 退避字面量（baseline 例外逐条登记）。
 
 Transcript 入口语义（`TranscriptEntryData`、`TranscriptToolCallStatus`）唯一权威位于
 `core/transcript-entry-contract.ts`，durable 校验由 `core/durable-transcript-contract.ts`

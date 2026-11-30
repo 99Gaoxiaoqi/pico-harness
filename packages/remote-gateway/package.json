@@ -28,6 +28,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@pico/core": "*",
     "@pico/protocol": "*",
     "@pico/pico-host": "*",
     "@pico/storage": "*",
