@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { JsonObject, RuntimeUserInput } from "@pico/protocol";
 import { resolvePicoHome, resolvePicoPaths } from "./pico-paths.js";
+import { canonicalizeWorkspacePath } from "@pico/storage/workspace-path";
 import {
   FIRST_SEND_CLAIM_RETENTION_MS,
   MAX_FIRST_SEND_CLAIMS,
   MAX_IDEMPOTENCY_RECORDS,
-  normalizeWorkspacePath,
   parseDesktopQueuedInputRecord,
   requireNonEmpty,
   type DesktopConversationStateStoreLike,
@@ -44,7 +44,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
   }
 
   async listWorkspaceQueued(workspacePath: string): Promise<DesktopQueuedInput[]> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     return this.withWorkspace(canonical, (lease) =>
       lease.transaction("read", () => {
         const rows = lease.database
@@ -68,7 +68,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
   }
 
   async listQueued(workspacePath: string, sessionId: string): Promise<DesktopQueuedInput[]> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalizedSessionId = requireNonEmpty(sessionId, "sessionId");
     return this.withWorkspace(canonical, (lease) =>
       lease.transaction("read", () => {
@@ -92,7 +92,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
   ): Promise<DesktopQueuedInput> {
     const queued: DesktopQueuedInput = {
       queueId: this.generateId(),
-      workspacePath: normalizeWorkspacePath(workspacePath),
+      workspacePath: this.workspaceIdentity(workspacePath),
       sessionId: requireNonEmpty(sessionId, "sessionId"),
       input,
       createdAt: this.now(),
@@ -127,7 +127,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
   }
 
   async removeQueued(workspacePath: string, queueId: string): Promise<void> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalized = requireNonEmpty(queueId, "queueId");
     this.withWorkspace(canonical, (lease) =>
       lease.transaction("write", () => {
@@ -144,7 +144,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
     queueId: string,
     input: RuntimeUserInput,
   ): Promise<DesktopQueuedInput | undefined> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalizedSessionId = requireNonEmpty(sessionId, "sessionId");
     const normalizedQueueId = requireNonEmpty(queueId, "queueId");
     const canonicalInput = parseDesktopQueuedInputRecord(input);
@@ -176,7 +176,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
     sessionId: string,
     queueId: string,
   ): Promise<boolean> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalizedSessionId = requireNonEmpty(sessionId, "sessionId");
     const normalizedQueueId = requireNonEmpty(queueId, "queueId");
     return this.withWorkspace(canonical, (lease) =>
@@ -197,7 +197,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
     sessionId: string,
     queueIds: readonly string[],
   ): Promise<DesktopQueuedInput[] | undefined> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalizedSessionId = requireNonEmpty(sessionId, "sessionId");
     const normalizedQueueIds = queueIds.map((queueId) => requireNonEmpty(queueId, "queueId"));
     if (new Set(normalizedQueueIds).size !== normalizedQueueIds.length) {
@@ -236,7 +236,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
     sessionId: string,
     queueId: string,
   ): Promise<DesktopQueuedInput[] | undefined> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalizedSessionId = requireNonEmpty(sessionId, "sessionId");
     const normalizedQueueId = requireNonEmpty(queueId, "queueId");
     return this.withWorkspace(canonical, (lease) =>
@@ -263,7 +263,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
   }
 
   async clearQueued(workspacePath: string, sessionId: string): Promise<void> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalizedSessionId = requireNonEmpty(sessionId, "sessionId");
     this.withWorkspace(canonical, (lease) =>
       lease.transaction("write", () => {
@@ -278,7 +278,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
     workspacePath: string,
     key: string,
   ): Promise<Pick<DesktopIdempotencyRecord, "requestFingerprint" | "result"> | undefined> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalized = requireNonEmpty(key, "idempotencyKey");
     return this.withWorkspace(canonical, (lease) =>
       lease.transaction("read", () => {
@@ -301,7 +301,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
     workspacePath: string,
     key: string,
   ): Promise<DesktopFirstSendClaim | undefined> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalized = requireNonEmpty(key, "idempotencyKey");
     return this.withWorkspace(canonical, (lease) => {
       const row = lease.transaction("read", () =>
@@ -323,7 +323,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
     sessionId: string,
     requestFingerprint: string,
   ): Promise<DesktopFirstSendClaim> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalizedKey = requireNonEmpty(key, "idempotencyKey");
     const normalizedSessionId = requireNonEmpty(sessionId, "sessionId");
     const normalizedFingerprint = requireNonEmpty(requestFingerprint, "requestFingerprint");
@@ -350,7 +350,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
     workspacePath: string,
     key: string,
   ): Promise<DesktopRewindClaim | undefined> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalizedKey = requireNonEmpty(key, "idempotencyKey");
     return this.withWorkspace(canonical, (lease) =>
       lease.transaction("read", () =>
@@ -367,7 +367,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
     operationId: string,
     requestFingerprint: string,
   ): Promise<DesktopRewindClaim> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalizedKey = requireNonEmpty(key, "idempotencyKey");
     const claim: DesktopRewindClaim = {
       workspacePath: canonical,
@@ -409,7 +409,7 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
     requestFingerprint: string,
     result: JsonObject,
   ): Promise<void> {
-    const canonical = normalizeWorkspacePath(workspacePath);
+    const canonical = this.workspaceIdentity(workspacePath);
     const normalized = requireNonEmpty(key, "idempotencyKey");
     this.withWorkspace(canonical, (lease) =>
       lease.transaction("write", () => {
@@ -447,6 +447,11 @@ export class SqliteDesktopConversationStateStore implements DesktopConversationS
         pruneIdempotency(lease.database);
       }),
     );
+  }
+
+  /** Single physical workspace identity (storage canonical) for every row key and column. */
+  private workspaceIdentity(workspacePath: string): string {
+    return canonicalizeWorkspacePath(requireNonEmpty(workspacePath, "workspacePath"));
   }
 
   private withWorkspace<T>(

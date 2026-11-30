@@ -1167,7 +1167,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       readonly runStatus?: RuntimeRunRecord["status"];
     }[];
   }> {
-    const canonical = await this.options.runtimeService.canonicalizeWorkspacePath(workspacePath);
+    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
     await this.options.reconcilePlanControl?.(canonical, sessionId);
     // The subscription reads a fixed durable watermark. Pending desktop entries
     // publish their own advance when committed; waiting for the writer queue here
@@ -1469,7 +1469,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     includeArchived = false,
     context?: TerminalClientContext,
   ): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.canonicalizeWorkspacePath(workspacePath);
+    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
     const sideChats = this.sideChatAuthority(canonical, context);
     if (!isRemoteTerminalContext(context)) await sideChats.recover();
     const hiddenSessionIds = new Set(sideChats.list().map((lease) => lease.targetSessionId));
@@ -1494,7 +1494,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   }
 
   private async getSession(workspacePath: string, sessionId: string): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.canonicalizeWorkspacePath(workspacePath);
+    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
     return { session: await this.requireSession(canonical, sessionId) };
   }
 
@@ -1504,7 +1504,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     sessionId = createCliSessionId(),
     modelRouteId?: string,
   ): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.canonicalizeWorkspacePath(workspacePath);
+    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
     const session = new Session(sessionId, canonical, {
       persistence: true,
       picoHome: this.picoHome,
@@ -1534,7 +1534,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     sessionId: string,
     archived: boolean,
   ): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.canonicalizeWorkspacePath(workspacePath);
+    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
     await this.requireSession(canonical, sessionId);
     await sessionMemoryLane.run(
       this.memoryLaneKey(canonical, sessionId),
@@ -1565,7 +1565,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     sessionId: string,
     pinned: boolean,
   ): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.canonicalizeWorkspacePath(workspacePath);
+    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
     await this.requireSession(canonical, sessionId);
     await this.withWorkspaceSessionStore(canonical, (store) =>
       store.setSessionPinned(sessionId, pinned, this.now),
@@ -1947,7 +1947,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     params: RuntimeRequest<"sideChat.close">["params"],
     context?: TerminalClientContext,
   ): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.canonicalizeWorkspacePath(
+    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(
       params.workspacePath,
     );
     const authority = this.sideChatAuthority(canonical, context);
@@ -2985,7 +2985,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     readonly replayOnly?: true;
     readonly resolvedInput?: ResolvedRuntimeUserInput;
   }): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.canonicalizeWorkspacePath(
+    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(
       params.workspacePath,
     );
     const input = normalizeRuntimeUserInput(params.input);
@@ -3305,7 +3305,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     );
     const sessionId = typeof result["sessionId"] === "string" ? result["sessionId"] : undefined;
     if (sessionId) {
-      const canonical = await this.options.runtimeService.canonicalizeWorkspacePath(workspacePath);
+      const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
       await this.conversationStateStore.clearQueued(canonical, sessionId);
     }
     return result;
@@ -3958,7 +3958,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     rootSessionId: string,
     runId: string,
   ): Promise<boolean> {
-    const canonical = await this.options.runtimeService.canonicalizeWorkspacePath(workspacePath);
+    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
     const graphMode = ["graph", "swarm"].includes(
       (await this.readPersistedSessionSettings(canonical, rootSessionId))?.orchestrationMode ??
         "default",

@@ -5,7 +5,7 @@ import type {
   ShutdownOwnershipFence,
 } from "./local-runtime-service.js";
 import { WorkspaceRegistrationStore } from "./workspace-registration.js";
-import { canonicalizeWorkspacePath } from "./workspace-registry.js";
+import { resolveWorkspaceTopLevel } from "./workspace-registry.js";
 
 type HostState = "stopped" | "starting" | "running" | "stopping";
 
@@ -115,7 +115,7 @@ export class LocalDaemonHost<RunResult = unknown> {
   }
 
   async runCronJobNow(workspacePath: string, cronJobId: string): Promise<RunResult> {
-    const canonical = await canonicalizeWorkspacePath(workspacePath);
+    const canonical = await resolveWorkspaceTopLevel(workspacePath);
     const runtime = this.cronRuntimes.get(canonical);
     if (!runtime) throw new Error(`工作区尚未启动 Cron runtime: ${canonical}`);
     return runtime.runNow(cronJobId);
