@@ -170,8 +170,10 @@ type NormalizedWorkbarTerminalOptionKey =
   | "stopGraceMs"
   | "now";
 
-interface NormalizedWorkbarTerminalAuthorityOptions
-  extends Omit<WorkbarTerminalAuthorityOptions, NormalizedWorkbarTerminalOptionKey> {
+interface NormalizedWorkbarTerminalAuthorityOptions extends Omit<
+  WorkbarTerminalAuthorityOptions,
+  NormalizedWorkbarTerminalOptionKey
+> {
   readonly maxRunningPerSession: number;
   readonly maxRunningTotal: number;
   readonly maxRecords: number;

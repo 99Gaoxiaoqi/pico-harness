@@ -863,7 +863,9 @@ export async function connectResolvedRuntimeHost(
           livenessIntervalMs,
           retiredSlotTtlMs,
           retiredEntryTtlMs,
-          ...(input.onLivenessProbe === undefined ? {} : { onLivenessProbe: input.onLivenessProbe }),
+          ...(input.onLivenessProbe === undefined
+            ? {}
+            : { onLivenessProbe: input.onLivenessProbe }),
         }),
       };
     }
