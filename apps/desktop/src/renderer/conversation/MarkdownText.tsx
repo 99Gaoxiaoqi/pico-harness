@@ -5,6 +5,7 @@ import {
 } from "@astryxdesign/core/Markdown";
 import {
   isSafeMarkdownHref,
+  registeredMedia,
   sanitizeMarkdownText,
   type RuntimeMediaReference,
 } from "@pico/protocol";
@@ -197,24 +198,6 @@ function filterToken(token: Token, taskPrefix: string): string {
   }
   const nested = (token as Token & { tokens?: Token[] }).tokens;
   return nested ? filterHtml(token.raw, nested, taskPrefix) : token.raw;
-}
-
-/** Exact registered destinations only; schemes supplied by model text never grant access. */
-export function registeredMedia(
-  destination: string,
-  media: readonly RuntimeMediaReference[],
-): RuntimeMediaReference | undefined {
-  if (destination.startsWith("pico://artifact/"))
-    return media.find(
-      (reference) => destination === `pico://artifact/${encodeURIComponent(reference.artifactId)}`,
-    );
-  if (
-    !destination ||
-    (/^[a-z][a-z0-9+.-]*:/i.test(destination) && !destination.startsWith("file://")) ||
-    destination.startsWith("//")
-  )
-    return undefined;
-  return media.find((reference) => reference.source === destination);
 }
 
 /** Traverse parsed Markdown, preserving code/HTML as inert text when finding inline media. */

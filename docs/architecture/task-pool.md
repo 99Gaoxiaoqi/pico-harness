@@ -274,6 +274,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：protocol 纯函数测试；mobile boundary 仍禁止 Node；Desktop 测试断言未注册链接保持惰性。
 - **风险/规模**：低；S。无产品决策。
 - **依赖/并行**：依赖 GOV-02（只需 core 不新增依赖）；media 组，可与 GOV-13 并行。
+- **状态**：✅ 已完成（分支 `gov/w1-media`）。`registeredMedia`（含 `pico://artifact/` 精确身份匹配与 scheme 拒绝规则）移入 `packages/protocol/src/media.ts`，Desktop/Mobile 删除本地实现并分别从 `@pico/protocol`、`@pico/protocol/mobile` 导入；两端 `referencedMediaIds` 保留各自遍历，但统一调用共享匹配；新增 `tests/integration/engineering/protocol-media-references.test.ts` 锁定“未登记 scheme 永不返回引用”且两端不得重建本地实现。
 
 ### GOV-13 Transcript 入口类型单一来源
 
