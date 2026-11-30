@@ -1,5 +1,9 @@
 import { RemoteProtocolError } from "./remote-error.js";
-export { RemoteProtocolError } from "./remote-error.js";
+export {
+  REMOTE_ERROR_CATEGORIES,
+  RemoteProtocolError,
+  remoteErrorCategory,
+} from "./remote-error.js";
 import { parseRelayEndpoint, type RemoteRelayEndpoint } from "./relay.js";
 export type { RemoteRelayEndpoint } from "./relay.js";
 import {

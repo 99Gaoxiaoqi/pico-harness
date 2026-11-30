@@ -322,7 +322,13 @@ export type {
   RuntimeMessage,
 } from "./runtime/transport.js";
 
-export { RUNTIME_ERROR_CODES, RuntimeProtocolError, isRuntimeErrorCode } from "./runtime/errors.js";
+export {
+  RUNTIME_ERROR_CATEGORIES,
+  RUNTIME_ERROR_CODES,
+  RuntimeProtocolError,
+  isRuntimeErrorCode,
+  runtimeErrorCategory,
+} from "./runtime/errors.js";
 
 export type { RuntimeErrorCode } from "./runtime/errors.js";
 
