@@ -158,7 +158,7 @@ Electron”，进一步复用（微信/企微适配器）会被 host 具体模�
   运行并发布 artifact；storage 只持久化结构化 `RuntimeMediaReference`，`marked` 依赖已删除。
   artifact 的原子写实现仍留在 workbar repository，由 host 经 `publishArtifactSnapshot` 调用。
 - 防回归：`tests/integration/engineering/storage-content-boundary.test.ts` 锁定 storage 的
-  import 白名单（仅相对路径、`node:`、`@pico/core`）。
+  import 白名单（仅相对路径、`node:`、`@pico/core` 与自身包）。
 
 ## 2. 契约与命名
 

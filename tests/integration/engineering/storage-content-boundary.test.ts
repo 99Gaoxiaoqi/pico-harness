@@ -16,7 +16,12 @@ import { projectInlineMessageMedia } from "@pico/runtime/inline-message-media";
 const repositoryRoot = resolve(import.meta.dirname, "../../..");
 const storageSourceRoot = join(repositoryRoot, "packages/storage/src");
 
-const ALLOWED_SPECIFIER = [/^\.\.?\//u, /^node:/u, /^@pico\/core(?:\/|$)/u];
+const ALLOWED_SPECIFIER = [
+  /^\.\.?\//u,
+  /^node:/u,
+  /^@pico\/core(?:\/|$)/u,
+  /^@pico\/storage(?:\/|$)/u,
+];
 
 async function sourceFiles(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -29,7 +34,7 @@ async function sourceFiles(directory: string): Promise<string[]> {
   return files;
 }
 
-test("storage 源码 import 白名单只允许相对路径、node: 与 @pico/core", async () => {
+test("storage 源码 import 白名单只允许相对路径、node:、@pico/core 与自身包", async () => {
   const violations: string[] = [];
   for (const file of await sourceFiles(storageSourceRoot)) {
     const source = await readFile(file, "utf8");
