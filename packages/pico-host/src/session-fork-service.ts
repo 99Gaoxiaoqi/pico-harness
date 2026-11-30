@@ -3,7 +3,11 @@ import { errorMessage, isNodeCode } from "@pico/core/errors";
 import { isRecord } from "@pico/core/json";
 import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { resolvePicoHome, resolvePicoPaths, type PicoWorkspacePaths } from "@pico/storage/pico-paths";
+import {
+  resolvePicoHome,
+  resolvePicoPaths,
+  type PicoWorkspacePaths,
+} from "@pico/storage/pico-paths";
 import { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 import { sessionOwnerLeaseDirectory } from "@pico/storage";
 import { logger } from "./logger.js";

@@ -13,10 +13,7 @@ import type {
 import type { ProviderKind } from "../provider/factory.js";
 import type { LspServerConfig } from "../code-intelligence/lsp-server-discovery.js";
 import type { WorkspaceSandboxConfig } from "../workspace-sandbox.js";
-import {
-  parseKeybindingMap,
-  type KeybindingMap,
-} from "@pico/core/keybindings-schema";
+import { parseKeybindingMap, type KeybindingMap } from "@pico/core/keybindings-schema";
 
 const CONFIG_VERSION = 1 as const;
 
@@ -932,10 +929,9 @@ function parseKeybindings(value: unknown, configPath: string): KeybindingMap {
   try {
     return parseKeybindingMap(value);
   } catch (error) {
-    throw new Error(
-      `${configPath}: ${error instanceof Error ? error.message : String(error)}`,
-      { cause: error },
-    );
+    throw new Error(`${configPath}: ${error instanceof Error ? error.message : String(error)}`, {
+      cause: error,
+    });
   }
 }
 

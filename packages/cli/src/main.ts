@@ -16,10 +16,7 @@ import { resolveCanonicalPicoHome, resolvePicoHome } from "@pico/storage/pico-pa
 import { sleepForRetry } from "@pico/runtime/provider-retry";
 import { primeTokenizer } from "@pico/runtime";
 import { WORKSPACE_TRUST_RISKS } from "@pico/core/workspace-trust-contract";
-import {
-  ensureWorkspaceTrusted,
-  WorkspaceTrustStore,
-} from "@pico/storage/workspace-trust-store";
+import { ensureWorkspaceTrusted, WorkspaceTrustStore } from "@pico/storage/workspace-trust-store";
 import { startClientRepl } from "./tui/client-repl.js";
 import { resolveCliStartupSession, resolveCliWorkDir } from "@pico/cli/session-args";
 import { createTerminalWorkspaceTrustPrompt } from "@pico/cli/workspace-trust-prompt";
