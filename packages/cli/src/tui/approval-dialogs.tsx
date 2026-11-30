@@ -2,6 +2,7 @@ import {
   globalApprovalManager,
   type ApprovalNotice,
 } from "@pico/pico-host/global-approval-manager";
+import { errorMessage } from "@pico/core/errors";
 import type { DialogRequest } from "./dialog-arbiter.js";
 import {
   approvalDialogId,
@@ -246,10 +247,6 @@ export function approvalResolutionMessage(
           ? "已拒绝。"
           : "已带修改批准。"
     : "审批请求已失效。";
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function isNotFound(error: unknown): boolean {

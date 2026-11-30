@@ -2,12 +2,12 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Message } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import {
   ExternalSessionLimitError,
   ExternalSessionNotFoundError,
   ExternalSessionUnreadableError,
   createExternalSessionCatalogCache,
-  isRecord,
   normalizeTimestamp,
   paginateExternalSessions,
   titleText,

@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { errorMessage } from "@pico/core/errors";
 import { chmodSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
@@ -311,10 +312,6 @@ function isSqliteBusy(error: unknown): boolean {
 
 function escapeSqlString(value: string): string {
   return value.replaceAll("'", "''");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /** Read back a migration snapshot before touching the live schema. */

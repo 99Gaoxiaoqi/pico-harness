@@ -1,4 +1,6 @@
 import type { ChildProcess } from "node:child_process";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { analyzeHardlineCommand } from "@pico/runtime/approval-policy";
@@ -707,16 +709,8 @@ function stringValue(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isErrnoCode(error: unknown, code: string): boolean {
   return isRecord(error) && error["code"] === code;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function killChild(child: ChildProcess): void {

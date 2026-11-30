@@ -1,4 +1,5 @@
 import { isValidStoredCompactionSummary } from "./history-compact-summary-validation.js";
+import { isRecord } from "@pico/core/json";
 import { validateStoredCompactionEvidence } from "./compaction-handoff-evidence.js";
 import {
   RUNTIME_MESSAGE_EVENT_ID,
@@ -558,10 +559,6 @@ function isToolCall(value: unknown): value is ToolCall {
     isNonEmptyString(value["name"]) &&
     typeof value["arguments"] === "string"
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isNonEmptyString(value: unknown): value is string {

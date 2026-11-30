@@ -1,3 +1,5 @@
+import { errorMessage, isNodeCode } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { lstat, mkdir, readFile, rm } from "node:fs/promises";
 import { isAbsolute, join, parse, relative, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -878,10 +880,6 @@ async function pathExists(path: string): Promise<boolean> {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
@@ -908,12 +906,4 @@ function assertFinite(value: number, name: string): number {
 function clampRandom(value: number): number {
   if (!Number.isFinite(value)) return 0.5;
   return Math.min(1, Math.max(0, value));
-}
-
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

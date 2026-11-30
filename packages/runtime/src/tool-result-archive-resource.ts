@@ -23,6 +23,7 @@ import {
   TOOL_RESULT_ARCHIVE_MAX_RESPONSE_CHARS,
   type BoundToolResultArchiveReader,
 } from "./tool-result-archive.js";
+import { isRecord } from "@pico/core/json";
 export const TOOL_RESULT_ARCHIVE_DEFAULT_LIMIT = 4_000;
 export {
   TOOL_RESULT_ARCHIVE_MAX_LIMIT,
@@ -633,8 +634,4 @@ function archiveFailure(ref: string, reason: string, detail?: Record<string, unk
     reason,
     ...(detail ?? {}),
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }

@@ -8,7 +8,8 @@ import {
 } from "./GraphWorkbarPanel.js";
 import type { WorkbarPanelHostProps, WorkbarScope } from "./workbar-panel-contract.js";
 import { invokeWorkbarRuntime, QUERY_PAGE_SIZE, workbarErrorMessage } from "./workbar-runtime.js";
-import { isRecord, numberField, recordField, stringField } from "./workbar-values.js";
+import { numberField, recordField, stringField } from "./workbar-values.js";
+import { isRecord } from "@pico/core/json";
 
 export function GraphPanelController({ workspacePath, sessionId, active }: WorkbarPanelHostProps) {
   const runtime = window.pico.runtime;

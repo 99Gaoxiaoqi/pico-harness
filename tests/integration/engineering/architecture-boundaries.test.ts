@@ -322,6 +322,50 @@ test("architecture gate flags locally-defined cross-cutting primitives", async (
   );
 });
 
+test("architecture gate allows canonical core primitives and flags local copies", async (context) => {
+  // GOV-05：isRecord/errorMessage/isNodeCode 只允许在 core 的 canonical 文件定义。
+  const fixtureRoot = await mkdtemp(join(tmpdir(), "pico-core-primitive-"));
+  context.after(() => rm(fixtureRoot, { recursive: true, force: true }));
+  await Promise.all(
+    ["src", "apps", "packages/core/src", "packages/storage/src"].map((path) =>
+      mkdir(join(fixtureRoot, path), { recursive: true }),
+    ),
+  );
+  await writeFile(
+    join(fixtureRoot, "packages/core/src/json.ts"),
+    'export function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === "object"; }\n',
+    "utf8",
+  );
+  await writeFile(
+    join(fixtureRoot, "packages/core/src/errors.ts"),
+    "export function errorMessage(error: unknown): string { return String(error); }\n",
+    "utf8",
+  );
+  await writeFile(
+    join(fixtureRoot, "packages/storage/src/copy.ts"),
+    'function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === "object"; }\n' +
+      "function errorMessage(error: unknown): string { return String(error); }\n",
+    "utf8",
+  );
+
+  const violations = scanCanonicalPrimitiveRedefinitions({ repositoryRoot: fixtureRoot });
+  assert.deepEqual(
+    violations.map(({ rule, source, target }) => ({ rule, source, target })),
+    [
+      {
+        rule: "canonical-primitive-redefinition",
+        source: "packages/storage/src/copy.ts",
+        target: "errorMessage",
+      },
+      {
+        rule: "canonical-primitive-redefinition",
+        source: "packages/storage/src/copy.ts",
+        target: "isRecord",
+      },
+    ],
+  );
+});
+
 test("architecture gate flags dynamic import() of Runtime from Storage", async (context) => {
   // 动态 import() 与静态 import 同权：storage 不得在运行时加载 runtime 实现。
   const fixtureRoot = await mkdtemp(join(tmpdir(), "pico-architecture-dynamic-"));

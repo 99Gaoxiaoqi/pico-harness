@@ -1,4 +1,6 @@
 import { constants as fsConstants } from "node:fs";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { open, realpath } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -252,10 +254,6 @@ export class LspCodeIntelligenceService implements CodeIntelligenceService {
   }
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function signalOptions(options: CodeIntelligenceQueryOptions): { signal?: AbortSignal } {
   return options.signal ? { signal: options.signal } : {};
 }
@@ -446,8 +444,4 @@ function uriToPath(uri: string): string {
 function stringProperty(value: UnknownRecord, key: string): string | undefined {
   const property = value[key];
   return typeof property === "string" ? property : undefined;
-}
-
-function isRecord(value: unknown): value is UnknownRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

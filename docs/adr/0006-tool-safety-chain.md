@@ -13,7 +13,7 @@ Hardline、Plan/Hook、沙箱、资源冲突与恢复；任何一层绕过都会
 
 1. 调用顺序固定：
    `Registry → Permission → Workspace Trust → Approval → Hardline → Plan/Hook →
-   Sandbox/RuntimeHost → ToolScheduler → 执行 → Tool Result`。
+Sandbox/RuntimeHost → ToolScheduler → 执行 → Tool Result`。
 2. T1（最终参数审计）必须在副作用前持久化；T2（结果）必须在下次推理前提交；
    T1/T2 存储错误不得转换为普通工具错误。
 3. ToolScheduler 依据工具声明的读写资源构建冲突图；动态 Bash 使用保守边界；
@@ -30,4 +30,4 @@ Hardline、Plan/Hook、沙箱、资源冲突与恢复；任何一层绕过都会
 - 迁移：GOV-25 拆 daemon 工具/RPC 服务时不得改变顺序；GOV-27 错误分类需保留
   T1/T2 失败关闭语义。
 - 验证：`tests/integration/tools/{tool-commit-boundary,tool-dispatch-order-guard,
-  tool-recovery-parity,exclusive-tool-step}.test.ts`、`tests/integration/safety/*`。
+tool-recovery-parity,exclusive-tool-step}.test.ts`、`tests/integration/safety/*`。

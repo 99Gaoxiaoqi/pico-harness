@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { errorMessage } from "@pico/core/errors";
 import { lstat, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { resolvePicoPaths, type ResolvePicoPathsOptions } from "../pico-paths.js";
@@ -213,8 +214,4 @@ function isWithin(root: string, target: string): boolean {
     relation === "" ||
     (!isAbsolute(relation) && relation !== ".." && !relation.startsWith(`..${sep}`))
   );
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

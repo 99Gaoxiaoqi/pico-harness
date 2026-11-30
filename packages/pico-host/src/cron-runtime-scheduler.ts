@@ -1,4 +1,5 @@
 import type { CronJobRecord, CronRunRecord } from "@pico/storage/runtime-control-types";
+import { errorMessage } from "@pico/core/errors";
 import { CronService, type CronTickResult } from "@pico/runtime/cron-service";
 import {
   WorkspaceTaskRuntime,
@@ -218,8 +219,4 @@ export class CronRuntimeScheduler {
 
 function isTerminal(run: WorkspaceRunSnapshot): boolean {
   return run.status === "succeeded" || run.status === "failed" || run.status === "cancelled";
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

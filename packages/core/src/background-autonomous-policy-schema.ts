@@ -1,3 +1,4 @@
+import { isRecord } from "./json.js";
 import { domainToASCII } from "node:url";
 import { isIP } from "node:net";
 
@@ -145,8 +146,4 @@ function invalid(message: string): BackgroundAutonomousPolicySnapshotError {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

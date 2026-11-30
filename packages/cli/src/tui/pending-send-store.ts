@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { errorMessage } from "@pico/core/errors";
 import { link, lstat, mkdir, open, readFile, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { parseStrictRuntimeParams, type RuntimeParams } from "@pico/protocol";
@@ -115,8 +116,4 @@ function isMissing(error: unknown): boolean {
 
 function isAlreadyExists(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | undefined)?.code === "EEXIST";
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

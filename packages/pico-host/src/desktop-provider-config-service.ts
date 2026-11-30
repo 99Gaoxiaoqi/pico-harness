@@ -45,14 +45,13 @@ import {
   type AutomationProviderReference,
 } from "./desktop-automation-service.js";
 import {
-  errorMessage,
   isJsonRecord,
-  isNodeCode,
   isOneOf,
   requireJsonRecord,
   requireText,
   toJsonValue,
 } from "./desktop-protocol-values.js";
+import { errorMessage, isNodeCode } from "@pico/core/errors";
 import {
   publicProviderEndpoint,
   RUNTIME_ERROR_CODES,

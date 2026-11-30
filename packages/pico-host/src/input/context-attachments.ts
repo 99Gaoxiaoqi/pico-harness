@@ -1,4 +1,5 @@
 import { constants, type Dir, type Stats } from "node:fs";
+import { errorMessage } from "@pico/core/errors";
 import { open, opendir, type FileHandle } from "node:fs/promises";
 import { relative } from "node:path";
 import { WorkspaceRoots } from "../workspace-roots.js";
@@ -338,10 +339,6 @@ function toReference(cwd: string, fullPath: string): string {
 
 function normalizeReference(reference: string): string {
   return reference.replaceAll("\\", "/");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function escapeAttribute(value: string): string {

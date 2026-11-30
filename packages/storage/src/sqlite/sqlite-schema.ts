@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { errorMessage } from "@pico/core/errors";
 import type { DatabaseSync } from "node:sqlite";
 import { FileStorageIntegrityError } from "../local-file-storage.js";
 
@@ -281,8 +282,4 @@ function loadNodeSqliteForSchema(): typeof import("node:sqlite") {
     process.off("warning", listener);
   }
   return schemaNodeSqlite;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

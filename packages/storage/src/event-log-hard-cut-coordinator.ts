@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { isRecord } from "@pico/core/json";
 import type { DatabaseSync } from "node:sqlite";
 import { FileStorageIntegrityError } from "./local-file-storage.js";
 import {
@@ -695,8 +696,4 @@ function canonicalTimestamp(value: Date): string {
   if (new Date(timestamp).toISOString() !== timestamp)
     throw new Error("Invalid hard-cut timestamp");
   return timestamp;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

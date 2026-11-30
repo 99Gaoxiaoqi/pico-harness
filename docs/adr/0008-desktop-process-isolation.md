@@ -27,4 +27,4 @@ Desktop 同时需要浏览器、Computer Use、artifact、终端与 Gateway 等�
 - 迁移：GOV-16 把命令契约移出 CLI，减少 Preload 对外壳包的依赖；
   GOV-29 日志只在 Main 输出，不进 Renderer。
 - 验证：`tests/integration/desktop/{desktop-preload-bridge,desktop-domain-request-handlers,
-  desktop-browser-authority,computer-use-type-revocation}.test.ts`。
+desktop-browser-authority,computer-use-type-revocation}.test.ts`。

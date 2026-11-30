@@ -1,4 +1,5 @@
 import { realpath, stat } from "node:fs/promises";
+import { isRecord } from "@pico/core/json";
 import {
   McpConnectionManager,
   type McpConnectionManagerOptions,
@@ -287,8 +288,4 @@ function requireName(value: string, field: string): string {
     throw new Error(`Desktop MCP ${field} 名称无效`);
   }
   return value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

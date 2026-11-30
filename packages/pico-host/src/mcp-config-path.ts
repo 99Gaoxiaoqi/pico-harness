@@ -1,4 +1,5 @@
 import { lstat, realpath } from "node:fs/promises";
+import { isNodeCode } from "@pico/core/errors";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export const PICO_PROJECT_MCP_RELATIVE_PATH = ".pico/mcp.json";
@@ -39,8 +40,4 @@ async function resolveSafeConfigFile(workspace: string, path: string): Promise<s
     throw new Error(`项目 MCP 配置必须位于真实工作区内: ${path}`);
   }
   return path;
-}
-
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
 }

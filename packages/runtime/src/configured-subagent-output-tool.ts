@@ -1,4 +1,5 @@
 import type { ToolDefinition } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { ToolAccesses, type ToolAccesses as ToolAccessSet } from "./tool-access.js";
 
 export interface ConfiguredSubagentOutputQuery {
@@ -123,8 +124,4 @@ function boundedInteger(value: unknown, fallback: number, min: number, max: numb
     throw new Error(`agent_output bound must be an integer between ${min} and ${max}`);
   }
   return value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

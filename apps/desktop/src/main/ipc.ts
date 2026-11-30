@@ -1,4 +1,5 @@
 import { registerCommandIpc } from "./command-ipc.js";
+import { isRecord } from "@pico/core/json";
 import { isAbsolute } from "node:path";
 import { registerArtifactIpcHandlers } from "./artifact-ipc.js";
 import {
@@ -695,10 +696,6 @@ function readNotification(value: unknown): { readonly title: string; readonly bo
 
 function isDesktopRuntimeMethod(value: unknown): value is DesktopRuntimeMethod {
   return typeof value === "string" && allowedMethods.has(value as RuntimeMethod);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isNonEmptyString(value: unknown): value is string {

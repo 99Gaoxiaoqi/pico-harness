@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isRecord } from "@pico/core/json";
 import type { ProviderConfig } from "@pico/runtime/provider-config";
 import type { ProviderKind } from "@pico/core";
 import { resolveModelRouteCapabilities } from "@pico/runtime";
@@ -358,8 +359,4 @@ function normalizedSecret(value: string | undefined): string | undefined {
 
 function unique(values: readonly string[]): string[] {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

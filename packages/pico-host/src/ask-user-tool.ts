@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isRecord } from "@pico/core/json";
 import type { ToolDefinition } from "@pico/core";
 import type { BaseTool, Registry, ToolExecutionContext } from "./tool-registry-contract.js";
 import { NO_FILE_SIDE_EFFECTS } from "./tool-registry-contract.js";
@@ -421,8 +422,4 @@ function requiredText(value: unknown, field: string, maxLength: number): string 
 function optionalText(value: unknown, field: string, maxLength: number): string | undefined {
   if (value === undefined) return undefined;
   return requiredText(value, field, maxLength);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

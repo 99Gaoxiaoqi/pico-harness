@@ -1,4 +1,6 @@
 import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm } from "node:fs/promises";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { join, resolve } from "node:path";
 import { resolvePicoPaths, type ResolvePicoPathsOptions } from "../pico-paths.js";
 import { writeJsonAtomic } from "@pico/storage";
@@ -386,10 +388,6 @@ function sameFingerprint(
   );
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isPluginScope(value: string): value is PluginScope {
   return value === "user" || value === "project" || value === "local";
 }
@@ -430,8 +428,4 @@ function isPluginDiagnostic(value: unknown): value is PluginDiagnostic {
 
 function isErrno(error: unknown, code: string): error is NodeJS.ErrnoException {
   return error instanceof Error && "code" in error && error.code === code;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

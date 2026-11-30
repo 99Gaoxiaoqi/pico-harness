@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { isRecord } from "@pico/core/json";
 import { assertRegularNonSymlink, writeWorkspaceFileAtomic } from "@pico/storage/secure-file";
 import { resolvePicoPaths, type ResolvePicoPathsOptions } from "../../pico-paths.js";
 
@@ -29,10 +30,6 @@ export class HookLocalStateStore {
     const body: HookLocalStateFile = { version: 1, enabled: { ...current, [handlerId]: enabled } };
     await writeWorkspaceFileAtomic(this.filePath, `${JSON.stringify(body, null, 2)}\n`);
   }
-}
-
-function isRecord(input: unknown): input is Record<string, unknown> {
-  return typeof input === "object" && input !== null && !Array.isArray(input);
 }
 
 function isBooleanRecord(input: unknown): input is Record<string, boolean> {
