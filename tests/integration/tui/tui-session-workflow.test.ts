@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { resolveCliStartupSession } from "@pico/cli/session-args";
-import { createClientCommandRegistry, processClientInput } from "@pico/cli/tui/client-commands";
+import { createClientCommandRegistry, processClientInput } from "@pico/commands/client-commands";
 import {
   ClientSessionRuntime,
   type DaemonSessionClient,

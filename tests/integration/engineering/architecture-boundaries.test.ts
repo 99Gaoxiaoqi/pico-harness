@@ -55,9 +55,9 @@ test("architecture boundary gate passes only with no current violations and prin
 
   assert.match(result.stdout, /没有逆依赖/);
   assert.match(result.stdout, /发现 0 条受控边界记录/);
-  assert.match(result.stdout, /GOV-16/);
   assert.match(result.stdout, /GOV-17/);
   assert.match(result.stdout, /GOV-03/);
+  assert.doesNotMatch(result.stdout, /GOV-16/);
   assert.doesNotMatch(
     result.stderr,
     /src\/engine\/loop\.ts -> src\/runtime\/runtime-run\.ts/,
@@ -289,6 +289,31 @@ test("architecture boundary gate blocks Desktop renderer imports from Main imple
         rule: "desktop-renderer-to-main",
         source: "apps/desktop/src/renderer/consumer.ts",
         target: "apps/desktop/src/main/private.ts",
+      },
+    ],
+  );
+});
+
+test("architecture package gate blocks Desktop surfaces from importing @pico/cli", async (context) => {
+  const fixtureRoot = await createArchitectureFixture(context, "pico-desktop-cli-boundary-", {
+    "apps/desktop/package.json": JSON.stringify({
+      name: "@pico/desktop",
+      dependencies: { "@pico/commands": "*" },
+    }),
+    "apps/desktop/src/renderer/consumer.ts":
+      'import type { LocalCommandResult } from "@pico/cli/command-contracts"; export type Result = LocalCommandResult;\n',
+  });
+
+  assert.deepEqual(
+    scanWorkspacePackageBoundaries({ repositoryRoot: fixtureRoot }).map(
+      ({ rule, source, target, specifier }) => ({ rule, source, target, specifier }),
+    ),
+    [
+      {
+        rule: "workspace-package-reverse-dependency",
+        source: "apps/desktop/src/renderer/consumer.ts",
+        target: "@pico/cli/command-contracts",
+        specifier: "@pico/cli/command-contracts",
       },
     ],
   );

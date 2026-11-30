@@ -4,7 +4,7 @@ import type {
   SlashCommandCategory,
   SlashCommandKind,
   SlashCommandSource,
-} from "@pico/cli/command-contracts";
+} from "@pico/commands/command-contracts";
 import { terminalWidth, truncateTerminalText, visualRows } from "./terminal-width.js";
 
 export const HELP_PANEL_COMMAND_WIDTH = 44;

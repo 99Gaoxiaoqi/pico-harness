@@ -1,7 +1,7 @@
 import type { FileHistorySnapshotSummary, RewindMode } from "@pico/pico-host/file-history";
 import type { FileHistoryDiffStat } from "@pico/pico-host/file-history-runtime";
-import type { CommandRegistry } from "../command-registry.js";
-import type { LocalCommandResult } from "@pico/cli/command-contracts";
+import type { CommandRegistry } from "@pico/commands/command-registry";
+import type { LocalCommandResult } from "@pico/commands/command-contracts";
 import type { DialogRequest } from "./dialog-arbiter.js";
 import type {
   ChangesJumpToRewindAction,

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, access } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { decodeMemoryUndoToken, encodeMemoryUndoToken } from "@pico/cli/memory-undo-token";
+import { decodeMemoryUndoToken, encodeMemoryUndoToken } from "@pico/commands/memory-undo-token";
 import { DesktopAtomicMemoryService } from "@pico/pico-host/desktop-atomic-memory-service";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 import { resolvePicoPaths } from "@pico/pico-host";

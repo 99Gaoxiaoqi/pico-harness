@@ -91,7 +91,8 @@ pico-harness/
 │   ├── runtime-host/             进程、连接、传输和宿主适配
 │   ├── storage/                  SQLite、Store、Blob 和投影
 │   ├── pico-host/                daemon 与产品级依赖装配
-│   ├── cli/                      TUI、CLI 命令和客户端适配
+│   ├── commands/                 Slash Command 契约与 UI-free 实现
+│   ├── cli/                      TUI、CLI 外壳和客户端适配
 │   ├── transcript-replica/       Transcript 客户端归并与复制
 │   ├── remote-client/            远程客户端
 │   ├── remote-gateway/           远程 Gateway
@@ -217,20 +218,30 @@ Storage 提供 Store 能力，但不拥有 Agent 循环，也不负责 UI 状态
 
 `AgentRuntime` 接收明确的 `picoHome`、`runtimeEnv`、工作目录、模型路由和 Session，不在调用链深处重新猜测另一套 Home、凭证或工具环境。
 
-### 4.7 `packages/cli`：TUI / CLI 外壳
+### 4.7 `packages/commands`：Slash Command 契约与 UI-free 实现
+
+负责：
+
+- `SlashCommand`、`LocalCommandResult`、`CommandSuggestion`、可用性与补全契约
+- `CommandRegistry`、输入解析和 unknown-command 恢复
+- Model、Settings、Session、Workspace、Resources、Automation、Hook 管理命令
+- 自动化凭据提案、待发送草稿等无 UI 的命令会话语义
+
+`@pico/commands` 只依赖 `core`、`protocol`、`runtime`、`pico-host`，不依赖 CLI、
+Desktop 或 Ink/React；CLI 与 Desktop 都从它取命令契约与实现。
+
+### 4.8 `packages/cli`：TUI / CLI 外壳
 
 负责：
 
 - `pico` 命令和启动参数
 - Ink TUI
-- Slash Command 与 CommandRegistry
-- RPC 命令、补全和格式化
-- Settings、Hook、Memory、Plan 等客户端命令
+- RPC 客户端的展示、输入和会话生命周期
 - DaemonEventReporter 到 TUI 的事件转换
 
-CLI 只负责输入、展示和客户端生命周期，不拥有 Agent 执行事实。
+CLI 只负责输入、展示和客户端生命周期，不拥有 Agent 执行事实，也不再拥有命令契约。
 
-### 4.8 `apps/desktop`：桌面产品外壳
+### 4.9 `apps/desktop`：桌面产品外壳
 
 分为：
 
@@ -522,8 +533,9 @@ core
 └── runtime
       └── runtime-host
             └── pico-host
-                  ├── cli
-                  └── desktop
+                  └── commands
+                        ├── cli
+                        └── desktop
 
 protocol
 ├── remote-client
@@ -542,9 +554,11 @@ protocol
 7. 跨包导入使用 `@pico/*` 公开 exports。
 8. 根 `src/` 只保留发行入口。
 9. 精确依赖和边界以各包 manifest 及 `npm run check:architecture` 为准。
-10. Apps 按运行面分层：Renderer 只允许 `core/protocol/transcript-replica`，Preload/shared
-    只允许窄契约，Main 允许本机 host 客户端；Renderer 不得相对导入 Main 实现。
-11. Workspace 说明符（含 `@pico/<pkg>` 自引用）经 package exports 解析到 `src` 后参与值循环
+10. Apps 按运行面分层：Renderer 只允许 `core/protocol/transcript-replica/commands`，
+    Preload/shared 只允许 `core/protocol/commands`，Main 允许本机 host 客户端与
+    `commands`；Renderer 不得相对导入 Main 实现，三个运行面都不得导入 `@pico/cli`。
+11. `commands` 只承载 UI-free 命令契约与实现，不得反向依赖 CLI、Desktop 或 UI 框架。
+12. Workspace 说明符（含 `@pico/<pkg>` 自引用）经 package exports 解析到 `src` 后参与值循环
     SCC。跨包例外必须写入 `KNOWN_BOUNDARY_EXCEPTIONS` 并带 owner 任务 ID；未再被导入或无法
     解析的例外立即失败，只能随 owner 任务删除。
 12. `HANDWRITTEN_TIMEOUT_WHITELIST` 只含当前存在文件；扫描启动逐条校验，缺失即失败。

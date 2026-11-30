@@ -4,7 +4,7 @@ import type {
   PromptCommandResult,
   SlashCommand,
   SlashCommandCategory,
-} from "@pico/cli/command-contracts";
+} from "./command-contracts.js";
 
 const CORE_HELP_COMMANDS = new Set([
   "help",

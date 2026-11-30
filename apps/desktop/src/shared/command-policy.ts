@@ -1,4 +1,4 @@
-import type { CommandSuggestion } from "@pico/cli/command-registry";
+import type { CommandSuggestion } from "@pico/commands/command-registry";
 
 export type DesktopCommandDestination =
   | "snapshots"

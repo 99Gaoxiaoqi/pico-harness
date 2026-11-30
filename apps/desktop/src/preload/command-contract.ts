@@ -2,8 +2,8 @@ import type {
   DesktopCommandSuggestion,
   DesktopCommandDestination,
 } from "../shared/command-policy.js";
-import type { SlashArgumentCandidate } from "@pico/cli/command-contracts";
-import type { ClientInputOutcome } from "@pico/cli/client-commands";
+import type { SlashArgumentCandidate } from "@pico/commands/command-contracts";
+import type { ClientInputOutcome } from "@pico/commands/client-commands";
 import type { RuntimeParams, RuntimeUserDefaults } from "@pico/protocol";
 import type { DesktopResult } from "./contract.js";
 

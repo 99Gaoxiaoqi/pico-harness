@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
-import { createClientCommandRegistry } from "@pico/cli/client-commands";
+import { createClientCommandRegistry } from "@pico/commands/client-commands";
 import { registerCommandIpc } from "../../../apps/desktop/src/main/command-ipc.js";
 import { createCommandBridge } from "../../../apps/desktop/src/preload/command-bridge.js";
 import { DESKTOP_COMMAND_CHANNEL } from "../../../apps/desktop/src/preload/command-contract.js";

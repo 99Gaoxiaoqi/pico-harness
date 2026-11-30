@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createHookManagementCommands } from "@pico/cli/hook-management-commands";
-import { createHookManagementCommands as legacyCreateHookManagementCommands } from "@pico/cli/hook-management-commands";
+import { createHookManagementCommands } from "@pico/commands/hook-management-commands";
 import type { HookManagementService } from "@pico/pico-host/hooks/management/service";
 
-test("Hook 管理命令由 CLI 包提供且旧入口保持同一实现", async () => {
-  assert.equal(createHookManagementCommands, legacyCreateHookManagementCommands);
+test("Hook 管理命令由 @pico/commands 提供", async () => {
   const management = {
     list: () => [],
     review: async () => {

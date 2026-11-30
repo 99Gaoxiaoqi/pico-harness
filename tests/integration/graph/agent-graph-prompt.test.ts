@@ -6,7 +6,7 @@ import test from "node:test";
 
 import { runCli, type CliRuntime } from "@pico/cli/entry-dispatch";
 import { PromptComposer } from "@pico/pico-host/product-prompt-composer";
-import { createClientCommandRegistry } from "@pico/cli/tui/client-commands";
+import { createClientCommandRegistry } from "@pico/commands/client-commands";
 import {
   ClientSessionRuntime,
   type DaemonSessionClient,

@@ -33,7 +33,7 @@ import {
   type ConversationComposerHandle,
 } from "../../apps/desktop/src/renderer/conversation/ConversationComposer.tsx";
 
-import type { LocalCommandResult } from "@pico/cli/command-contracts";
+import type { LocalCommandResult } from "@pico/commands/command-contracts";
 import type { RuntimeParams } from "@pico/protocol";
 import type {
   DesktopCommandContext,

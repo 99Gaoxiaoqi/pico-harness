@@ -14,7 +14,7 @@ import { createChangesPanelModel, type ChangesPanelModel } from "./changes-panel
  * added→created；modified/renamed→modified（daemon 从不产生 renamed，防御收口）。
  * rewind.list 已由 Runtime 协议验证；这里仅把当前必填 summary 字段映射成 TUI 模型。
  */
-export { snapshotSummariesFromRewindList } from "@pico/cli/rewind-snapshots";
+export { snapshotSummariesFromRewindList } from "@pico/commands/rewind-snapshots";
 
 export interface RewindPreviewProjection {
   readonly diffStat: FileHistoryDiffStat;
