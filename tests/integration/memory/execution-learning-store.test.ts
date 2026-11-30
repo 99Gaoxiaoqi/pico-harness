@@ -280,8 +280,7 @@ test("restart preserves internal receipts without native enqueue; retired jobs c
     result,
   });
   assert.equal(
-    (await store.taskExperiences.readExecutionVerification(pendingReceipt.ticket.ticketId))
-      ?.result,
+    (await store.taskExperiences.readExecutionVerification(pendingReceipt.ticket.ticketId))?.result,
     undefined,
   );
   const db = new DatabaseSync(path, { readOnly: true });
@@ -359,11 +358,7 @@ test("verification receipts and fences survive restart; retired jobs cannot publ
     await store.taskExperiences.claimExecutionLearningJob("worker-new", 650, 100),
     undefined,
   );
-  const replacement = await store.taskExperiences.claimExecutionLearningJob(
-    "worker-new",
-    701,
-    100,
-  );
+  const replacement = await store.taskExperiences.claimExecutionLearningJob("worker-new", 701, 100);
   assert.ok(replacement);
   assert.equal(replacement.fencingToken, first.fencingToken + 1);
   await assert.rejects(

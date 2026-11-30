@@ -101,11 +101,7 @@ async function seedPendingExperience(
     updatedAt: 100,
   };
   await store.taskExperiences.createTaskExperienceCandidate(initial);
-  const job = await store.taskExperiences.claimExecutionLearningJob(
-    "service-fixture",
-    200,
-    90_000,
-  );
+  const job = await store.taskExperiences.claimExecutionLearningJob("service-fixture", 200, 90_000);
   assert.ok(job);
   assert.equal(job.candidateId, initial.candidateId);
   const pending = await store.taskExperiences.completeTaskExperienceJob({

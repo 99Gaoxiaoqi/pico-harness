@@ -696,11 +696,7 @@ test("v3后台：新输入释放租约并保留冻结身份，旧owner失效；�
       inputEpoch: epoch.inputEpoch,
     };
     await store.taskExperiences.createTaskExperienceCandidate(waiting);
-    const old = (await store.taskExperiences.claimExecutionLearningJob(
-      "old-owner",
-      1001,
-      90000,
-    ))!;
+    const old = (await store.taskExperiences.claimExecutionLearningJob("old-owner", 1001, 90000))!;
     assert.equal(
       await store.taskExperiences.reserveExecutionLearningModelAttempt(
         waiting.failureKey,

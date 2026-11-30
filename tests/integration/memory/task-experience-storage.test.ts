@@ -184,11 +184,7 @@ test("风险审核隔离高风险、范围不清与冲突来源；明确低风�
             },
           ],
         );
-      const job = await store.taskExperiences.claimExecutionLearningJob(
-        "risk-worker",
-        200,
-        90000,
-      );
+      const job = await store.taskExperiences.claimExecutionLearningJob("risk-worker", 200, 90000);
       assert.ok(job);
       const candidate = await store.taskExperiences.completeTaskExperienceJob({
         job,
@@ -380,10 +376,7 @@ test("通用经验同队列反思、审阅原子发布、旧视图隔离、CAS�
   try {
     const initial = await seed(store);
     assert.equal(await store.taskExperiences.readExecutionLearningCandidate("lesson"), undefined);
-    assert.deepEqual(
-      await store.taskExperiences.listExecutionLearningCandidates("workspace"),
-      [],
-    );
+    assert.deepEqual(await store.taskExperiences.listExecutionLearningCandidates("workspace"), []);
     const job = await store.taskExperiences.claimExecutionLearningJob("worker", 200, 90000);
     assert.ok(job);
     const pending = await store.taskExperiences.completeTaskExperienceJob({
@@ -808,11 +801,7 @@ test("审批发布规范化多行Unicode正文及附件目标键，编辑批准�
       "unicode-task",
       "整理 cafe\u0301\u200b 方法\n[当前附件](pico://artifact/uploaded_file)\n核对范围",
     );
-    const job = await store.taskExperiences.claimExecutionLearningJob(
-      "unicode-worker",
-      200,
-      90000,
-    );
+    const job = await store.taskExperiences.claimExecutionLearningJob("unicode-worker", 200, 90000);
     assert.ok(job);
     const applicability = {
       taskFamily: "spreadsheet" as const,

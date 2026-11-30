@@ -529,9 +529,7 @@ test(
         );
         assert.deepEqual(await f.repository.taskExperiences.listAdmissions(), []);
         assert.deepEqual(
-          await f.repository.taskExperiences.listExecutionLearningCandidates(
-            f.paths.workspace.id,
-          ),
+          await f.repository.taskExperiences.listExecutionLearningCandidates(f.paths.workspace.id),
           [],
         );
       });
