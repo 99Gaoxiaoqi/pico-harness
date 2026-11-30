@@ -56,5 +56,14 @@ export { isRecord, isJsonValue, toJsonValue, stableStringify } from "./json.js";
 export { errorMessage, isNodeCode } from "./errors.js";
 export { computeBackoffDelay } from "./backoff.js";
 export type { BackoffDelayOptions } from "./backoff.js";
+export {
+  raceWithDeadline,
+  raceWithDeadlineReject,
+  scheduleDeadline,
+  waitForAbortableDelay,
+  waitForDelay,
+  type AbortSignalLike,
+  type ScheduledDeadline,
+} from "./async.js";
 export { truncateCodePoints, formatBytes } from "./text.js";
 export type { FormatBytesOptions } from "./text.js";

@@ -31,8 +31,9 @@ import {
   type RuntimeResult,
   type RuntimeSessionSubscriptionFrame,
 } from "@pico/protocol";
+import { computeBackoffDelay } from "@pico/core";
 import { retireSessionOwnerLeasesForTerminatedProcess } from "@pico/storage";
-import { raceWithDeadlineReject, waitForDelay } from "@pico/runtime";
+import { raceWithDeadlineReject, waitForDelay } from "@pico/core/async";
 import { resolveCanonicalPicoHome } from "./pico-paths.js";
 import {
   ensurePicoRuntimeHostEventOperationsRegistered,
@@ -667,10 +668,11 @@ class RuntimeSubscription {
 
   private scheduleReconnect(): void {
     if (this.disposed || this.reconnectTimer) return;
-    const delay = Math.min(
-      this.options.maxReconnectDelayMs,
-      this.options.reconnectDelayMs * 2 ** Math.min(this.reconnectAttempt++, 10),
-    );
+    const delay = computeBackoffDelay({
+      attempt: Math.min(this.reconnectAttempt++, 10),
+      baseMs: this.options.reconnectDelayMs,
+      maxMs: this.options.maxReconnectDelayMs,
+    });
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = undefined;
       if (this.disposed) return;

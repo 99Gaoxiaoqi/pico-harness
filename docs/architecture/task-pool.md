@@ -202,6 +202,13 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：core backoff 单测（attempt 0/1/封顶/抖动上下界）；engineering 测试扫描禁止新增 `2 **` 退避字面量（baseline 例外逐条）。
 - **风险/规模**：时序变化可能影响测试稳定性；S/M。无产品决策。
 - **依赖/并行**：依赖 GOV-02；core-exports 串行（与 GOV-08 串行）。
+- **状态**：✅ 已完成（2026-11-30，分支 `gov/w1-backoff`）。14 处公式全部改用 `@pico/core` 的
+  `computeBackoffDelay`：逐字重复两组（agent-graph ×2、CLI/Desktop 250ms ×2）已合并；
+  `provider-retry` 保留错误分类与 429/Retry-After 轮换，仅 `backoffDelays` 改用 core；
+  `remote-client`/`remote-gateway` 显式声明 `@pico/core` 依赖（remote-client 经
+  `@pico/core/backoff` 子路径避免移动端 bundle 引入 Node 内建）。各层保留自己的可取消 sleep
+  与正/对称抖动分布；新增 `tests/integration/engineering/backoff-centralization.test.ts`
+  扫描退避指数字面量（baseline 为空）。
 
 ### GOV-08 deadline/async 下沉 core
 
@@ -215,6 +222,13 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：`CANONICAL_PRIMITIVE_FILE` 改为 `packages/core/src/async.ts`；`scanHandwrittenTimeoutPrimitives` 白名单逐条存在校验；core async 单测（超时/清理/abort）。
 - **风险/规模**：storage 不能依赖 runtime，但 core 可以；需确认 core 的定时器在 Electron sandbox/renderer 的行为（`scheduleUnrefDeadline` 是 Node 专属，不迁 core 或保留 runtime-host）。M。
 - **依赖/并行**：依赖 GOV-02；core-exports 串行（GOV-07 之后）。与 GOV-05/06 可并行但会改大量 import，建议单独 PR。
+- **状态**：✅ 已完成（2026-11-30，分支 `gov/w1-deadline`）。`@pico/core/async` 成为唯一跨平台
+  async 原语（`waitForDelay`、`waitForAbortableDelay`、`scheduleDeadline`、`raceWithDeadline`、
+  `raceWithDeadlineReject`）；Node 专属 `scheduleUnrefDeadline` 留在
+  `@pico/runtime-host/deadline`。`runtime/src/deadline.ts`、`storage/src/race-with-deadline.ts`
+  已删除，全部调用方改用 core（storage/remote-gateway/cli/desktop-main 直连 core）；
+  `HANDWRITTEN_TIMEOUT_WHITELIST` 迁移完成条目全部移除，canonical 名单指向 core async；
+  `tests/integration/engineering/core-primitives.test.ts` 覆盖超时/取消/abort。
 
 ### GOV-09 原子写 phase 1：storage sync + Desktop 偏好
 
@@ -269,6 +283,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：protocol 纯函数测试；mobile boundary 仍禁止 Node；Desktop 测试断言未注册链接保持惰性。
 - **风险/规模**：低；S。无产品决策。
 - **依赖/并行**：依赖 GOV-02（只需 core 不新增依赖）；media 组，可与 GOV-13 并行。
+- **状态**：✅ 已完成（分支 `gov/w1-media`）。`registeredMedia`（含 `pico://artifact/` 精确身份匹配与 scheme 拒绝规则）移入 `packages/protocol/src/media.ts`，Desktop/Mobile 删除本地实现并分别从 `@pico/protocol`、`@pico/protocol/mobile` 导入；两端 `referencedMediaIds` 保留各自遍历，但统一调用共享匹配；新增 `tests/integration/engineering/protocol-media-references.test.ts` 锁定“未登记 scheme 永不返回引用”且两端不得重建本地实现。
 
 ### GOV-13 Transcript 入口类型单一来源
 
@@ -282,6 +297,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：类型测试断言 core kind 集合与 durable 事件白名单；`tests/integration/engineering/durable-transcript-contract.test.ts` 增加 UI-only 事件必须被拒绝。
 - **风险/规模**：联合类型合并可能触发大量编译错误；M。无产品决策。
 - **依赖/并行**：无前置；transcript 组，与 GOV-12 并行。
+- **状态**：✅ 已完成（分支 `gov/w1-transcript`）。删除 host 重复 `TranscriptEntryData`/`TranscriptToolCallStatus`、`assertDurableTranscriptEvent` 转发 shim，以及 6 个重复入口/子代理校验辅助函数（host 直接复用 core `assertTranscriptEntryData`/`assertTranscriptSubagentActivity`）；CLI `ToolCardStatus` 收敛为 core `TranscriptToolCallStatus`；durable 白名单改为单一类型清单派生；新增 core kind 集合、durable 白名单与“host 不得再导出权威类型”的类型/集成门禁。
 
 ### GOV-14 公开导出裁剪 + 导出预算测试
 
@@ -522,6 +538,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：freshness 测试（生成结果与仓库一致）；生成文件头校验。
 - **风险/规模**：生成器依赖网络/版本；S。无产品决策。
 - **依赖/并行**：无；build 组，可与 GOV-04 并行。
+- **状态**：✅ 已完成（分支 `gov/w1-freshness`）。`check:freshness` 汇总门禁在 CI 与工程测试中运行：`sync-model-pricing`/`sync-model-capabilities` 从仓库快照离线重建后比较（capabilities 新增 `scripts/model-capabilities/snapshot.json`，`--refresh` 才联网），Astryx 主题沿用 `--check` 比较并对 Windows CRLF 归一化；过期时打印文件与重建命令。
 
 ### GOV-32 架构文档漂移修复
 

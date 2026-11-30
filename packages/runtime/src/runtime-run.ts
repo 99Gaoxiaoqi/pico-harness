@@ -60,7 +60,7 @@ import {
   type DurableTranscriptEvent,
 } from "@pico/core/durable-transcript-contract";
 import { inspectDurableTranscriptEvents } from "./durable-transcript-state.js";
-import { waitForDelay } from "./deadline.js";
+import { waitForDelay } from "@pico/core/async";
 import type {
   Message,
   RuntimeMemoryExtractionBoundary,
@@ -141,8 +141,11 @@ interface RuntimeRunContext {
 
 const runtimeRunContext = new AsyncLocalStorage<RuntimeRunContext>();
 const runtimeToolCallContext = new AsyncLocalStorage<string>();
+/** @process-local-lock 本进程活跃 RuntimeRun 标识，用于取消与观测；重启后由新 run 重建。 */
 const liveRuntimeRuns = new Set<string>();
+/** @process-local-lock 外部消息提交的进程内串行化尾队列；不承载业务事实。 */
 const externalMessageCommitTails = new Map<string, Promise<void>>();
+/** @process-local-lock fork 引导的进程内串行化尾队列；不承载业务事实。 */
 const forkBootstrapTails = new Map<string, Promise<void>>();
 
 interface RuntimeRunBaseOptions {

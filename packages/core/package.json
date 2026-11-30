@@ -239,6 +239,10 @@
       "types": "./dist/backoff.d.ts",
       "import": "./dist/backoff.js"
     },
+    "./async": {
+      "types": "./dist/async.d.ts",
+      "import": "./dist/async.js"
+    },
     "./text": {
       "types": "./dist/text.d.ts",
       "import": "./dist/text.js"

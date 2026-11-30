@@ -286,6 +286,7 @@ interface MacosLinkedLibraryAccess {
   readonly aliases: readonly string[];
 }
 
+/** @process-local-cache executable→otool 解析结果的进程内缓存；重启后重新解析。 */
 const macosLinkedLibraryAccessCache = new Map<string, MacosLinkedLibraryAccess>();
 
 function macosLinkedLibraryAccess(executable: string): MacosLinkedLibraryAccess {

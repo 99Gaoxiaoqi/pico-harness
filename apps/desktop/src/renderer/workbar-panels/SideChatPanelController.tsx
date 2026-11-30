@@ -23,6 +23,7 @@ import {
 import { resolveSideChatCreationTarget } from "./side-chat-creation.js";
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
+/** @process-local-cache 待执行的清理定时器句柄；随组件/页面销毁消失。 */
 const deferredCleanup = new Map<string, number>();
 
 export function SideChatPanelController({

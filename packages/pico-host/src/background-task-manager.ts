@@ -5,7 +5,7 @@ import type {
   BackgroundTaskRecord,
   BackgroundTaskStatus,
 } from "@pico/runtime/background-task-tools";
-import { raceWithDeadline } from "@pico/runtime/deadline";
+import { raceWithDeadline } from "@pico/core/async";
 import { TaskRegistry } from "@pico/runtime/task-registry";
 
 export type { BackgroundTaskOutput, BackgroundTaskRecord, BackgroundTaskStatus };

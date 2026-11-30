@@ -19,6 +19,7 @@ export interface BackgroundPolicyDiagnostics {
 }
 import type { ToolCall } from "@pico/core";
 import type { ToolResultEnvelope } from "@pico/core";
+import { scheduleDeadline } from "@pico/core/async";
 import type {
   RequestMiddleware,
   RequestMiddlewareResult,
@@ -585,56 +586,56 @@ export class StrictBackgroundHookRunner {
         reason: "Hook 执行计划缺失，已按 fail-closed 阻断。",
       });
     }
-    return new Promise((resolve) => {
-      let child: ChildProcess;
-      try {
-        child = managedProcessLauncher.launch(plan, {
-          windowsHide: true,
-          stdio: ["pipe", "pipe", "pipe"],
-        }).child;
-      } catch (error) {
-        resolve({ decision: "deny", reason: `Hook 无法启动: ${errorMessage(error)}` });
+    const { promise, resolve } = Promise.withResolvers<StrictHookResult>();
+    let child: ChildProcess;
+    try {
+      child = managedProcessLauncher.launch(plan, {
+        windowsHide: true,
+        stdio: ["pipe", "pipe", "pipe"],
+      }).child;
+    } catch (error) {
+      resolve({ decision: "deny", reason: `Hook 无法启动: ${errorMessage(error)}` });
+      return promise;
+    }
+    let stdout = "";
+    let stderr = "";
+    let outputBytes = 0;
+    let settled = false;
+    const finish = (result: StrictHookResult) => {
+      if (settled) return;
+      settled = true;
+      deadline.cancel();
+      resolve(result);
+    };
+    const fail = (reason: string) => {
+      killChild(child);
+      finish({ decision: "deny", reason });
+    };
+    const deadline = scheduleDeadline(
+      () => fail("Hook 超时，已按 fail-closed 阻断。"),
+      handler.timeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS,
+    );
+    const capture = (target: "stdout" | "stderr", chunk: Buffer) => {
+      if (settled) return;
+      outputBytes += chunk.byteLength;
+      if (outputBytes > MAX_HOOK_OUTPUT_BYTES) {
+        fail("Hook 输出超过限制，已按 fail-closed 阻断。");
         return;
       }
-      let stdout = "";
-      let stderr = "";
-      let outputBytes = 0;
-      let settled = false;
-      const finish = (result: StrictHookResult) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve(result);
-      };
-      const fail = (reason: string) => {
-        killChild(child);
-        finish({ decision: "deny", reason });
-      };
-      const timer = setTimeout(
-        () => fail("Hook 超时，已按 fail-closed 阻断。"),
-        handler.timeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS,
-      );
-      const capture = (target: "stdout" | "stderr", chunk: Buffer) => {
-        if (settled) return;
-        outputBytes += chunk.byteLength;
-        if (outputBytes > MAX_HOOK_OUTPUT_BYTES) {
-          fail("Hook 输出超过限制，已按 fail-closed 阻断。");
-          return;
-        }
-        if (target === "stdout") stdout += chunk.toString("utf8");
-        else stderr += chunk.toString("utf8");
-      };
-      child.stdout?.on("data", (chunk: Buffer) => capture("stdout", chunk));
-      child.stderr?.on("data", (chunk: Buffer) => capture("stderr", chunk));
-      child.once("error", (error) => fail(`Hook 执行失败: ${errorMessage(error)}`));
-      child.once("close", (code) => finish(interpretStrictHookExit(code, stdout, stderr)));
-      child.stdin?.once("error", (error) => fail(`Hook stdin 失败: ${errorMessage(error)}`));
-      try {
-        child.stdin?.end(JSON.stringify(input));
-      } catch (error) {
-        fail(`Hook 输入失败: ${errorMessage(error)}`);
-      }
-    });
+      if (target === "stdout") stdout += chunk.toString("utf8");
+      else stderr += chunk.toString("utf8");
+    };
+    child.stdout?.on("data", (chunk: Buffer) => capture("stdout", chunk));
+    child.stderr?.on("data", (chunk: Buffer) => capture("stderr", chunk));
+    child.once("error", (error) => fail(`Hook 执行失败: ${errorMessage(error)}`));
+    child.once("close", (code) => finish(interpretStrictHookExit(code, stdout, stderr)));
+    child.stdin?.once("error", (error) => fail(`Hook stdin 失败: ${errorMessage(error)}`));
+    try {
+      child.stdin?.end(JSON.stringify(input));
+    } catch (error) {
+      fail(`Hook 输入失败: ${errorMessage(error)}`);
+    }
+    return promise;
   }
 }
 

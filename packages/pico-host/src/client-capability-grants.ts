@@ -225,8 +225,13 @@ async function publishGrantFile(path: string, contents: string): Promise<void> {
   }
 }
 
+/**
+ * @durable-authority 事实权威是 workspace 下的 client-capabilities/<session>.json；
+ * 单例只保存进程内视图与按身份的写队列。必须全进程唯一：agent-runtime 授予的能力
+ * 要被 desktop-runtime-service 的 revokeSession 看到，反之亦然。测试用
+ * `new DurableClientCapabilityGrants(publish)` 注入独立实例。
+ */
 export const globalDurableClientCapabilityGrants = new DurableClientCapabilityGrants();
-export const globalClientCapabilityGrants = globalDurableClientCapabilityGrants;
 
 function isValidScopeKey(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 512) return false;

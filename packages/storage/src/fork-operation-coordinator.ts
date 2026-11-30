@@ -1,3 +1,4 @@
+import { computeBackoffDelay } from "@pico/core";
 import { errorMessage, isNodeCode } from "@pico/core/errors";
 import { isRecord } from "@pico/core/json";
 import { lstat, mkdir, readFile, rm } from "node:fs/promises";
@@ -411,10 +412,11 @@ export class ForkOperationCoordinator {
         });
       }
 
-      const exponentialDelay = Math.min(
-        this.leaseRetryMaxMs,
-        this.leaseRetryInitialMs * 2 ** Math.min(attempts - 1, 30),
-      );
+      const exponentialDelay = computeBackoffDelay({
+        attempt: Math.min(attempts - 1, 30),
+        baseMs: this.leaseRetryInitialMs,
+        maxMs: this.leaseRetryMaxMs,
+      });
       const jitter = 0.5 + clampRandom(this.random());
       const waitMs = Math.max(1, Math.min(deadline - now, Math.round(exponentialDelay * jitter)));
       await delay(waitMs, undefined, options.signal ? { signal: options.signal } : undefined);

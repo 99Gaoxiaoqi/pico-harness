@@ -17,7 +17,7 @@ import {
 import type { AtomicMemoryStore } from "@pico/core/atomic-memory-runtime-contracts";
 import { memoryTextContainsSecret } from "@pico/runtime/atomic-memory/extraction-evidence";
 import { redactSensitiveText } from "@pico/runtime/sensitive-data-redaction";
-import { raceWithDeadline, raceWithDeadlineReject } from "@pico/runtime/deadline";
+import { raceWithDeadline, raceWithDeadlineReject } from "@pico/core/async";
 import type { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 import { canonicalizeWorkspacePath } from "@pico/storage/workspace-path";
 

@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
-import { scheduleDeadline } from "@pico/runtime/deadline";
+import { scheduleDeadline } from "@pico/core/async";
 import { isVerifiedBundledExecutable, resolveBundledSandboxExecutable } from "./backend.js";
 import { SandboxViolationError } from "./types.js";
 

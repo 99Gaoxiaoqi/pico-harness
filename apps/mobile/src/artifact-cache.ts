@@ -16,8 +16,11 @@ const cache = new Directory(Paths.cache, "pico-artifacts-v2");
 let cacheEpoch = 0;
 let clearingAll = false;
 let clearAllPromise: Promise<void> | undefined;
+/** @process-local-cache host→epoch 版本标记；durable 源是设备文件系统上的 artifact 目录。 */
 const hostEpochs = new Map<string, number>();
+/** @process-local-cache 正在清理的 host 集合；仅进程内协调。 */
 const clearingHosts = new Set<string>();
+/** @process-local-lock 进行中的 artifact 下载；仅进程内去重，durable 结果在文件系统。 */
 const downloads = new Map<AbortController, { hostId: string; done: Promise<void> }>();
 const hostDirectory = (hostId: string) =>
   new Directory(cache, bytesToHex(sha256(new TextEncoder().encode(hostId))));

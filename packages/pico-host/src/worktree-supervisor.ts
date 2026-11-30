@@ -14,7 +14,7 @@ import {
   hardenGitArgs,
   UNSAFE_GIT_DRIVER_CONFIG_PATTERN,
 } from "@pico/runtime/git-safety";
-import { raceWithDeadline } from "@pico/runtime/deadline";
+import { raceWithDeadline } from "@pico/core/async";
 
 export type WorktreeTaskStatus =
   | "preparing"

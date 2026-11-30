@@ -136,7 +136,14 @@ pico-harness/
 `core` 不依赖其他 workspace 包，是依赖图的基础层。纯原语只允许无 I/O、无平台 API 的
 纯函数（ADR-0012）；业务策略、UI 文案与显示宽度逻辑不得下沉到 core。各层调用方直接
 从 `@pico/core` 导入这些原语；架构门禁禁止在 core 之外重新定义 `isRecord` /
-`errorMessage` / `isNodeCode`（canonical 文件为 `json.ts` / `errors.ts`）。
+`errorMessage` / `isNodeCode`（canonical 文件为 `json.ts` / `errors.ts`）。退避指数
+计算统一使用 `computeBackoffDelay`，工程测试禁止在 `packages/*/src`、`apps/*/src`
+新增 `2 **` / `Math.pow(2, …)` 退避字面量（baseline 例外逐条登记）。
+
+Transcript 入口语义（`TranscriptEntryData`、`TranscriptToolCallStatus`）唯一权威位于
+`core/transcript-entry-contract.ts`，durable 校验由 `core/durable-transcript-contract.ts`
+提供。宿主与外壳只能导入该 union 或显式 `Exclude/Extend`，不得重新声明平行类型；UI-only
+事件不得写入 durable ledger。
 
 ### 4.2 `packages/protocol`：通信协议层
 
@@ -504,7 +511,7 @@ Provider 的具体 SDK、凭证和模型路由配置不应泄漏到 `runtime` �
 - Storage capability 检查
 - Worker 构建
 - Desktop 打包
-- 模型能力与价格同步
+- 模型能力与价格同步（生成物 freshness 门禁 `npm run check:freshness` 校验生成文件与生成器/快照一致）
 
 ## 13. 依赖规则总结
 

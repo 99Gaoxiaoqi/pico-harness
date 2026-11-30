@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { computeBackoffDelay } from "@pico/core";
 import { errorMessage } from "@pico/core/errors";
 import {
   parseApprovalRequestedPayload,
@@ -757,7 +758,11 @@ export class ClientSessionRuntime {
 
   private scheduleHydrateRetry(): void {
     if (this.disposed || !this.sessionId || this.hydrateRetryTimer) return;
-    const delay = Math.min(250 * 2 ** this.hydrateRetryAttempt, 5_000);
+    const delay = computeBackoffDelay({
+      attempt: this.hydrateRetryAttempt,
+      baseMs: 250,
+      maxMs: 5_000,
+    });
     this.hydrateRetryAttempt += 1;
     this.hydrateRetryTimer = setTimeout(() => {
       this.hydrateRetryTimer = undefined;

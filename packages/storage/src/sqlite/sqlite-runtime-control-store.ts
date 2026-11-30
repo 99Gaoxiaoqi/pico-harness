@@ -135,6 +135,10 @@ type RuntimeEventInsert =
       readonly createdAt?: number;
     });
 
+/**
+ * @process-local-lock 同 storageRoot 的活跃控制写事务表，只用于嵌套写/回滚边界；
+ * durable 状态在 SQLite 事务提交后成立。
+ */
 const activeControlWrites = new Map<string, ControlWriteTx>();
 
 export class SqliteRuntimeControlStore {

@@ -1,6 +1,7 @@
 import { MODEL_CAPABILITY_CATALOG } from "./model-capabilities.generated.js";
 
 type CatalogRow = (typeof MODEL_CAPABILITY_CATALOG)[number];
+/** @process-local-cache 由生成能力表在模块初始化时构建的查找索引；重启后重新构建。 */
 const byEndpointAndModel = new Map<string, CatalogRow | null>();
 
 for (const row of MODEL_CAPABILITY_CATALOG) {

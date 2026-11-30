@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
+import { assertDurableTranscriptEvent } from "@pico/core";
 import type { RuntimeEvent } from "@pico/core";
 import { withWorkspaceSqliteLease } from "@pico/storage";
-import { assertDurableTranscriptEvent } from "./transcript-event-store.js";
 
 const SIDE_CHAT_LEASES_KEY = "desktop.side-chat.leases.v1";
 const DEFAULT_LIVE_LEASE_TTL_MS = 2 * 60 * 1000;

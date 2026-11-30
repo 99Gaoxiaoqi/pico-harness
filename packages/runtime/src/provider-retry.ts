@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  computeBackoffDelay,
   ContextOverflowError,
   isAbortError,
   isTimeoutError,
@@ -14,12 +15,11 @@ import {
   classifyProviderError,
   type ProviderFailureStatus,
 } from "./provider-failure-classification.js";
-import { waitForAbortableDelay, waitForDelay } from "./deadline.js";
+import { waitForAbortableDelay, waitForDelay } from "@pico/core/async";
 
 export const DEFAULT_MAX_RETRY_ATTEMPTS = 10;
 const RETRY_MIN_TIMEOUT_MS = 1_000;
 const RETRY_MAX_TIMEOUT_MS = 32_000;
-const RETRY_FACTOR = 2;
 const MAX_TIMEOUT_RETRIES = 1;
 
 export type {
@@ -74,6 +74,7 @@ export interface RetryInfo {
   readonly failureStatus: ProviderFailureStatus;
 }
 
+/** @process-local-cache error→请求身份的进程内绑定；避免晚到 429 轮换新 key，重启后自然清空。 */
 const providerRequestIdentities = new WeakMap<object, ProviderRequestIdentity>();
 
 /** Bind the actual route to its request error so late 429 failures cannot rotate a newer key. */
@@ -204,10 +205,15 @@ export async function generateWithRetry(
 export function backoffDelays(maxAttempts: number): number[] {
   const delays: number[] = [];
   for (let index = 0; index < Math.max(maxAttempts - 1, 0); index++) {
-    const base = Math.min(RETRY_MAX_TIMEOUT_MS, RETRY_MIN_TIMEOUT_MS * RETRY_FACTOR ** index);
-    // Use bounded exponential backoff with positive jitter. The base
-    // caps at 32s; the actual wait is at most 40s and remains abortable.
-    delays.push(Math.ceil(base + Math.random() * base * 0.25));
+    // 基准最多 32s，正向抖动最多 +25%，因此实际等待不超过 40s 且保持可取消。
+    delays.push(
+      computeBackoffDelay({
+        attempt: index,
+        baseMs: RETRY_MIN_TIMEOUT_MS,
+        maxMs: RETRY_MAX_TIMEOUT_MS,
+        jitterRatio: 0.25,
+      }),
+    );
   }
   return delays;
 }

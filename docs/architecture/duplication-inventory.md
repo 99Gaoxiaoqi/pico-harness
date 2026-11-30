@@ -169,6 +169,13 @@ storage 改从 core 导入并删除 `race-with-deadline.ts`；mobile/relay 也�
 **防回归**：门禁 `CANONICAL_PRIMITIVE_FILE` 改为 `packages/core/src/async.ts`；
 `scanHandwrittenTimeoutPrimitives` 白名单只允许平台/传输层，且必须逐条有当前路径。
 
+**状态（GOV-08 已完成）**：`@pico/core/async` 为唯一跨平台实现；`runtime/deadline.ts` 与
+`storage/race-with-deadline.ts` 已删除；`scheduleUnrefDeadline` 移入
+`@pico/runtime-host/deadline`。storage/local-file-storage、pico-host、runtime-host、
+remote-gateway、cli、desktop-main 全部改从 core/runtime-host 导入；本地 `delay`/`sleep`
+包装（headless-one-shot-runner、connect-or-spawn）删除；可迁移白名单条目清零，保留项
+仅剩 runtime-host 骨架、mobile、remote-client/remote-relay 平台传输定时器。
+
 ---
 
 ## D5. 指数退避/重试
@@ -204,6 +211,13 @@ policy，只让它内部调用 core 计算）。
 
 **防回归**：新增 `backoff` 单测（attempt 0/1/封顶/抖动边界）；门禁可增加
 “禁止 `2 **` 退避字面量”的 AST 规则（先 baseline）。
+
+**状态（2026-11-30，GOV-07）**：14 处已全部改用 `@pico/core` 的
+`computeBackoffDelay({ attempt, baseMs, maxMs, jitterRatio })`；各层保留自己的可取消
+sleep 与抖动分布（正向 25% / ±10% / 对称 ±50% / 附加 0–250ms）。`provider-retry`
+的错误分类与 429/Retry-After 轮换保持不变。防回归测试为
+`tests/integration/engineering/backoff-centralization.test.ts`（扫描 `2 **` /
+`Math.pow(2, …)` 字面量，baseline 例外逐条登记）。
 
 ---
 

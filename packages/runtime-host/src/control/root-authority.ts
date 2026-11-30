@@ -140,9 +140,13 @@ interface StorageRootIdentityRepairRecord<
   marker: RootMarker;
 }
 
+/** @durable-authority 事实权威是磁盘上的 storage root marker/identity；此处是进程内授权视图。 */
 const capabilities = new WeakMap<object, CapabilityRecord>();
+/** @durable-authority 租约事实由 storage root 约束；此处只缓存进程内租约记录。 */
 const leases = new WeakMap<object, LeaseRecord>();
+/** @process-local-lock 交互式 root 的进程内互斥锁。 */
 const interactiveRootLocks = new WeakMap<object, { access: StorageRootAccess }>();
+/** @process-local-cache 已准备的 root 身份修复快照；重启后由 durable root 重新准备。 */
 const storageRootIdentityRepairs = new WeakMap<object, StorageRootIdentityRepairRecord>();
 
 export type StorageRootAuthorityErrorCode =

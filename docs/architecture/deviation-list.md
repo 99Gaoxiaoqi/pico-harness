@@ -7,36 +7,36 @@
 
 ## 汇总
 
-| ID     | 类别   | 偏离                                                                                | 严重度 | 任务                        |
-| ------ | ------ | ----------------------------------------------------------------------------------- | ------ | --------------------------- |
-| DEV-01 | 门禁   | 超时白名单 38 条中 22 条指向不存在的 `src/*`                                        | 高     | GOV-01                      |
-| DEV-02 | 门禁   | cycle 检查不解析同包 `@pico/<pkg>` 自引用，隐藏 2 个值循环                          | 高     | GOV-01/GOV-03               |
-| DEV-03 | 门禁   | 包层依赖规则不覆盖 apps；`desktop → cli` 无规则可依                                 | 高     | GOV-01/GOV-16               |
-| DEV-04 | 公开面 | pico-host 211 subpath exports / 114 条 `export *`；35 个无外部消费者                | 高     | GOV-14                      |
-| DEV-05 | 公开面 | CLI 88 subpath exports；43 个无外部消费者                                           | 中     | GOV-14                      |
-| DEV-06 | 边界   | Desktop 向 CLI 反向依赖命令值实现                                                   | 高     | GOV-16                      |
-| DEV-07 | 边界   | CLI 直接导入 41 个 host 模块，“瘦客户端”叙述不可验证                                | 高     | GOV-17                      |
-| DEV-08 | 边界   | 外壳导入执行内核工具（`runtime/deadline` 等）                                       | 中     | GOV-08                      |
-| DEV-09 | 边界   | remote-gateway 直接依赖 host 具体服务而非端口                                       | 中     | GOV-17                      |
-| DEV-10 | 边界   | storage 依赖 `marked` 并发布 workbar artifact                                       | 中     | GOV-18                      |
-| DEV-11 | 契约   | `finishReason` 在 core 是自由字符串，runtime 比较 SDK 字面量                        | 中     | GOV-27                      |
-| DEV-12 | 内聚   | pico-host 混放 25 个 `desktop-*` 服务（14.9k 行）与通用 host 能力                   | 中     | GOV-25                      |
-| DEV-13 | 命名   | `input/` 同时表示用户配置与文档输入                                                 | 低     | GOV-30                      |
-| DEV-14 | 命名   | 通用 `types.ts` 4 处、`values.ts` 3 处                                              | 低     | GOV-30                      |
-| DEV-15 | 命名   | 包名 `pico-host` 与其余名词包不一致                                                 | 低     | GOV-30                      |
-| DEV-16 | 错误   | 2,957 处 `throw new Error` vs 99 个自定义 Error 类；3 处空 catch                    | 中     | GOV-27                      |
-| DEV-17 | 错误   | RPC/Provider/Gateway/Relay 错误码各自维护，无统一 wire 映射                         | 中     | GOV-27                      |
-| DEV-18 | 日志   | pino 仅 pico-host；desktop main/relay/gateway 用 console；CLI reporter 混合 UI      | 中     | GOV-29                      |
-| DEV-19 | 配置   | 104 处直接 `process.env`，约 45 个键，无 schema/allowlist                           | 中     | GOV-28                      |
-| DEV-20 | 配置   | 8 个版本化 JSON Store 各自实现版本/锁/原子写                                        | 中     | GOV-11                      |
-| DEV-21 | 工具链 | 已治理：统一根 `tsconfig.base.json`，严格开关禁止子配置重复                         | 中     | GOV-04                      |
-| DEV-22 | UI     | 622 个硬编码颜色、16 个 `!important`、35 个 CSS 文件；无 token 门禁                 | 中     | GOV-23                      |
-| DEV-23 | UI     | `components.tsx`（入度 35）与 `ui-controls.tsx`（24）是 UI 抓包模块                 | 中     | GOV-23                      |
-| DEV-24 | 生成物 | 14k 行生成价格/能力表无 freshness 门禁；生成 CSS 与其他生成物策略不一               | 低     | GOV-31                      |
-| DEV-25 | 文档   | 边界图仍画 `src/*` 兼容层；至少 12 个架构/决策文档引用旧路径                        | 中     | GOV-32                      |
-| DEV-26 | 状态   | 进程级缓存/锁无统一 `@process-local-cache` 标记；`settingsBySession` 待评审         | 中     | GOV-33                      |
-| DEV-27 | 体量   | `desktop-runtime-service` 5,942 行、`agent-runtime` 5,260 行、SQLite Store 4,953 行 | 高     | GOV-25/GOV-26               |
-| DEV-28 | 体量   | Renderer 单 store 4,749 行；`ConversationPage` 2,134 行                             | 高     | GOV-20/GOV-21/GOV-22/GOV-24 |
+| ID     | 类别   | 偏离                                                                                   | 严重度 | 任务                        |
+| ------ | ------ | -------------------------------------------------------------------------------------- | ------ | --------------------------- |
+| DEV-01 | 门禁   | 超时白名单 38 条中 22 条指向不存在的 `src/*`                                           | 高     | GOV-01                      |
+| DEV-02 | 门禁   | cycle 检查不解析同包 `@pico/<pkg>` 自引用，隐藏 2 个值循环                             | 高     | GOV-01/GOV-03               |
+| DEV-03 | 门禁   | 包层依赖规则不覆盖 apps；`desktop → cli` 无规则可依                                    | 高     | GOV-01/GOV-16               |
+| DEV-04 | 公开面 | pico-host 211 subpath exports / 114 条 `export *`；35 个无外部消费者                   | 高     | GOV-14                      |
+| DEV-05 | 公开面 | CLI 88 subpath exports；43 个无外部消费者                                              | 中     | GOV-14                      |
+| DEV-06 | 边界   | Desktop 向 CLI 反向依赖命令值实现                                                      | 高     | GOV-16                      |
+| DEV-07 | 边界   | CLI 直接导入 41 个 host 模块，“瘦客户端”叙述不可验证                                   | 高     | GOV-17                      |
+| DEV-08 | 边界   | 外壳导入执行内核工具（`runtime/deadline` 等）                                          | 中     | GOV-08                      |
+| DEV-09 | 边界   | remote-gateway 直接依赖 host 具体服务而非端口                                          | 中     | GOV-17                      |
+| DEV-10 | 边界   | storage 依赖 `marked` 并发布 workbar artifact                                          | 中     | GOV-18                      |
+| DEV-11 | 契约   | `finishReason` 在 core 是自由字符串，runtime 比较 SDK 字面量                           | 中     | GOV-27                      |
+| DEV-12 | 内聚   | pico-host 混放 25 个 `desktop-*` 服务（14.9k 行）与通用 host 能力                      | 中     | GOV-25                      |
+| DEV-13 | 命名   | `input/` 同时表示用户配置与文档输入                                                    | 低     | GOV-30                      |
+| DEV-14 | 命名   | 通用 `types.ts` 4 处、`values.ts` 3 处                                                 | 低     | GOV-30                      |
+| DEV-15 | 命名   | 包名 `pico-host` 与其余名词包不一致                                                    | 低     | GOV-30                      |
+| DEV-16 | 错误   | 2,957 处 `throw new Error` vs 99 个自定义 Error 类；3 处空 catch                       | 中     | GOV-27                      |
+| DEV-17 | 错误   | RPC/Provider/Gateway/Relay 错误码各自维护，无统一 wire 映射                            | 中     | GOV-27                      |
+| DEV-18 | 日志   | pino 仅 pico-host；desktop main/relay/gateway 用 console；CLI reporter 混合 UI         | 中     | GOV-29                      |
+| DEV-19 | 配置   | 104 处直接 `process.env`，约 45 个键，无 schema/allowlist                              | 中     | GOV-28                      |
+| DEV-20 | 配置   | 8 个版本化 JSON Store 各自实现版本/锁/原子写                                           | 中     | GOV-11                      |
+| DEV-21 | 工具链 | 已治理：统一根 `tsconfig.base.json`，严格开关禁止子配置重复                            | 中     | GOV-04                      |
+| DEV-22 | UI     | 622 个硬编码颜色、16 个 `!important`、35 个 CSS 文件；无 token 门禁                    | 中     | GOV-23                      |
+| DEV-23 | UI     | `components.tsx`（入度 35）与 `ui-controls.tsx`（24）是 UI 抓包模块                    | 中     | GOV-23                      |
+| DEV-24 | 生成物 | 14k 行生成价格/能力表无 freshness 门禁；生成 CSS 与其他生成物策略不一                  | 低     | GOV-31                      |
+| DEV-25 | 文档   | 边界图仍画 `src/*` 兼容层；至少 12 个架构/决策文档引用旧路径                           | 中     | GOV-32                      |
+| DEV-26 | 状态   | 已治理：17 处进程级状态标注分类，`settingsBySession` 定为 durable 派生缓存（ADR-0013） | 中     | GOV-33                      |
+| DEV-27 | 体量   | `desktop-runtime-service` 5,942 行、`agent-runtime` 5,260 行、SQLite Store 4,953 行    | 高     | GOV-25/GOV-26               |
+| DEV-28 | 体量   | Renderer 单 store 4,749 行；`ConversationPage` 2,134 行                                | 高     | GOV-20/GOV-21/GOV-22/GOV-24 |
 
 ---
 
@@ -315,18 +315,13 @@ SQLite schema 保持 storage 单一所有者。
 
 ## 7. 状态与体量
 
-### DEV-26 进程级状态无标记（中，P2/P4）
+### DEV-26 进程级状态无标记（已治理，P2/P4）
 
-`dependency-graph.md §5` 列出 17 处模块级可变状态；全仓没有 `@process-local-cache`
-标记。特别是：
-
-- `pico-host/input/session-settings.ts:91` `settingsBySession`：内存 session 设置缓存，
-  与 durable session settings 的一致性未在类型/注释中声明；
-- `pico-host/client-capability-grants.ts` 全局单例授权；
-- `pico-host/atomic-memory-runtime.ts` 待提取 Map。
-
-**目标**：逐个判定“可重建缓存 / 进程内锁 / 事实权威”；前者加标记与重建路径注释，
-后者必须持久化或降级为缓存；加一条 review 检查项（ADR-0001 模板）。
+GOV-33 已为 `dependency-graph.md §5` 的 17 处模块级可变状态加上
+`@process-local-cache` / `@process-local-lock` / `@durable-authority` 分类与重建路径
+（ADR-0013）。`settingsBySession` 保留为 durable 派生缓存，并有一致性测试；
+`globalDurableClientCapabilityGrants` 说明为全进程唯一的 durable 授权视图，删除重复别名。
+`tests/integration/engineering/process-local-state.test.ts` 阻止新增无标记的模块级可变集合。
 
 ### DEV-27 宿主 god 服务（高，P5）
 

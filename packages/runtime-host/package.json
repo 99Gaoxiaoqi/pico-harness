@@ -18,6 +18,10 @@
     "./mcp-tool-bridge": {
       "types": "./dist/mcp-tool-bridge.d.ts",
       "import": "./dist/mcp-tool-bridge.js"
+    },
+    "./deadline": {
+      "types": "./dist/deadline.d.ts",
+      "import": "./dist/deadline.js"
     }
   },
   "files": [

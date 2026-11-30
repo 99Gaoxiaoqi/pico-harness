@@ -55,6 +55,7 @@ interface TerminalInstanceLifecycle {
   closed: boolean;
 }
 
+/** @process-local-cache xterm 生命周期缓存；按需重建 terminal，不跨进程。 */
 const terminalInstances = new Map<string, TerminalInstanceLifecycle>();
 
 export function listWorkbarTerminalBindings(

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { lstat, readFile, realpath } from "node:fs/promises";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { scheduleDeadline } from "@pico/runtime/deadline";
+import { scheduleDeadline } from "@pico/core/async";
 import type { AtomicWorkspaceFileWrite } from "../atomic-workspace-file.js";
 import { isWithinRoot } from "./policy.js";
 import { isVerifiedBundledExecutable, resolveBundledSandboxExecutable } from "./backend.js";

@@ -21,7 +21,7 @@ import {
   type ToolCall,
   type ToolResultEnvelope,
 } from "@pico/core";
-import { raceWithDeadlineReject } from "@pico/runtime/deadline";
+import { raceWithDeadlineReject } from "@pico/core/async";
 import type { PreparedMemoryRecallDiagnostic } from "@pico/runtime";
 import type { AtomicMemoryContextResult } from "@pico/runtime/atomic-memory/context-builder";
 import type { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";

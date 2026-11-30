@@ -1,5 +1,6 @@
 import type { Session, WebContents } from "electron";
 
+/** @process-local-cache 已安装产物预览守卫的 Session→WebContents 记录；随窗口销毁。 */
 const guardedSessions = new WeakMap<Session, Set<number>>();
 
 /** The shell has only local artifact subframes; browser tools own separate WebContents. */
