@@ -68,6 +68,10 @@ D14 在 `architecture-invariants.test.ts` 校验类别语义（`types` 必须 `i
   只读层与 `LocalRuntimeClient`；服务类只能在 daemon；门禁与叙述一致。
 - 负面：路径/会话目录/信任库下沉 `storage`，storage 的公开面略增；`transcript-replica`
   变成 daemon 也复用的纯投影包。两者都以“无产品装配、无生命周期”为边界。
+- 移动端约束：投影/事件状态机依赖 Core 运行期校验器（含 Node 内建），因此
+  `transcript-replica` 根入口只导出浏览器安全的 `TranscriptReplica`；投影模块经
+  `./transcript-event-store`、`./transcript-tool-result-hydration`、`./transcript-durability`
+  子路径供 daemon/CLI 使用，移动端 bundle 图不触达 Core 运行期代码。
 - 风险：CLI 启动仍需本地读取共享会话目录（`--resume/--continue/--fork`），这是
   共享只读层而非 host 服务；若未来 daemon 提供等价 RPC，可再迁。
 - 验证：`tests/integration/tui/*`、`tests/integration/desktop/desktop-conversation-surface.test.ts`、

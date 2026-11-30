@@ -3,8 +3,8 @@ import {
   projectTranscriptEntriesForRendering,
   projectTranscriptEvents,
   type TranscriptEvent,
-} from "@pico/transcript-replica";
-import { hydrateCanonicalTranscriptEvents } from "@pico/transcript-replica";
+} from "@pico/transcript-replica/transcript-event-store";
+import { hydrateCanonicalTranscriptEvents } from "@pico/transcript-replica/transcript-tool-result-hydration";
 import type { TuiEntry, TuiReporter } from "./tui-reporter.js";
 
 /**

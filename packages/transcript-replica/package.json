@@ -9,6 +9,18 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./transcript-event-store": {
+      "types": "./dist/transcript-event-store.d.ts",
+      "import": "./dist/transcript-event-store.js"
+    },
+    "./transcript-tool-result-hydration": {
+      "types": "./dist/transcript-tool-result-hydration.d.ts",
+      "import": "./dist/transcript-tool-result-hydration.js"
+    },
+    "./transcript-durability": {
+      "types": "./dist/transcript-durability.d.ts",
+      "import": "./dist/transcript-durability.js"
     }
   },
   "files": [

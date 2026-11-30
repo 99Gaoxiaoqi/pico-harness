@@ -11,7 +11,7 @@ import {
   type RuntimeNotificationTopic,
   type RuntimeSessionSubscriptionFrame,
 } from "@pico/protocol";
-import { TranscriptEventStore } from "@pico/transcript-replica";
+import { TranscriptEventStore } from "@pico/transcript-replica/transcript-event-store";
 import { DaemonEventReporter } from "@pico/cli/tui/daemon-event-reporter";
 import { transcriptEventsFromRuntimeItems } from "@pico/cli/tui/transcript-item-hydration";
 import {

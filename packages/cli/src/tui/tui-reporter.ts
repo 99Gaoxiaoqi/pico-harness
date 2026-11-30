@@ -20,20 +20,20 @@ import type {
 } from "@pico/core/reporter-contract";
 import { createToolResultEnvelope, type ToolResultEnvelope } from "@pico/core";
 import type { CanonicalTranscriptToolStart } from "@pico/core/transcript-tool-start";
-import { summarizeTranscriptToolResult } from "@pico/transcript-replica";
+import { summarizeTranscriptToolResult } from "@pico/transcript-replica/transcript-tool-result-hydration";
 import {
   defaultTranscriptDurabilityPolicy,
-  isDurableTranscriptEvent,
   type DurableTranscriptSink,
   type TranscriptDurabilityPolicy,
-} from "@pico/transcript-replica";
+} from "@pico/transcript-replica/transcript-durability";
 import {
+  isDurableTranscriptEvent,
   TRANSCRIPT_SUBAGENT_MESSAGE_LIMIT_CHARS as TUI_SUBAGENT_MESSAGE_LIMIT_CHARS,
   TRANSCRIPT_SUBAGENT_TOOL_ARGS_LIMIT_CHARS as TUI_SUBAGENT_TOOL_ARGS_LIMIT_CHARS,
   TRANSCRIPT_SUBAGENT_TOOL_RESULT_LIMIT_CHARS as TUI_SUBAGENT_TOOL_RESULT_LIMIT_CHARS,
   TRANSCRIPT_TOOL_OUTPUT_PROJECTION_LIMIT_CHARS as TUI_TOOL_OUTPUT_PROJECTION_LIMIT_CHARS,
   TranscriptEventStore,
-} from "@pico/transcript-replica";
+} from "@pico/transcript-replica/transcript-event-store";
 import type {
   TranscriptEntry as TuiEntry,
   TranscriptEvent,
@@ -41,7 +41,7 @@ import type {
   TranscriptToolCallProjection,
   TranscriptToolOutputRun,
   TranscriptPhaseMode as UiMode,
-} from "@pico/transcript-replica";
+} from "@pico/transcript-replica/transcript-event-store";
 import type { TranscriptToolCallStatus } from "@pico/core";
 
 /** Bash 的外部化阈值是 30k；多留少量余量后立即停止向 append-only 日志写正文。 */
@@ -51,7 +51,7 @@ const TUI_TOOL_OUTPUT_EVENT_SEGMENT_CHARS = 2_048;
 export type {
   TranscriptEntry as TuiEntry,
   TranscriptProjection as TuiProjection,
-} from "@pico/transcript-replica";
+} from "@pico/transcript-replica/transcript-event-store";
 
 interface PendingToolOutputSegment {
   pieces: string[];

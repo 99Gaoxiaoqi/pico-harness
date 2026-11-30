@@ -6,7 +6,7 @@ import { resolveCanonicalPicoHome } from "@pico/storage/pico-paths";
 import {
   projectTranscriptEntriesForRendering,
   type TranscriptProjection,
-} from "@pico/transcript-replica";
+} from "@pico/transcript-replica/transcript-event-store";
 import { loadKeybindingOverrides } from "./keybindings/remote-overrides.js";
 import { FileIndex } from "../file-index.js";
 import { App } from "./app.js";

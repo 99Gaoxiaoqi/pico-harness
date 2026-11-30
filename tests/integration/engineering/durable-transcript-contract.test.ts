@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { ToolResultEnvelope, TranscriptEntryData } from "@pico/core";
 import { assertDurableTranscriptEvent } from "@pico/core";
-import type * as HostTranscriptStore from "@pico/transcript-replica";
+import type * as HostTranscriptStore from "@pico/transcript-replica/transcript-event-store";
 import {
   isDurableTranscriptEvent,
   type TranscriptEvent,
-} from "@pico/transcript-replica";
+} from "@pico/transcript-replica/transcript-event-store";
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;

@@ -1,4 +1,4 @@
+// Root stays browser/mobile-safe (replica only). Transcript projection/event-state
+// modules depend on Core runtime validators and are exposed as explicit subpaths for
+// the daemon/CLI, not for the mobile bundle graph.
 export * from "./replica.js";
-export * from "./transcript-event-store.js";
-export * from "./transcript-tool-result-hydration.js";
-export * from "./transcript-durability.js";

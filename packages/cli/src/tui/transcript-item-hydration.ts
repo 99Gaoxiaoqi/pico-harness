@@ -1,6 +1,6 @@
 import type { RuntimeConversationItem } from "@pico/protocol";
 import type { ToolResultEnvelope, TranscriptEntryData } from "@pico/core";
-import type { TranscriptEvent } from "@pico/transcript-replica";
+import type { TranscriptEvent } from "@pico/transcript-replica/transcript-event-store";
 import type { SubagentActivityEvent } from "@pico/core/reporter-contract";
 
 /**

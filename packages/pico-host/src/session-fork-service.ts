@@ -70,7 +70,7 @@ import {
   type RuntimeSessionForkSeedEntry,
 } from "@pico/runtime/session-runtime-projection";
 import { assertDurableTranscriptEvent, type DurableTranscriptEvent } from "@pico/core";
-import { projectTranscriptEvents } from "@pico/transcript-replica";
+import { projectTranscriptEvents } from "@pico/transcript-replica/transcript-event-store";
 import { decodeRuntimeEvent } from "@pico/storage/runtime-event";
 import type { RuntimePlanEvent } from "@pico/core";
 import { planOperationFingerprint, PlanConflictError } from "@pico/core";

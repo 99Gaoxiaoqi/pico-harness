@@ -7,7 +7,7 @@ import {
 } from "@pico/protocol";
 import { DaemonEventReporter } from "@pico/cli/tui/daemon-event-reporter";
 import { buildTranscriptLayout } from "@pico/cli/tui/transcript-layout";
-import type { TranscriptEntry } from "@pico/transcript-replica";
+import type { TranscriptEntry } from "@pico/transcript-replica/transcript-event-store";
 import { TuiReporter } from "@pico/cli/tui/tui-reporter";
 
 /**

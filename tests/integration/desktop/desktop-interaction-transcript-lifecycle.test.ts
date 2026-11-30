@@ -14,7 +14,7 @@ import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-servi
 import { globalSessionManager } from "@pico/pico-host/session";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { ingestDesktopRuntimeNotification } from "@pico/pico-host/desktop-transcript-persistence";
-import { projectTranscriptEvents } from "@pico/transcript-replica";
+import { projectTranscriptEvents } from "@pico/transcript-replica/transcript-event-store";
 import {
   parseConversation,
   pendingToolApprovalFromTranscript,

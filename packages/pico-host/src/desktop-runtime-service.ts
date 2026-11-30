@@ -209,7 +209,7 @@ import {
   isDesktopRunBoundaryNotification,
   isDesktopTranscriptNotification,
 } from "./desktop-transcript-persistence.js";
-import { projectTranscriptEvents, type TranscriptEvent } from "@pico/transcript-replica";
+import { projectTranscriptEvents, type TranscriptEvent } from "@pico/transcript-replica/transcript-event-store";
 import { PluginRuntimeSnapshotRegistry } from "./plugins/plugin-runtime-snapshot-registry.js";
 import { PluginCapabilityActivationScope } from "./plugins/plugin-capability.js";
 import { activatePluginProviderCapabilities } from "./plugins/plugin-provider-activation.js";

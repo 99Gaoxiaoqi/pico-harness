@@ -1,4 +1,4 @@
-import { projectTranscriptEvents } from "@pico/transcript-replica";
+import { projectTranscriptEvents } from "@pico/transcript-replica/transcript-event-store";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
