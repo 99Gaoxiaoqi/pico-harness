@@ -32,14 +32,14 @@ export interface ProviderPhysicalAttempt extends ProviderAttemptFailureFacts {
   readonly completedAt: string;
   readonly status: "succeeded" | "failed" | "cancelled" | "interrupted";
   readonly latencyMs: number;
-  readonly timeToFirstTokenMs?: number;
-  readonly httpStatus?: number;
-  readonly finishReason?: string;
-  readonly usage?: Usage;
+  readonly timeToFirstTokenMs?: number | undefined;
+  readonly httpStatus?: number | undefined;
+  readonly finishReason?: string | undefined;
+  readonly usage?: Usage | undefined;
   readonly usageBasis: "reported" | "partial" | "missing";
-  readonly error?: string;
-  readonly costCNY?: number;
-  readonly costStatus?: "estimated" | "included" | "unknown";
+  readonly error?: string | undefined;
+  readonly costCNY?: number | undefined;
+  readonly costStatus?: "estimated" | "included" | "unknown" | undefined;
 }
 
 /** Durable admission is prepared evidence, never proof that the server received a request. */

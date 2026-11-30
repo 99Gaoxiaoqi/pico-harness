@@ -14,21 +14,21 @@ pico-harness 是一个本地 Agent Harness：`packages/runtime` 提供与产品�
 
 ## 2. 技术栈
 
-| 类别 | 事实 |
-| --- | --- |
-| 运行时 | Node.js `>=22.19 <23 \|\| >=24.3 <25 \|\| >=26 <27`；ESM；npm workspaces（`apps/*`,`packages/*`） |
-| 语言 | TypeScript 5.9，`NodeNext` 模块解析；`strict`；部分包启用 `exactOptionalPropertyTypes`；React 19 JSX |
-| 构建 | 每包 `tsc -p tsconfig.json`；根 `tsc -p tsconfig.build.json`；esbuild 打 worker/desktop 辅助产物 |
-| Desktop | Electron 43 + Electron Forge 8 alpha + Vite 8；主进程/Preload/Renderer 三套 tsconfig；`contextIsolation` 边界 |
-| UI | Astryx 设计系统 `@astryxdesign/core` 0.6 + 自有 CSS `@layer` + StyleX 依赖；react-router 7 HashRouter；lucide-react |
-| TUI | Ink 7 + React 19；`marked` 18 解析 Markdown；`wrap-ansi`/`string-width` 测宽 |
-| 模型 | Vercel AI SDK 7：`ai`、`@ai-sdk/openai`、`@ai-sdk/openai-compatible`、`@ai-sdk/anthropic`、`@ai-sdk/open-responses`、`@ai-sdk/code-mode` |
-| 校验 | `ajv` 8（工具 JSON Schema）、手写协议 validator（`packages/protocol/src/runtime/validation.ts`） |
-| 持久化 | `node:sqlite` `DatabaseSync`；工作区 `pico.sqlite`，用户级 `memory.sqlite`；文件 blob、lease、journal |
-| 其它 | `pino` 10（仅 pico-host logger）、`gpt-tokenizer`、`web-tree-sitter`（bash parser）、`tweetnacl`（relay）、`ws` 8 |
-| 移动端 | Expo 57 / React Native 0.86 / expo-router；xterm.js；`@noble/hashes`；SecureStore |
-| 原生 | Linux bubblewrap、Windows AppContainer broker、macOS computer-use（`native/` + `resources/`） |
-| 文档输入 | PDF (`pdfjs-dist`)、Office (`mammoth`/`exceljs`/`yauzl`)、图片 (`@napi-rs/canvas`) |
+| 类别     | 事实                                                                                                                                     |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 运行时   | Node.js `>=22.19 <23 \|\| >=24.3 <25 \|\| >=26 <27`；ESM；npm workspaces（`apps/*`,`packages/*`）                                        |
+| 语言     | TypeScript 5.9，`NodeNext` 模块解析；`strict`；部分包启用 `exactOptionalPropertyTypes`；React 19 JSX                                     |
+| 构建     | 每包 `tsc -p tsconfig.json`；根 `tsc -p tsconfig.build.json`；esbuild 打 worker/desktop 辅助产物                                         |
+| Desktop  | Electron 43 + Electron Forge 8 alpha + Vite 8；主进程/Preload/Renderer 三套 tsconfig；`contextIsolation` 边界                            |
+| UI       | Astryx 设计系统 `@astryxdesign/core` 0.6 + 自有 CSS `@layer` + StyleX 依赖；react-router 7 HashRouter；lucide-react                      |
+| TUI      | Ink 7 + React 19；`marked` 18 解析 Markdown；`wrap-ansi`/`string-width` 测宽                                                             |
+| 模型     | Vercel AI SDK 7：`ai`、`@ai-sdk/openai`、`@ai-sdk/openai-compatible`、`@ai-sdk/anthropic`、`@ai-sdk/open-responses`、`@ai-sdk/code-mode` |
+| 校验     | `ajv` 8（工具 JSON Schema）、手写协议 validator（`packages/protocol/src/runtime/validation.ts`）                                         |
+| 持久化   | `node:sqlite` `DatabaseSync`；工作区 `pico.sqlite`，用户级 `memory.sqlite`；文件 blob、lease、journal                                    |
+| 其它     | `pino` 10（仅 pico-host logger）、`gpt-tokenizer`、`web-tree-sitter`（bash parser）、`tweetnacl`（relay）、`ws` 8                        |
+| 移动端   | Expo 57 / React Native 0.86 / expo-router；xterm.js；`@noble/hashes`；SecureStore                                                        |
+| 原生     | Linux bubblewrap、Windows AppContainer broker、macOS computer-use（`native/` + `resources/`）                                            |
+| 文档输入 | PDF (`pdfjs-dist`)、Office (`mammoth`/`exceljs`/`yauzl`)、图片 (`@napi-rs/canvas`)                                                       |
 
 ## 3. 仓库形态统计
 
@@ -36,21 +36,21 @@ pico-harness 是一个本地 Agent Harness：`packages/runtime` 提供与产品�
 CSS：**35 文件，14,841 行**。测试：**623 个 test 文件**（`tests/integration` 577、`tests/e2e` 46）。
 文档：108 个 Markdown。
 
-| 包/应用 | 文件数 | 行数 | 公开 subpath exports | 一句话职责 |
-| --- | ---: | ---: | ---: | --- |
-| `@pico/core` | 71 | 11,462 | 55 | 领域契约、身份、事件形状、纯策略与少量纯模型 |
-| `@pico/protocol` | 35 | 11,739 | 6 | 本机 RPC/事件方法、参数校验、Desktop/Remote allowlist |
-| `@pico/storage` | 68 | 37,460 | 26 | SQLite schema/事务、Store、blob、lease、外部会话导入 |
-| `@pico/runtime` | 169 | 45,636 | 123 | Agent 循环、Run/Session 编排、上下文、压缩、工具调度、预算 |
-| `@pico/runtime-host` | 30 | 7,939 | 3 | 通用进程/连接/传输/MCP wire（无产品语义） |
-| `@pico/pico-host` | 313 | 126,113 | 211 | 产品装配、daemon/RPC 服务、工具实现、Provider、MCP、Hook、沙箱、记忆/经验 |
-| `@pico/cli` | 91 | 19,604 | 88 | argv、命令、Ink TUI、终端展示与客户端生命周期 |
-| `@pico/transcript-replica` | 2 | 1,053 | 1 | 客户端 Transcript 副本与归并 |
-| `@pico/remote-client` | 3 | 1,243 | 2 | 远程客户端传输/凭据封装 |
-| `@pico/remote-gateway` | 17 | 4,074 | 3 | HTTPS/WSS 网关、配对、授权、RuntimeAccessSession |
-| `@pico/remote-relay` | 5 | 1,081 | 1 | 独立 WebSocket Relay 与被控端控制通道 |
-| `apps/desktop` | 213 | 51,725 | — | Electron Main/Preload/Renderer |
-| `apps/mobile` | 51 | 12,810 | — | Expo 手机客户端 |
+| 包/应用                    | 文件数 |    行数 | 公开 subpath exports | 一句话职责                                                                |
+| -------------------------- | -----: | ------: | -------------------: | ------------------------------------------------------------------------- |
+| `@pico/core`               |     71 |  11,462 |                   55 | 领域契约、身份、事件形状、纯策略与少量纯模型                              |
+| `@pico/protocol`           |     35 |  11,739 |                    6 | 本机 RPC/事件方法、参数校验、Desktop/Remote allowlist                     |
+| `@pico/storage`            |     68 |  37,460 |                   26 | SQLite schema/事务、Store、blob、lease、外部会话导入                      |
+| `@pico/runtime`            |    169 |  45,636 |                  123 | Agent 循环、Run/Session 编排、上下文、压缩、工具调度、预算                |
+| `@pico/runtime-host`       |     30 |   7,939 |                    3 | 通用进程/连接/传输/MCP wire（无产品语义）                                 |
+| `@pico/pico-host`          |    313 | 126,113 |                  211 | 产品装配、daemon/RPC 服务、工具实现、Provider、MCP、Hook、沙箱、记忆/经验 |
+| `@pico/cli`                |     91 |  19,604 |                   88 | argv、命令、Ink TUI、终端展示与客户端生命周期                             |
+| `@pico/transcript-replica` |      2 |   1,053 |                    1 | 客户端 Transcript 副本与归并                                              |
+| `@pico/remote-client`      |      3 |   1,243 |                    2 | 远程客户端传输/凭据封装                                                   |
+| `@pico/remote-gateway`     |     17 |   4,074 |                    3 | HTTPS/WSS 网关、配对、授权、RuntimeAccessSession                          |
+| `@pico/remote-relay`       |      5 |   1,081 |                    1 | 独立 WebSocket Relay 与被控端控制通道                                     |
+| `apps/desktop`             |    213 |  51,725 |                    — | Electron Main/Preload/Renderer                                            |
+| `apps/mobile`              |     51 |  12,810 |                    — | Expo 手机客户端                                                           |
 
 `pico-host` 子域文件数：顶层 230、`code-intelligence/` 11、`hooks/` 14、`input/` 17、
 `internal/` 4、`plugins/` 14、`process-sandbox/` 9、`provider/` 14。
@@ -62,21 +62,21 @@ CSS：**35 文件，14,841 行**。测试：**623 个 test 文件**（`tests/int
 
 ## 4. 包职责与边界
 
-| 模块 | 拥有 | 明确不拥有 |
-| --- | --- | --- |
-| `core` | 跨层契约、消息/事件形状、权限策略类型、纯校验、纯搜索/策略 | I/O、产品配置、Provider SDK、UI |
-| `protocol` | Runtime method map、参数/结果 validator、Desktop/Remote allowlist、wire normalize | 执行、持久化、UI |
-| `storage` | SQLite schema/迁移、append-only event store、TaskRun/Control/Memory/工作区 Store、blob/lease/journal、外部会话适配 | Agent 循环、UI 状态、产品策略 |
-| `runtime` | AgentEngine、RuntimeRun、Session 生命周期策略、ToolScheduler、压缩、预算、Provider 抽象、权限策略 | 具体 Provider SDK、产品路径/凭证、工具物理实现 |
-| `runtime-host` | 本机 IPC/传输、连接、MCP 协议桥、终端/PTY 宿主能力 | Pico 产品配置、Session 语义 |
-| `pico-host` | composition root、daemon、工具注册与物理实现、Provider 适配、MCP/Hook/Plugin、沙箱、工作区/审批/记忆编排、Desktop RPC 服务 | Agent 执行语义、SQLite schema 本体、UI 组件 |
-| `cli` | argv、Slash Command 模型、TUI 渲染、终端交互 | Agent 执行、Session 事实 |
-| `transcript-replica` | 客户端订阅帧 → 可重建 Transcript 副本 | 会话事实、持久化 |
-| `remote-client` | 设备身份/传输/重连、Relay 客户端 | 网关授权、Agent 执行 |
-| `remote-gateway` | 公网 HTTP/WSS、配对、设备授权、RuntimeAccessSession、事件订阅 | Agent 内核、daemon 生命周期 |
-| `remote-relay` | 盲中继、加密帧转发、被控端控制通道 | 业务协议、授权决策 |
-| `desktop` | Electron 生命周期、Renderer UI、桌面高权限能力（浏览器/Computer Use/artifact/terminal owner） | Agent 执行、daemon 内部状态 |
-| `mobile` | 手机 UI、配对、SafeStore、可重建副本、前台终端轮询 | 会话事实、后台执行 |
+| 模块                 | 拥有                                                                                                                       | 明确不拥有                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `core`               | 跨层契约、消息/事件形状、权限策略类型、纯校验、纯搜索/策略                                                                 | I/O、产品配置、Provider SDK、UI                |
+| `protocol`           | Runtime method map、参数/结果 validator、Desktop/Remote allowlist、wire normalize                                          | 执行、持久化、UI                               |
+| `storage`            | SQLite schema/迁移、append-only event store、TaskRun/Control/Memory/工作区 Store、blob/lease/journal、外部会话适配         | Agent 循环、UI 状态、产品策略                  |
+| `runtime`            | AgentEngine、RuntimeRun、Session 生命周期策略、ToolScheduler、压缩、预算、Provider 抽象、权限策略                          | 具体 Provider SDK、产品路径/凭证、工具物理实现 |
+| `runtime-host`       | 本机 IPC/传输、连接、MCP 协议桥、终端/PTY 宿主能力                                                                         | Pico 产品配置、Session 语义                    |
+| `pico-host`          | composition root、daemon、工具注册与物理实现、Provider 适配、MCP/Hook/Plugin、沙箱、工作区/审批/记忆编排、Desktop RPC 服务 | Agent 执行语义、SQLite schema 本体、UI 组件    |
+| `cli`                | argv、Slash Command 模型、TUI 渲染、终端交互                                                                               | Agent 执行、Session 事实                       |
+| `transcript-replica` | 客户端订阅帧 → 可重建 Transcript 副本                                                                                      | 会话事实、持久化                               |
+| `remote-client`      | 设备身份/传输/重连、Relay 客户端                                                                                           | 网关授权、Agent 执行                           |
+| `remote-gateway`     | 公网 HTTP/WSS、配对、设备授权、RuntimeAccessSession、事件订阅                                                              | Agent 内核、daemon 生命周期                    |
+| `remote-relay`       | 盲中继、加密帧转发、被控端控制通道                                                                                         | 业务协议、授权决策                             |
+| `desktop`            | Electron 生命周期、Renderer UI、桌面高权限能力（浏览器/Computer Use/artifact/terminal owner）                              | Agent 执行、daemon 内部状态                    |
+| `mobile`             | 手机 UI、配对、SafeStore、可重建副本、前台终端轮询                                                                         | 会话事实、后台执行                             |
 
 `core` 无 workspace 依赖；`storage → core`；`runtime → storage/core`；`runtime-host → runtime/core`；
 `protocol → core`；`pico-host → runtime-host/runtime/storage/core/protocol`；外壳 → 下层。
@@ -84,26 +84,26 @@ CSS：**35 文件，14,841 行**。测试：**623 个 test 文件**（`tests/int
 
 ## 5. 业务域 → 模块 → 入口
 
-| 业务域 | 主要实现 | 关键入口 |
-| --- | --- | --- |
-| Agent 执行循环 | `runtime/agent-engine.ts`(2473)、`runtime-run.ts`(3702)、`runtime/tool-scheduler.ts` | `AgentEngine.run`、`RuntimeRun` |
-| Session/Run 编排 | `runtime/session-manager.ts`、`session-manager-state.ts`、`runtime-run*.ts`；host `session.ts`(2070) | `RuntimeSessionManager`、`WorkspaceRuntimeService` |
-| Transcript/投影 | `storage/sqlite/sqlite-runtime-event-store.ts`(4953)、`pico-host/transcript-event-store.ts`(2046)、`transcript-replica/replica.ts` | `appendBatch`、`projectTranscriptEvents`、`TranscriptReplica` |
-| 工具与安全链 | `pico-host/tool-registry.ts`、各 `*-tool.ts`；`runtime/tool-scheduler.ts`、`approval-policy.ts`、`bash-hardline.ts` | ToolRegistry → Permission → Trust → Approval → Hook → Sandbox |
-| Provider/模型 | `pico-host/provider/*`（factory、ai-sdk-provider、model-router、credential-vault）；`runtime/provider-*`、`pricing.ts` | `createProvider`、`ModelRouter`、`runProviderAttempt` |
-| 上下文/压缩 | `runtime/context-budget.ts`、`full-compactor.ts`、`safe-boundary-resume.ts`、`prompt-cache.ts` | `AgentEngine` 读侧视图、compaction checkpoint |
-| 长期记忆 | `runtime/atomic-memory/*`；`pico-host/atomic-memory-*`；`storage/sqlite/atomic-memory-schema.ts`、`sqlite-memory-item-store.ts`(3783) | `AtomicMemoryLifecycle`、`memory.*` RPC |
-| 任务经验/执行学习 | `core/*-contracts`；`pico-host/task-experience-*`、`execution-learning-*`、`experience-feedback-runtime.ts`；`storage/sqlite/execution-learning-store.ts`(2490) | `TaskExperienceRuntime`、`ExecutionLearningHost`、`memory.experience.*` RPC |
-| 工作区/信任/注册 | `pico-host/pico-paths.ts`、`workspace-registry.ts`、`workspace-trust.ts`；`storage/workspace-path.ts`、`workspace-trust-store.ts` | `resolvePicoPaths`、`WorkspaceRuntimeService` |
-| 文件历史/回滚 | `pico-host/file-history.ts`、`file-history-runtime.ts`(2909)；`storage/file-history-*` | `FileHistoryRuntime`、`rewind.*` RPC |
-| 后台任务/自动化/Cron | `pico-host/background-*`、`job-service`、`cron-*`；`runtime/schedule-task.ts` | `BackgroundTaskManager`、`CronRuntimeScheduler` |
-| Plan/Graph/Swarm | `runtime/plan-*`、`agent-graph-*`；`storage/sqlite/agent-graph-control-store.ts`(2774) | `PlanCoordinator`、`AgentGraphService` |
-| Hooks/Plugins/MCP | `pico-host/hooks/*`、`plugins/*`、`*-mcp-client.ts`、`mcp-connection-manager.ts` | `HookService`、`PluginTrustStore`、`McpConnectionManager` |
-| 代码智能 | `pico-host/code-intelligence/*` → `resources/code-intelligence-worker` | `CodeIntelligenceManager`、LSP/RepoMap |
-| 沙箱/进程 | `pico-host/process-sandbox/*`、`windows-atomic-file.ts`；`runtime/bash-*`；`runtime-host` | `ProcessSandbox`、`managedProcessLauncher` |
-| 桌面 UI | `apps/desktop/src/renderer`（46 顶层 + conversation/workbar/pages 子域） | `App.tsx` 路由、`useRuntimeStore`、`ConversationPage` |
-| 手机连接 | `remote-gateway`、`mobile`、`remote-client`、`protocol/remote|relay` | `RemoteGatewayServer`、`RuntimeAccessSession` |
-| CLI/TUI | `packages/cli/src` | `runCliEntrypoint`、`ClientRepl`、`CommandRegistry` |
+| 业务域               | 主要实现                                                                                                                                                        | 关键入口                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------- |
+| Agent 执行循环       | `runtime/agent-engine.ts`(2473)、`runtime-run.ts`(3702)、`runtime/tool-scheduler.ts`                                                                            | `AgentEngine.run`、`RuntimeRun`                                             |
+| Session/Run 编排     | `runtime/session-manager.ts`、`session-manager-state.ts`、`runtime-run*.ts`；host `session.ts`(2070)                                                            | `RuntimeSessionManager`、`WorkspaceRuntimeService`                          |
+| Transcript/投影      | `storage/sqlite/sqlite-runtime-event-store.ts`(4953)、`pico-host/transcript-event-store.ts`(2046)、`transcript-replica/replica.ts`                              | `appendBatch`、`projectTranscriptEvents`、`TranscriptReplica`               |
+| 工具与安全链         | `pico-host/tool-registry.ts`、各 `*-tool.ts`；`runtime/tool-scheduler.ts`、`approval-policy.ts`、`bash-hardline.ts`                                             | ToolRegistry → Permission → Trust → Approval → Hook → Sandbox               |
+| Provider/模型        | `pico-host/provider/*`（factory、ai-sdk-provider、model-router、credential-vault）；`runtime/provider-*`、`pricing.ts`                                          | `createProvider`、`ModelRouter`、`runProviderAttempt`                       |
+| 上下文/压缩          | `runtime/context-budget.ts`、`full-compactor.ts`、`safe-boundary-resume.ts`、`prompt-cache.ts`                                                                  | `AgentEngine` 读侧视图、compaction checkpoint                               |
+| 长期记忆             | `runtime/atomic-memory/*`；`pico-host/atomic-memory-*`；`storage/sqlite/atomic-memory-schema.ts`、`sqlite-memory-item-store.ts`(3783)                           | `AtomicMemoryLifecycle`、`memory.*` RPC                                     |
+| 任务经验/执行学习    | `core/*-contracts`；`pico-host/task-experience-*`、`execution-learning-*`、`experience-feedback-runtime.ts`；`storage/sqlite/execution-learning-store.ts`(2490) | `TaskExperienceRuntime`、`ExecutionLearningHost`、`memory.experience.*` RPC |
+| 工作区/信任/注册     | `pico-host/pico-paths.ts`、`workspace-registry.ts`、`workspace-trust.ts`；`storage/workspace-path.ts`、`workspace-trust-store.ts`                               | `resolvePicoPaths`、`WorkspaceRuntimeService`                               |
+| 文件历史/回滚        | `pico-host/file-history.ts`、`file-history-runtime.ts`(2909)；`storage/file-history-*`                                                                          | `FileHistoryRuntime`、`rewind.*` RPC                                        |
+| 后台任务/自动化/Cron | `pico-host/background-*`、`job-service`、`cron-*`；`runtime/schedule-task.ts`                                                                                   | `BackgroundTaskManager`、`CronRuntimeScheduler`                             |
+| Plan/Graph/Swarm     | `runtime/plan-*`、`agent-graph-*`；`storage/sqlite/agent-graph-control-store.ts`(2774)                                                                          | `PlanCoordinator`、`AgentGraphService`                                      |
+| Hooks/Plugins/MCP    | `pico-host/hooks/*`、`plugins/*`、`*-mcp-client.ts`、`mcp-connection-manager.ts`                                                                                | `HookService`、`PluginTrustStore`、`McpConnectionManager`                   |
+| 代码智能             | `pico-host/code-intelligence/*` → `resources/code-intelligence-worker`                                                                                          | `CodeIntelligenceManager`、LSP/RepoMap                                      |
+| 沙箱/进程            | `pico-host/process-sandbox/*`、`windows-atomic-file.ts`；`runtime/bash-*`；`runtime-host`                                                                       | `ProcessSandbox`、`managedProcessLauncher`                                  |
+| 桌面 UI              | `apps/desktop/src/renderer`（46 顶层 + conversation/workbar/pages 子域）                                                                                        | `App.tsx` 路由、`useRuntimeStore`、`ConversationPage`                       |
+| 手机连接             | `remote-gateway`、`mobile`、`remote-client`、`protocol/remote                                                                                                   | relay`                                                                      | `RemoteGatewayServer`、`RuntimeAccessSession` |
+| CLI/TUI              | `packages/cli/src`                                                                                                                                              | `runCliEntrypoint`、`ClientRepl`、`CommandRegistry`                         |
 
 ## 6. 进程与发行产物
 
@@ -282,18 +282,18 @@ TUI 不装配 Agent 内核；`architecture-invariants.test.ts` 的 D14 锁定这
 
 ## 8. 状态所有权
 
-| 状态 | 真源 | 可重建副本/缓存 |
-| --- | --- | --- |
-| Session/消息/工具/审批/压缩/Plan/Run 终态 | workspace `pico.sqlite` `RuntimeEventStore` | Session 内存、Transcript、Desktop ViewModel、手机副本 |
-| TaskRun 输入/checkpoint/lease/终态 | `SqliteTaskRunStore` | 调度内存队列 |
-| Jobs/Cron/attempt/usage/provider call/completion outbox | `SqliteRuntimeControlStore` | daemon 内存调度 |
-| 长期记忆 Item/keys/sources/回执 | 用户级 `memory.sqlite` | ContextBuilder 候选缓存（ID/version，60s TTL） |
-| 工作区信任 | `WorkspaceTrustStore`（私有 JSON） | 进程内信任快照 |
-| 文件历史/回滚 | blob + manifest + operation journal | 内存 diff/预览 |
-| Desktop UI（选择、抽屉、草稿、待发送） | Renderer 内存 + `localStorage` 草稿/待发送记录 | 无（非业务事实） |
-| 桌面窗口/偏好/网关开关 | Electron userData 私有文件 | Main 内存 |
-| 手机历史 | 内存 `TranscriptReplica`（可重建） | 生成文件缓存（可清理） |
-| Dialog/权限交互 | daemon/宿主 pending 交互 + RuntimeEvent | 客户端展示状态 |
+| 状态                                                    | 真源                                           | 可重建副本/缓存                                       |
+| ------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
+| Session/消息/工具/审批/压缩/Plan/Run 终态               | workspace `pico.sqlite` `RuntimeEventStore`    | Session 内存、Transcript、Desktop ViewModel、手机副本 |
+| TaskRun 输入/checkpoint/lease/终态                      | `SqliteTaskRunStore`                           | 调度内存队列                                          |
+| Jobs/Cron/attempt/usage/provider call/completion outbox | `SqliteRuntimeControlStore`                    | daemon 内存调度                                       |
+| 长期记忆 Item/keys/sources/回执                         | 用户级 `memory.sqlite`                         | ContextBuilder 候选缓存（ID/version，60s TTL）        |
+| 工作区信任                                              | `WorkspaceTrustStore`（私有 JSON）             | 进程内信任快照                                        |
+| 文件历史/回滚                                           | blob + manifest + operation journal            | 内存 diff/预览                                        |
+| Desktop UI（选择、抽屉、草稿、待发送）                  | Renderer 内存 + `localStorage` 草稿/待发送记录 | 无（非业务事实）                                      |
+| 桌面窗口/偏好/网关开关                                  | Electron userData 私有文件                     | Main 内存                                             |
+| 手机历史                                                | 内存 `TranscriptReplica`（可重建）             | 生成文件缓存（可清理）                                |
+| Dialog/权限交互                                         | daemon/宿主 pending 交互 + RuntimeEvent        | 客户端展示状态                                        |
 
 ## 9. 构建、门禁与测试
 

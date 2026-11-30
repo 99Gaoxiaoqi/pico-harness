@@ -12,7 +12,6 @@ type SelectorProps = {
   readonly title?: string | undefined;
   readonly "aria-invalid"?: ComponentProps<"input">["aria-invalid"];
   readonly "aria-describedby"?: string | undefined;
-  readonly value?: string | undefined;
 };
 type SwitchProps = ComponentProps<typeof Switch>;
 type CheckboxInputProps = ComponentProps<typeof CheckboxInput>;
@@ -151,6 +150,7 @@ export function SelectField({
   options,
   onValueChange,
   placeholder,
+  value,
   ...props
 }: SelectFieldProps) {
   const status =
@@ -162,6 +162,7 @@ export function SelectField({
       {...withoutUndefined<SelectorProps>(props)}
       {...(placeholder === undefined ? {} : { placeholder })}
       {...(status ? { status } : {})}
+      value={value}
       label={label}
       isLabelHidden
       size="lg"

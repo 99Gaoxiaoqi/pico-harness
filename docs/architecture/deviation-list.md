@@ -7,36 +7,36 @@
 
 ## 汇总
 
-| ID | 类别 | 偏离 | 严重度 | 任务 |
-| --- | --- | --- | --- | --- |
-| DEV-01 | 门禁 | 超时白名单 38 条中 22 条指向不存在的 `src/*` | 高 | GOV-01 |
-| DEV-02 | 门禁 | cycle 检查不解析同包 `@pico/<pkg>` 自引用，隐藏 2 个值循环 | 高 | GOV-01/GOV-03 |
-| DEV-03 | 门禁 | 包层依赖规则不覆盖 apps；`desktop → cli` 无规则可依 | 高 | GOV-01/GOV-16 |
-| DEV-04 | 公开面 | pico-host 211 subpath exports / 114 条 `export *`；35 个无外部消费者 | 高 | GOV-14 |
-| DEV-05 | 公开面 | CLI 88 subpath exports；43 个无外部消费者 | 中 | GOV-14 |
-| DEV-06 | 边界 | Desktop 向 CLI 反向依赖命令值实现 | 高 | GOV-16 |
-| DEV-07 | 边界 | CLI 直接导入 41 个 host 模块，“瘦客户端”叙述不可验证 | 高 | GOV-17 |
-| DEV-08 | 边界 | 外壳导入执行内核工具（`runtime/deadline` 等） | 中 | GOV-08 |
-| DEV-09 | 边界 | remote-gateway 直接依赖 host 具体服务而非端口 | 中 | GOV-17 |
-| DEV-10 | 边界 | storage 依赖 `marked` 并发布 workbar artifact | 中 | GOV-18 |
-| DEV-11 | 契约 | `finishReason` 在 core 是自由字符串，runtime 比较 SDK 字面量 | 中 | GOV-27 |
-| DEV-12 | 内聚 | pico-host 混放 25 个 `desktop-*` 服务（14.9k 行）与通用 host 能力 | 中 | GOV-25 |
-| DEV-13 | 命名 | `input/` 同时表示用户配置与文档输入 | 低 | GOV-30 |
-| DEV-14 | 命名 | 通用 `types.ts` 4 处、`values.ts` 3 处 | 低 | GOV-30 |
-| DEV-15 | 命名 | 包名 `pico-host` 与其余名词包不一致 | 低 | GOV-30 |
-| DEV-16 | 错误 | 2,957 处 `throw new Error` vs 99 个自定义 Error 类；3 处空 catch | 中 | GOV-27 |
-| DEV-17 | 错误 | RPC/Provider/Gateway/Relay 错误码各自维护，无统一 wire 映射 | 中 | GOV-27 |
-| DEV-18 | 日志 | pino 仅 pico-host；desktop main/relay/gateway 用 console；CLI reporter 混合 UI | 中 | GOV-29 |
-| DEV-19 | 配置 | 104 处直接 `process.env`，约 45 个键，无 schema/allowlist | 中 | GOV-28 |
-| DEV-20 | 配置 | 8 个版本化 JSON Store 各自实现版本/锁/原子写 | 中 | GOV-11 |
-| DEV-21 | 工具链 | 各包 tsconfig 严格度不一致；root/desktop 另起一套 | 中 | GOV-04 |
-| DEV-22 | UI | 622 个硬编码颜色、16 个 `!important`、35 个 CSS 文件；无 token 门禁 | 中 | GOV-23 |
-| DEV-23 | UI | `components.tsx`（入度 35）与 `ui-controls.tsx`（24）是 UI 抓包模块 | 中 | GOV-23 |
-| DEV-24 | 生成物 | 14k 行生成价格/能力表无 freshness 门禁；生成 CSS 与其他生成物策略不一 | 低 | GOV-31 |
-| DEV-25 | 文档 | 边界图仍画 `src/*` 兼容层；至少 12 个架构/决策文档引用旧路径 | 中 | GOV-32 |
-| DEV-26 | 状态 | 进程级缓存/锁无统一 `@process-local-cache` 标记；`settingsBySession` 待评审 | 中 | GOV-33 |
-| DEV-27 | 体量 | `desktop-runtime-service` 5,942 行、`agent-runtime` 5,260 行、SQLite Store 4,953 行 | 高 | GOV-25/GOV-26 |
-| DEV-28 | 体量 | Renderer 单 store 4,749 行；`ConversationPage` 2,134 行 | 高 | GOV-20/GOV-21/GOV-22/GOV-24 |
+| ID     | 类别   | 偏离                                                                                | 严重度 | 任务                        |
+| ------ | ------ | ----------------------------------------------------------------------------------- | ------ | --------------------------- |
+| DEV-01 | 门禁   | 超时白名单 38 条中 22 条指向不存在的 `src/*`                                        | 高     | GOV-01                      |
+| DEV-02 | 门禁   | cycle 检查不解析同包 `@pico/<pkg>` 自引用，隐藏 2 个值循环                          | 高     | GOV-01/GOV-03               |
+| DEV-03 | 门禁   | 包层依赖规则不覆盖 apps；`desktop → cli` 无规则可依                                 | 高     | GOV-01/GOV-16               |
+| DEV-04 | 公开面 | pico-host 211 subpath exports / 114 条 `export *`；35 个无外部消费者                | 高     | GOV-14                      |
+| DEV-05 | 公开面 | CLI 88 subpath exports；43 个无外部消费者                                           | 中     | GOV-14                      |
+| DEV-06 | 边界   | Desktop 向 CLI 反向依赖命令值实现                                                   | 高     | GOV-16                      |
+| DEV-07 | 边界   | CLI 直接导入 41 个 host 模块，“瘦客户端”叙述不可验证                                | 高     | GOV-17                      |
+| DEV-08 | 边界   | 外壳导入执行内核工具（`runtime/deadline` 等）                                       | 中     | GOV-08                      |
+| DEV-09 | 边界   | remote-gateway 直接依赖 host 具体服务而非端口                                       | 中     | GOV-17                      |
+| DEV-10 | 边界   | storage 依赖 `marked` 并发布 workbar artifact                                       | 中     | GOV-18                      |
+| DEV-11 | 契约   | `finishReason` 在 core 是自由字符串，runtime 比较 SDK 字面量                        | 中     | GOV-27                      |
+| DEV-12 | 内聚   | pico-host 混放 25 个 `desktop-*` 服务（14.9k 行）与通用 host 能力                   | 中     | GOV-25                      |
+| DEV-13 | 命名   | `input/` 同时表示用户配置与文档输入                                                 | 低     | GOV-30                      |
+| DEV-14 | 命名   | 通用 `types.ts` 4 处、`values.ts` 3 处                                              | 低     | GOV-30                      |
+| DEV-15 | 命名   | 包名 `pico-host` 与其余名词包不一致                                                 | 低     | GOV-30                      |
+| DEV-16 | 错误   | 2,957 处 `throw new Error` vs 99 个自定义 Error 类；3 处空 catch                    | 中     | GOV-27                      |
+| DEV-17 | 错误   | RPC/Provider/Gateway/Relay 错误码各自维护，无统一 wire 映射                         | 中     | GOV-27                      |
+| DEV-18 | 日志   | pino 仅 pico-host；desktop main/relay/gateway 用 console；CLI reporter 混合 UI      | 中     | GOV-29                      |
+| DEV-19 | 配置   | 104 处直接 `process.env`，约 45 个键，无 schema/allowlist                           | 中     | GOV-28                      |
+| DEV-20 | 配置   | 8 个版本化 JSON Store 各自实现版本/锁/原子写                                        | 中     | GOV-11                      |
+| DEV-21 | 工具链 | 已治理：统一根 `tsconfig.base.json`，严格开关禁止子配置重复                         | 中     | GOV-04                      |
+| DEV-22 | UI     | 622 个硬编码颜色、16 个 `!important`、35 个 CSS 文件；无 token 门禁                 | 中     | GOV-23                      |
+| DEV-23 | UI     | `components.tsx`（入度 35）与 `ui-controls.tsx`（24）是 UI 抓包模块                 | 中     | GOV-23                      |
+| DEV-24 | 生成物 | 14k 行生成价格/能力表无 freshness 门禁；生成 CSS 与其他生成物策略不一               | 低     | GOV-31                      |
+| DEV-25 | 文档   | 边界图仍画 `src/*` 兼容层；至少 12 个架构/决策文档引用旧路径                        | 中     | GOV-32                      |
+| DEV-26 | 状态   | 进程级缓存/锁无统一 `@process-local-cache` 标记；`settingsBySession` 待评审         | 中     | GOV-33                      |
+| DEV-27 | 体量   | `desktop-runtime-service` 5,942 行、`agent-runtime` 5,260 行、SQLite Store 4,953 行 | 高     | GOV-25/GOV-26               |
+| DEV-28 | 体量   | Renderer 单 store 4,749 行；`ConversationPage` 2,134 行                             | 高     | GOV-20/GOV-21/GOV-22/GOV-24 |
 
 ---
 
@@ -121,6 +121,7 @@ Desktop 成为 CLI 的下游。**目标**：命令契约/注册表移到中立�
 ### DEV-07 CLI 直接使用 host 服务（高，P4/P7）
 
 41 条声明中：
+
 - 纯类型/纯函数（多数）：`file-history*`、`transcript-event-store`、
   `transcript-tool-result-hydration`、`pico-paths`；
 - 有状态本地服务：`FileIndex`（`client-repl.tsx` 值导入，本地 `git ls-files`）；
@@ -181,6 +182,7 @@ Provider adapter 负责归一化，runtime 只消费归一化值。
 ### DEV-13 `input/` 名称过载（低，P5）
 
 `pico-host/src/input/` 同时包含：
+
 - 用户/项目配置：`pico-config.ts`、`user-config-store.ts`、`effective-config.ts`、
   `project-initializer.ts`、`session-settings.ts`；
 - 文档/附件：`document-*`、`context-attachments.ts`、`mentions.ts`、`prepare-prompt.ts`、
@@ -225,13 +227,13 @@ wire 字符串（与 GOV-27 合并）。
 
 ### DEV-18 日志策略分叉（中，P1/P7）
 
-| 区域 | 事实 |
-| --- | --- |
-| pico-host | `logger.ts` 用 pino；33 处导入 host/相对 logger |
-| desktop main | 15 处 `console.error`，无结构化 logger |
-| remote-relay | 6 处 `console.log/error`（CLI 输出） |
-| remote-gateway | 1 处；主要经注入 output |
-| CLI | `terminal-reporter.ts` 9 处 `console.log`（这是 TUI 输出，不是运维日志） |
+| 区域           | 事实                                                                     |
+| -------------- | ------------------------------------------------------------------------ |
+| pico-host      | `logger.ts` 用 pino；33 处导入 host/相对 logger                          |
+| desktop main   | 15 处 `console.error`，无结构化 logger                                   |
+| remote-relay   | 6 处 `console.log/error`（CLI 输出）                                     |
+| remote-gateway | 1 处；主要经注入 output                                                  |
+| CLI            | `terminal-reporter.ts` 9 处 `console.log`（这是 TUI 输出，不是运维日志） |
 
 **目标**：定义 `Logger` 端口（debug/info/warn/error + 结构化字段）；pico-host 用 pino
 实现，Desktop main/relay/gateway 用 console adapter；CLI 的 `TerminalReporter` 明确是

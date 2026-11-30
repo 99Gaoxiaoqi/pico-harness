@@ -36,4 +36,4 @@
 - 迁移：GOV-01 补齐盲区；GOV-05/07/08 扩展 canonical 原语名单；
   GOV-14 增加导出预算；GOV-31 生成物；GOV-33 状态标记。
 - 验证：`tests/integration/engineering/{architecture-boundaries,architecture-invariants,
-  source-layout-contract,dependency-audit-gate}.test.ts` 与 `.github/workflows/ci.yml`。
+source-layout-contract,dependency-audit-gate}.test.ts` 与 `.github/workflows/ci.yml`。
