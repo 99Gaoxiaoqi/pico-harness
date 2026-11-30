@@ -134,7 +134,9 @@ test("client wait budget: healthy timeout preserves connection, reconciles late 
         sample.method === "config.user.update" && sample.encodedBytes > 0 && sample.decodeMs >= 0,
     ),
   );
-  assert.equal(runtimeRequestTimeoutMsForMethod("runtime.ping"), 5000);
-  assert.equal(runtimeRequestTimeoutMsForMethod("config.user.get"), 30000);
+  // Cold daemon candidates on loaded macOS runners answer the first ping well
+  // after 5s; the wait only bounds caller patience, never replays a request.
+  assert.equal(runtimeRequestTimeoutMsForMethod("runtime.ping"), 15000);
+  assert.equal(runtimeRequestTimeoutMsForMethod("config.user.get"), 45000);
   assert.equal(runtimeRequestTimeoutMsForMethod("provider.test"), 125000);
 });
