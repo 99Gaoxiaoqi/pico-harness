@@ -1,3 +1,5 @@
+import { truncateCodePoints } from "@pico/core";
+
 export interface RewindSnapshotSummary {
   readonly messageId: string;
   readonly userPrompt: string;
@@ -21,7 +23,7 @@ export function formatRewindSelector(
   for (const snapshot of visible) {
     const prompt = oneLine(snapshot.userPrompt);
     const changed = snapshot.changedFileCount;
-    lines.push(`  ${truncate(prompt, 72)} · ${snapshot.messageId}`);
+    lines.push(`  ${truncateCodePoints(prompt, 71, "…")} · ${snapshot.messageId}`);
     lines.push(
       `    ${changed === 1 ? "1 file changed" : `${changed} files changed`} · ${relativeTime(Date.parse(snapshot.timestamp))}`,
     );
@@ -41,10 +43,6 @@ export function formatRewindUsage(
 
 function oneLine(value: string): string {
   return value.replace(/\s+/gu, " ").trim();
-}
-
-function truncate(value: string, maxLength: number): string {
-  return value.length <= maxLength ? value : `${value.slice(0, Math.max(0, maxLength - 1))}…`;
 }
 
 function relativeTime(timestamp: number): string {

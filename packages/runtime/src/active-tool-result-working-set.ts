@@ -17,6 +17,8 @@
  * under the License.
  */
 
+import { stableStringify } from "@pico/core";
+
 export type ActiveToolResultSupersessionReason =
   | "exact_duplicate"
   | "newer_read_covers_range"
@@ -261,15 +263,4 @@ function nonNegativeInteger(value: unknown): number | undefined {
 
 function positiveInteger(value: unknown): number | undefined {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
-}
-
-function stableStringify(value: unknown): string {
-  if (value === undefined) return "";
-  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "";
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  const record = value as Record<string, unknown>;
-  return `{${Object.keys(record)
-    .sort()
-    .map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`)
-    .join(",")}}`;
 }

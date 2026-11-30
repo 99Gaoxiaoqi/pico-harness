@@ -1,8 +1,8 @@
-import { createHash } from "node:crypto";
 import { lstat, mkdir, readFile, rm } from "node:fs/promises";
 import { isAbsolute, join, parse, relative, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { readVersionedJson, writeJsonAtomic } from "./atomic-json.js";
+import { sha256Hex } from "./hash.js";
 import { LeaseConflictError, OwnerLease, type OwnerLeaseRecord } from "./owner-lease.js";
 import {
   isTerminalStorageOperation,
@@ -561,7 +561,7 @@ export class ForkOperationCoordinator {
       targetSessionId: operation.targetSessionId,
       stagingDirectory,
       stagedBundlePath,
-      contentSha256: sha256(contents),
+      contentSha256: sha256Hex(contents),
       sizeBytes: contents.byteLength,
     } satisfies ForkPreparedBundle;
     await writeJsonAtomic(this.manifestPath(operation), {
@@ -585,7 +585,7 @@ export class ForkOperationCoordinator {
   ): Promise<ForkPreparedBundle> {
     validateBundleForOperation(bundle, operation);
     const contents = await readRegularFile(bundle.stagedBundlePath);
-    if (contents.byteLength !== bundle.sizeBytes || sha256(contents) !== bundle.contentSha256) {
+    if (contents.byteLength !== bundle.sizeBytes || sha256Hex(contents) !== bundle.contentSha256) {
       throw new ForkOperationConflictError(
         "Frozen fork payload no longer matches its durable bundle manifest",
         "staging_corrupt",
@@ -876,10 +876,6 @@ async function pathExists(path: string): Promise<boolean> {
     if (isNodeCode(error, "ENOENT")) return false;
     throw error;
   }
-}
-
-function sha256(contents: Buffer): string {
-  return createHash("sha256").update(contents).digest("hex");
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
