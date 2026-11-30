@@ -19,10 +19,12 @@
 
 import type { DatabaseSync } from "node:sqlite";
 import { MEMORY_CONTENT_INDEX_SCHEMA_SQL } from "./memory-content-index.js";
-import { EXECUTION_LEARNING_SCHEMA_SQL } from "./execution-learning-store.js";
+import {
+  EXECUTION_LEARNING_SCHEMA_SQL,
+  TASK_EXPERIENCE_SCHEMA_SQL,
+} from "./experience-schema.js";
 import { migrateExperienceFeedback } from "./experience-feedback-schema.js";
 import { migrateTaskExperienceV16 } from "./task-experience-migration.js";
-import { TASK_EXPERIENCE_SCHEMA_SQL } from "./task-experience-schema.js";
 import {
   checkpointRetiredExecutionLessons,
   retireExecutionLessons,
