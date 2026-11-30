@@ -7,6 +7,7 @@ import {
 } from "./review-request-storage.js";
 import { clearHostArtifactCache, hasLegacyArtifactCache } from "./artifact-cache.js";
 
+/** @process-local-lock host 本地数据清理的进程内去重队列；durable 事实在 AsyncStorage/文件系统。 */
 const cleanups = new Map<string, Promise<unknown>>();
 
 export async function inspectHostLocalData(

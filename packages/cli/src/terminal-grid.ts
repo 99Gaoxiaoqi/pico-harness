@@ -20,6 +20,7 @@ const CPR_RESPONSE_PATTERN = new RegExp(
 export const ENABLE_MOUSE_TRACKING = "\u001b[?1000h\u001b[?1006h";
 export const DISABLE_MOUSE_TRACKING = "\u001b[?1006l\u001b[?1000l";
 
+/** @process-local-cache TUI 输出流的鼠标跟踪控制器；流销毁时清理，不跨进程。 */
 const mouseTrackingControllers = new WeakMap<NodeJS.WriteStream, (enabled: boolean) => void>();
 
 export interface TerminalGrid {

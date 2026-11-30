@@ -8,6 +8,7 @@ export const MODEL_IMAGE_MAX_SOURCE_PIXELS = 32_000_000;
 const MAX_ACTIVE_PREPARATIONS = 2;
 const moduleRequire = createRequire(import.meta.url);
 let activePreparations = 0;
+/** @process-local-lock 等待图片准备槽位释放的进程内回调；不承载业务事实。 */
 const waitingPreparations = new Set<() => void>();
 
 type ImageHeader = { width: number; height: number; animated: boolean };

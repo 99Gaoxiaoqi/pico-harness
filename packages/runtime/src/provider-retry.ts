@@ -74,6 +74,7 @@ export interface RetryInfo {
   readonly failureStatus: ProviderFailureStatus;
 }
 
+/** @process-local-cache error→请求身份的进程内绑定；避免晚到 429 轮换新 key，重启后自然清空。 */
 const providerRequestIdentities = new WeakMap<object, ProviderRequestIdentity>();
 
 /** Bind the actual route to its request error so late 429 failures cannot rotate a newer key. */

@@ -339,6 +339,7 @@ interface WorkspaceStorageRepairSnapshot {
   readonly scopes: readonly SqliteSchemaScope[];
 }
 
+/** @process-local-cache 已准备的存储修复快照；durable 修复候选来自 SQLite 文件，重启后重新准备。 */
 const storageRepairs = new WeakMap<
   WorkspaceStorageRepairCandidate,
   WorkspaceStorageRepairSnapshot

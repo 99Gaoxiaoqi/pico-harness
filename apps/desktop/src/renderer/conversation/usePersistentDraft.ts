@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const DRAFT_PREFIX = "pico.composer-draft:";
 export const MAX_PERSISTED_DRAFT_CHARS = 100_000;
 // Retain drafts across composer remounts and session switches when storage is blocked.
+/** @process-local-cache localStorage 不可用时的内存回退；durable 源是 localStorage。 */
 const memoryDrafts = new Map<string, string>();
+/** @process-local-cache 草稿订阅者集合；随组件树重建。 */
 const draftListeners = new Map<string, Set<(value: string) => void>>();
 
 function storageKey(key: string): string {

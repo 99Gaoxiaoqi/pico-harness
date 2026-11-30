@@ -129,7 +129,9 @@ const TOOL_HOST_AFFINITY: Readonly<Record<string, Partial<Record<ToolHostKind, T
     web_search: { headless: "supported" },
   };
 
+/** @process-local-cache 由静态工具分组在模块初始化时构建的索引；之后只读。 */
 const TOOL_TO_GROUP = new Map<string, ToolGroupDef>();
+/** @process-local-cache 分组 id 去重集合；模块初始化时填充，之后只读。 */
 const GROUP_IDS = new Set<string>();
 for (const group of PICO_TOOL_GROUPS) {
   if (GROUP_IDS.has(group.id)) throw new Error(`Tool group id "${group.id}" declared twice`);

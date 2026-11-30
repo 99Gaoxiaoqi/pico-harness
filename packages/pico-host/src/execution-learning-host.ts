@@ -42,6 +42,7 @@ import { SqliteSessionWorkbarRepository } from "@pico/storage";
 import { readSessionInputArtifact } from "./session-input-attachments.js";
 
 type ModelRoute = NonNullable<TaskExperienceCandidate["modelRoute"]>;
+/** @process-local-cache 宿主注入的模型工厂配置；进程装配时由 configureExecutionLearningHost 重建。 */
 const hostConfigurations = new Map<
   string,
   {

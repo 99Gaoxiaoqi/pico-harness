@@ -89,6 +89,7 @@ interface StoredDesktopInteractionState {
   readonly records: readonly DesktopInteractionRecord[];
 }
 
+/** @process-local-lock 同一状态文件的串行写队列；durable 事实是 desktop-interactions.json。 */
 const fileQueues = new Map<string, Promise<void>>();
 
 /** One instance is intended to be shared by main-chat and side-chat brokers in one Host. */

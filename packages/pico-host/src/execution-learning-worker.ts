@@ -632,6 +632,7 @@ interface RegisteredWorker {
   readonly worker: ExecutionLearningWorker;
   references: number;
 }
+/** @process-local-cache 按 picoHome 注册的 worker 实例；按需创建/释放，重启后重新获取。 */
 const workers = new Map<string, RegisteredWorker>();
 
 export function getExecutionLearningWorker(picoHome: string): ExecutionLearningWorker | undefined {

@@ -47,8 +47,11 @@ interface PendingAutomaticExtraction {
   readonly prepares: Map<AutomaticExtractionTrigger, Map<string, AutomaticExtractionPrepare>>;
 }
 
+/** @process-local-cache 调度中的自动提取（timer/准备态）；持久 job 在 memory.sqlite，重启后由 lifecycle 重建。 */
 const pendingAutomaticExtractions = new Map<string, PendingAutomaticExtraction>();
+/** @process-local-cache 已注册关闭钩子的 lifecycle；lifecycle 仅进程内存在，重启自然清空。 */
 const registeredAutomaticExtractionLifecycles = new WeakSet<AtomicMemoryLifecycle>();
+/** @process-local-cache 显式提取去重集合；durable 请求在 DB，重启后由 DB 状态重建。 */
 const pendingExplicitExtractions = new Set<string>();
 
 function registerAutomaticExtractionCleanup(lifecycle: AtomicMemoryLifecycle): void {

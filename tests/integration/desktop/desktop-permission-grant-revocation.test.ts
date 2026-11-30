@@ -9,7 +9,7 @@ import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-servi
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { globalSessionPermissionGrants } from "@pico/pico-host/session-permissions";
-import { globalClientCapabilityGrants } from "@pico/pico-host/client-capability-grants";
+import { globalDurableClientCapabilityGrants } from "@pico/pico-host/client-capability-grants";
 import { resolvePicoPaths } from "@pico/pico-host";
 import { writeDesktopModelRouting } from "../../fixtures/desktop-model-routing.js";
 
@@ -52,7 +52,11 @@ test("desktop mode downgrade revokes earlier session approvals", async () => {
     const browserScope = { kind: "browser_origin", origin: "https://example.com" } as const;
     let epoch = 0;
     const grant = async () => {
-      await globalClientCapabilityGrants.bindSession(sessionId!, workspaceRoot, `epoch-${++epoch}`);
+      await globalDurableClientCapabilityGrants.bindSession(
+        sessionId!,
+        workspaceRoot,
+        `epoch-${++epoch}`,
+      );
       globalSessionPermissionGrants.addNetwork(sessionId!, canonical, picoHome);
       globalSessionPermissionGrants.add(
         sessionId!,
@@ -61,7 +65,7 @@ test("desktop mode downgrade revokes earlier session approvals", async () => {
         picoHome,
       );
       globalSessionPermissionGrants.authorizeNetworkOnce(sessionId!, canonical, "once", picoHome);
-      await globalClientCapabilityGrants.grant(sessionId!, browserScope, workspaceRoot);
+      await globalDurableClientCapabilityGrants.grant(sessionId!, browserScope, workspaceRoot);
     };
     const assertRevoked = () => {
       assert.equal(
@@ -82,7 +86,7 @@ test("desktop mode downgrade revokes earlier session approvals", async () => {
         false,
       );
       assert.equal(
-        globalClientCapabilityGrants.allows(sessionId!, browserScope, workspaceRoot),
+        globalDurableClientCapabilityGrants.allows(sessionId!, browserScope, workspaceRoot),
         false,
       );
     };
@@ -124,7 +128,8 @@ test("desktop mode downgrade revokes earlier session approvals", async () => {
     assertRevoked();
   } finally {
     if (sessionId) globalSessionPermissionGrants.clear(sessionId, canonical, picoHome);
-    if (sessionId) await globalClientCapabilityGrants.revokeSession(sessionId, workspaceRoot);
+    if (sessionId)
+      await globalDurableClientCapabilityGrants.revokeSession(sessionId, workspaceRoot);
     await desktop.close();
     await globalSessionManager.clearAndDrain();
     await rm(root, { recursive: true, force: true });
