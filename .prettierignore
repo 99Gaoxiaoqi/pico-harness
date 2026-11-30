@@ -10,11 +10,6 @@ packages/pico-host/src/model-capabilities.generated.ts
 scripts/model-pricing/snapshot.json
 scripts/model-capabilities/snapshot.json
 
-# Archify delivers these as validated, reproducible rendered artifacts. Their
-# layout and source serialization are intentionally preserved after delivery.
-docs/architecture/pico-package-boundaries.architecture.json
-docs/architecture/pico-package-boundaries.html
-
 # Generated visual assets preserve their renderer's serialized layout.
 docs/assets/pico-sandbox/architecture.html
 docs/assets/context-compaction/

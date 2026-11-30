@@ -1,5 +1,7 @@
 # Graph Mode：持久调度领域模型与运行时
 
+> 路径对照（2026-11-30）：旧 `src/agent-graph/core/*` → [`packages/core/src/agent-graph-*.ts`](../../packages/core/src/)；旧 `src/storage/sqlite/agent-graph-*` → [`packages/storage/src/sqlite/agent-graph-scope.ts`](../../packages/storage/src/sqlite/agent-graph-scope.ts)、[`sqlite-agent-graph-control-store.ts`](../../packages/storage/src/sqlite/sqlite-agent-graph-control-store.ts)；旧 `src/agent-graph/{reconciler,service}.ts`、`src/runtime/agent-graph-*` → [`packages/runtime/src/agent-graph-*.ts`](../../packages/runtime/src/)；旧 `src/daemon/agent-graph-supervisor-service.ts`、`src/runtime/agent-graph-host.ts` → [`packages/pico-host/src/agent-graph-workspace-host.ts`](../../packages/pico-host/src/agent-graph-workspace-host.ts)、[`product-agent-graph-host.ts`](../../packages/pico-host/src/product-agent-graph-host.ts)；旧 `src/tools/agent-graph-tools.ts` → [`packages/runtime/src/agent-graph-tools.ts`](../../packages/runtime/src/agent-graph-tools.ts)、[`packages/pico-host/src/agent-graph-tools.ts`](../../packages/pico-host/src/agent-graph-tools.ts)。正文中的 `src/` 路径仅用于对照历史设计。
+
 > 本文描述当前 Graph v2。Graph 是 workspace 级持久调度控制面；`RuntimeRun` / `RuntimeEvent` 仍是执行事实权威。根 Supervisor 只提交调度意图，Operator 通过普通 Session 和精确身份的 RuntimeRun 执行，再用 `agent_output` 提交正式结果。
 
 ## 1. 结论与边界

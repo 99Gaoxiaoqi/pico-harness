@@ -83,7 +83,8 @@ TUI 和 Desktop 都通过 `LocalRuntimeClient` 调用本机 daemon。TUI 不再�
 ```text
 pico-harness/
 ├── apps/
-│   └── desktop/                  Electron 主进程、Preload、Renderer
+│   ├── desktop/                  Electron 主进程、Preload、Renderer
+│   └── mobile/                   手机客户端（协议/副本消费者）
 ├── packages/
 │   ├── core/                     领域模型与跨模块契约
 │   ├── protocol/                 RPC、事件、参数和结果协议
@@ -371,12 +372,12 @@ $PICO_HOME/
 
 ### 7.2 所有权表
 
-| Store                       | 逻辑 Scope           | 负责的数据                                                                         | 不负责的数据                     |
-| --------------------------- | -------------------- | ---------------------------------------------------------------------------------- | -------------------------------- |
-| `SqliteRuntimeEventStore`   | `sessions`           | Session、消息、工具、审批、压缩、rewind、run terminal、Transcript 投影             | Job、TaskRun、长期记忆           |
-| `SqliteTaskRunStore`        | `task-runs`          | 可恢复任务的输入、checkpoint、lease、启动凭据、终态                                | Session Transcript、Cron 调度    |
-| `SqliteRuntimeControlStore` | `control`            | Jobs、daemon/cron runs、attempts、leases、usage、provider calls、completion outbox | Session Transcript、TaskRun 事实 |
-| `SqliteMemoryItemStore`     | 独立 `memory.sqlite` | 原子 Item、keys、sources、提取 cursor/receipt、幂等操作、重试范围                  | 原始对话事实、旧 Proposal 审批   |
+| Store                       | 逻辑 Scope           | 负责的数据                                                                                                                                 | 不负责的数据                     |
+| --------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| `SqliteRuntimeEventStore`   | `sessions`           | Session、消息、工具、审批、压缩、rewind、run terminal、Transcript 投影                                                                     | Job、TaskRun、长期记忆           |
+| `SqliteTaskRunStore`        | `task-runs`          | 可恢复任务的输入、checkpoint、lease、启动凭据、终态                                                                                        | Session Transcript、Cron 调度    |
+| `SqliteRuntimeControlStore` | `control`            | Jobs、daemon/cron runs、attempts、leases、usage、provider calls、completion outbox                                                         | Session Transcript、TaskRun 事实 |
+| `SqliteMemoryItemStore`     | 独立 `memory.sqlite` | 原子 Item、keys、sources、提取 cursor/receipt、幂等操作、重试范围；同库还承载任务经验、执行验证证据与反馈账本（ADR-0014 待确认所有权收敛） | 原始对话事实、旧 Proposal 审批   |
 
 ### 7.3 RuntimeEvent
 
@@ -454,6 +455,12 @@ RuntimeEvent canonical log
 
 显式 `remember` 同步提交；自动后台提取在 terminal 或 checkpoint 持久化之后触发。Session 删除不会自动删除已提交记忆；删除记忆时清除正文及关联记录。
 
+同一 `memory.sqlite` 还承载任务经验、执行验证证据与反馈账本。身份与删除规则不在本节展开：
+Item 是事实正文的唯一权威，经验 candidate 是审核/发布/删除的唯一入口，执行学习只提供
+验收证据，反馈账本只记录 use/effect 而不拥有正文。完整矩阵与待确认方案见
+[ADR-0007](docs/adr/0007-separate-memory-database.md) 与
+[ADR-0014](docs/adr/0014-memory-experience-domain-ownership.md)。
+
 ## 10. 子代理与后台任务
 
 ```text
@@ -516,20 +523,26 @@ Provider 的具体 SDK、凭证和模型路由配置不应泄漏到 `runtime` �
 ## 13. 依赖规则总结
 
 ```text
-core
-├── protocol
-├── storage
-└── runtime
-      └── runtime-host
-            └── pico-host
-                  ├── cli
-                  └── desktop
-
-protocol
-├── remote-client
-├── remote-gateway
-└── transcript-replica
+core                → （无 workspace 依赖）
+storage             → core
+runtime             → core, storage
+runtime-host        → core, runtime
+protocol            → core
+pico-host           → core, protocol, runtime, runtime-host, storage
+cli                 → core, protocol, runtime, runtime-host, storage, pico-host,
+                      remote-gateway, transcript-replica
+apps/desktop        → core, protocol, runtime, runtime-host, storage, pico-host,
+                      cli, remote-gateway, transcript-replica
+apps/mobile         → protocol, transcript-replica, remote-client
+remote-gateway      → protocol, pico-host, runtime, storage
+remote-client       → protocol
+transcript-replica  → protocol
+remote-relay        → （无 @pico/* 依赖）
+根 src              → pico-host, cli（只做进程入口）
 ```
+
+上表为包级实际声明边。逐条声明计数与扫描方法见
+[`docs/architecture/dependency-graph.md`](docs/architecture/dependency-graph.md)。
 
 约束：
 
@@ -548,6 +561,12 @@ protocol
     SCC。跨包例外必须写入 `KNOWN_BOUNDARY_EXCEPTIONS` 并带 owner 任务 ID；未再被导入或无法
     解析的例外立即失败，只能随 owner 任务删除。
 12. `HANDWRITTEN_TIMEOUT_WHITELIST` 只含当前存在文件；扫描启动逐条校验，缺失即失败。
+
+当前已知例外（已由门禁显式允许，修复任务见 `docs/architecture/task-pool.md`）：
+
+- `apps/desktop → @pico/cli`（9 条，Slash Command 契约；GOV-16 迁出后删除）。
+- `cli → @pico/pico-host`（41 条，除连接外还包含只读纯服务/类型；GOV-17 决定是否保留并
+  allowlist）。
 
 ## 14. 一句话总结
 

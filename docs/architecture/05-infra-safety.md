@@ -1,5 +1,7 @@
 # 基础设施与安全层
 
+> 路径对照（2026-11-30）：旧 `src/schema/message.ts` → [`packages/core/src/message.ts`](../../packages/core/src/message.ts)；旧 `src/safety/` → [`packages/pico-host/src/file-history.ts`](../../packages/pico-host/src/file-history.ts)、[`file-history-runtime.ts`](../../packages/pico-host/src/file-history-runtime.ts)；旧 `src/approval/` → [`packages/pico-host/src/approval-manager.ts`](../../packages/pico-host/src/approval-manager.ts)；旧 `src/mcp/` → [`packages/pico-host/src/`](../../packages/pico-host/src/) 下 `*-mcp-*.ts`；旧 `src/observability/` → [`logger.ts`](../../packages/pico-host/src/logger.ts)、[`trace.ts`](../../packages/pico-host/src/trace.ts)。正文中的 `src/` 路径仅用于对照历史设计。
+
 > 文档状态：部分过期。安全分层仍可参考；JSON/JSONL、原子 rename 和目录 lease 的持久化
 > 描述已被 workspace `pico.sqlite` 取代。本机传输边界见
 > [`local-ipc-security.md`](local-ipc-security.md)。

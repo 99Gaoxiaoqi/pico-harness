@@ -8,12 +8,12 @@
 
 ## 事实来源与术语
 
-- TUI 命令及其可用状态以 [正式 TUI 命令入口](../../src/tui/client-commands.ts) 和 [`src/input/command-availability.ts`](../../src/input/command-availability.ts) 为准。
-- 运行中输入路由以 [`src/tui/client-repl.tsx`](../../src/tui/client-repl.tsx)、
-  [`src/tui/client-session-runtime.ts`](../../src/tui/client-session-runtime.ts) 和
-  [`src/tui/client-commands.ts`](../../src/tui/client-commands.ts) 为准：普通输入默认 Steer，
+- TUI 命令及其可用状态以 [正式 TUI 命令入口](../../packages/cli/src/tui/client-commands.ts) 和 [`packages/cli/src/command-availability.ts`](../../packages/cli/src/command-availability.ts) 为准。
+- 运行中输入路由以 [`packages/cli/src/tui/client-repl.tsx`](../../packages/cli/src/tui/client-repl.tsx)、
+  [`packages/cli/src/tui/client-session-runtime.ts`](../../packages/cli/src/tui/client-session-runtime.ts) 和
+  [`packages/cli/src/tui/client-commands.ts`](../../packages/cli/src/tui/client-commands.ts) 为准：普通输入默认 Steer，
   `/queue` 排入下一轮，`/replace` 中断并替换，`/interrupt` 中断并清空队列。
-- Session 持久化和恢复以 [`src/engine/session.ts`](../../src/engine/session.ts)、[`src/tui/session-hydration.ts`](../../src/tui/session-hydration.ts) 为准。
+- Session 持久化和恢复以 [`packages/pico-host/src/session.ts`](../../packages/pico-host/src/session.ts)、[`packages/cli/src/tui/session-hydration.ts`](../../packages/cli/src/tui/session-hydration.ts) 为准。
 - 当前 Desktop 路由与能力缺口以 [`apps/desktop/src/renderer/App.tsx`](../../apps/desktop/src/renderer/App.tsx)、[`apps/desktop/src/renderer/runtime.ts`](../../apps/desktop/src/renderer/runtime.ts) 和 [`packages/protocol/src/runtime.ts`](../../packages/protocol/src/runtime.ts) 为准。
 
 本文使用以下入口等级：
