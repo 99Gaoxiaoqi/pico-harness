@@ -161,14 +161,17 @@ Slash Command 契约与 UI-free 实现位于中立的 `@pico/commands`；Desktop
 
 ### 4.5 storage 的越层嫌疑
 
-- `storage/package.json` 依赖 `marked`；`sqlite/markdown-inline-media.ts` 用 `marked` 解析
-  Markdown 图片/链接，并调用 `sqlite-session-workbar-repository.publishArtifactSnapshotLocked`。
-- `sqlite-session-workbar-repository.ts`（42KB）同时负责 workbar 状态与 artifact 快照发布。
+- `storage/package.json` 只依赖 `@pico/core`；Markdown 解析已下沉到
+  `runtime/inline-message-media.ts` 纯函数，由 host 在写入前运行并发布 artifact。
+- `sqlite-session-workbar-repository.ts`（42KB）同时负责 workbar 状态与 artifact 快照发布；
+  `publishArtifactSnapshotLocked` 仍是 storage 内的原子写实现，只由 host 服务经
+  `publishArtifactSnapshot` 调用。
 - `sqlite/` 下存在领域 Store：`execution-learning-store`、`experience-feedback-store`、
   `task-experience-*`、`sqlite-deep-research-store`、workbar。
 
-持久化层拥有 schema/SQL 是合理的；但 Markdown 解析与 artifact 发布策略属于内容/产品语义。
-见 GOV-18。
+持久化层拥有 schema/SQL 是合理的；GOV-18 已删除 storage 的 Markdown 解析与投影期
+artifact 发布，防回归由 `tests/integration/engineering/storage-content-boundary.test.ts`
+的 import 白名单锁定。
 
 ## 5. 共享可变状态（进程级）
 
