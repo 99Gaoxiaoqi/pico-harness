@@ -44,6 +44,58 @@ const COMMUNICATION_MESSAGES = {
 
 export type ModelCommunicationCategory = keyof typeof COMMUNICATION_MESSAGES;
 
+/**
+ * 归一化的模型终止原因（ADR-0016）。
+ *
+ * Provider 适配器在写入 providerData / attempt 证据前必须归一化 SDK 原始值；
+ * 业务层只比较这里的稳定值，不直接比较 SDK 字面量。
+ */
+export const FINISH_REASONS = [
+  "stop",
+  "length",
+  "tool_calls",
+  "content_filter",
+  "error",
+  "interrupted",
+  "other",
+  "unknown",
+] as const;
+
+export type FinishReason = (typeof FINISH_REASONS)[number];
+
+/** Normalizes SDK spellings (`tool-calls`, `content-filter`) and unknown values. */
+export function normalizeFinishReason(value: unknown): FinishReason {
+  if (typeof value !== "string") return "unknown";
+  switch (value) {
+    case "stop":
+    case "length":
+    case "content_filter":
+    case "error":
+    case "interrupted":
+    case "other":
+    case "unknown":
+      return value;
+    case "tool_calls":
+    case "tool-calls":
+      return "tool_calls";
+    case "content-filter":
+      return "content_filter";
+    default:
+      return "unknown";
+  }
+}
+
+/** Output stopped at the model's token ceiling; callers must not treat it as complete. */
+export function isTruncatedFinishReason(value: unknown): boolean {
+  return normalizeFinishReason(value) === "length";
+}
+
+/** The provider reports an abnormal terminal state that must surface as a failure. */
+export function isFailedFinishReason(value: unknown): boolean {
+  const reason = normalizeFinishReason(value);
+  return reason === "error" || reason === "interrupted" || reason === "other";
+}
+
 /** Locally produced metadata only: never include remote messages, bodies or arbitrary headers. */
 export interface ModelResponseDiagnostic {
   readonly diagnosticId: string;
@@ -59,14 +111,7 @@ export interface ModelResponseDiagnostic {
     | "content_filter"
     | "error"
     | "unknown";
-  readonly finishReason?:
-    | "stop"
-    | "length"
-    | "tool-calls"
-    | "content-filter"
-    | "error"
-    | "interrupted"
-    | "other";
+  readonly finishReason?: FinishReason;
   readonly sdkError?:
     | "APICallError"
     | "JSONParseError"

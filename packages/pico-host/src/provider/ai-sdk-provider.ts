@@ -31,8 +31,10 @@ import { resolveProviderProfile } from "@pico/runtime";
 import {
   DEFAULT_PROVIDER_TIMEOUT_MS,
   isAbortError,
+  isFailedFinishReason,
   isTimeoutError,
   ModelCommunicationError,
+  normalizeFinishReason,
   providerRequestSignal,
 } from "@pico/core";
 import { toAiSdkMessages, fromAiSdkContent, restoreResponsesWebSearch } from "./ai-sdk-messages.js";
@@ -320,10 +322,11 @@ export class AiSdkProvider implements LLMProvider {
       try {
         if (!onDelta) {
           const result = await generateText(request);
-          responseDiagnostic = { ...responseDiagnostic, finishReason: result.finishReason };
-          if (result.finishReason === "error" || result.finishReason === "interrupted") {
+          const finishReason = normalizeFinishReason(result.finishReason);
+          responseDiagnostic = { ...responseDiagnostic, finishReason };
+          if (isFailedFinishReason(finishReason)) {
             failureCategory =
-              result.finishReason === "error" ? "rejected_completion" : "incomplete_stream";
+              finishReason === "error" ? "rejected_completion" : "incomplete_stream";
             throw new Error("Model response failed");
           }
           const usage = translateUsage(
@@ -331,11 +334,11 @@ export class AiSdkProvider implements LLMProvider {
             this.wire,
             nonStreamingUsage ?? record(result.response.body)?.usage,
           );
-          attempts.settle(signal.aborted ? "cancelled" : "succeeded", usage, result.finishReason);
+          attempts.settle(signal.aborted ? "cancelled" : "succeeded", usage, finishReason);
           const message = fromAiSdkContent(result.content, this.wire, responseOutput);
           return {
             ...message,
-            providerData: { ...message.providerData, finishReason: result.finishReason },
+            providerData: { ...message.providerData, finishReason },
             ...(usage === undefined ? {} : { usage }),
           };
         }
@@ -436,14 +439,11 @@ export class AiSdkProvider implements LLMProvider {
           } else if (chunk.type === "abort")
             throw signal.reason ?? new DOMException("Aborted", "AbortError");
           else if (chunk.type === "finish") {
-            responseDiagnostic = { ...responseDiagnostic, finishReason: chunk.finishReason };
-            if (
-              chunk.finishReason === "error" ||
-              chunk.finishReason === "interrupted" ||
-              chunk.finishReason === "other"
-            ) {
+            const finishReason = normalizeFinishReason(chunk.finishReason);
+            responseDiagnostic = { ...responseDiagnostic, finishReason };
+            if (isFailedFinishReason(finishReason)) {
               failureCategory =
-                chunk.finishReason === "error" || responseDiagnostic.rawFinishReason === "error"
+                finishReason === "error" || responseDiagnostic.rawFinishReason === "error"
                   ? "rejected_completion"
                   : "incomplete_stream";
               throw new Error("Model stream ended without a valid completion");
@@ -457,15 +457,12 @@ export class AiSdkProvider implements LLMProvider {
           throw new Error("Model stream ended before completion");
         }
         const usage = translateUsage((await result.steps).at(-1)!.usage, this.wire, rawUsage);
-        attempts.settle(
-          signal.aborted ? "cancelled" : "succeeded",
-          usage,
-          await result.finishReason,
-        );
+        const finishReason = normalizeFinishReason(await result.finishReason);
+        attempts.settle(signal.aborted ? "cancelled" : "succeeded", usage, finishReason);
         const message = fromAiSdkContent(await result.content, this.wire, responseOutput);
         return {
           ...message,
-          providerData: { ...message.providerData, finishReason: await result.finishReason },
+          providerData: { ...message.providerData, finishReason },
           ...(usage === undefined ? {} : { usage }),
         };
       } catch (error) {

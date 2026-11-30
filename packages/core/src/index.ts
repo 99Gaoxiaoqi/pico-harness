@@ -54,6 +54,13 @@ export * from "./experience-feedback-contracts.js";
 // 纯原语基座（ADR-0012）。显式列出，避免 core 公开面被新文件意外扩大。
 export { isRecord, isJsonValue, toJsonValue, stableStringify } from "./json.js";
 export { errorMessage, isNodeCode } from "./errors.js";
+export {
+  ERROR_CATEGORIES,
+  ERROR_CATEGORY_PROFILES,
+  isErrorCategory,
+  type ErrorCategory,
+  type ErrorCategoryProfile,
+} from "./errors.js";
 export { computeBackoffDelay } from "./backoff.js";
 export type { BackoffDelayOptions } from "./backoff.js";
 export {

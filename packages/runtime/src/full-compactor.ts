@@ -27,6 +27,7 @@ import {
   type ProviderCallPurpose,
   type ProviderProtocol,
   FULL_COMPACTION_SUMMARY_MARKER,
+  isTruncatedFinishReason,
   RUNTIME_MESSAGE_EVENT_ID,
   COMPACTION_SUMMARY_CLOSE_TAG,
   COMPACTION_SUMMARY_OPEN_TAG,
@@ -456,7 +457,8 @@ export class FullCompactor {
       }
       return undefined;
     };
-    const isTruncated = (response: Message) => response.providerData?.["finishReason"] === "length";
+    const isTruncated = (response: Message) =>
+      isTruncatedFinishReason(response.providerData?.["finishReason"]);
     const defect = async (response: Message): Promise<string | undefined> => {
       const structureDefect = findCheckpointSummaryDefect(
         response.content,

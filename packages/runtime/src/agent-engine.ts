@@ -20,7 +20,12 @@ import type {
   RuntimeMemoryExtractionBoundary,
   Usage,
 } from "@pico/core";
-import { ContextOverflowError, isAbortError, ModelCommunicationError } from "@pico/core";
+import {
+  ContextOverflowError,
+  isAbortError,
+  isTruncatedFinishReason,
+  ModelCommunicationError,
+} from "@pico/core";
 import {
   generateWithRetry,
   type RateLimitFailure,
@@ -1578,7 +1583,10 @@ export class AgentEngine {
               await this.reportMessage(reporter, responseMsg.content, signal);
             }
 
-            if (toolCalls.length === 0 && responseMsg.providerData?.["finishReason"] === "length") {
+            if (
+              toolCalls.length === 0 &&
+              isTruncatedFinishReason(responseMsg.providerData?.["finishReason"])
+            ) {
               stopReason = "output_limit";
               reporter.onMessage(
                 "模型输出达到长度上限；以上为部分回复，尚未完整完成。请继续提问以接着处理。",

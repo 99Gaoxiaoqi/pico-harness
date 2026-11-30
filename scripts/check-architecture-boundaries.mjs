@@ -407,6 +407,7 @@ const PACKAGE_DEPENDENCY_LAYERS = {
   "transcript-replica": ["core", "protocol"],
   "remote-client": ["core", "protocol"],
   "remote-gateway": ["core", "storage", "protocol", "runtime", "runtime-host", "pico-host"],
+  "remote-relay": ["core"],
   "runtime-host": ["core", "runtime"],
   "pico-host": ["core", "storage", "runtime", "protocol", "runtime-host", "transcript-replica"],
   // Slash Command contracts and UI-free implementations shared by CLI and Desktop.
@@ -999,6 +1000,12 @@ const CANONICAL_PRIMITIVES = new Map([
   ["isRecord", "packages/core/src/json.ts"],
   ["errorMessage", "packages/core/src/errors.ts"],
   ["isNodeCode", "packages/core/src/errors.ts"],
+  // GOV-27：错误类别与 finishReason 归一化只在 core 定义；各协议只做投影。
+  ["ERROR_CATEGORIES", "packages/core/src/errors.ts"],
+  ["ERROR_CATEGORY_PROFILES", "packages/core/src/errors.ts"],
+  ["normalizeFinishReason", "packages/core/src/provider-errors.ts"],
+  ["isTruncatedFinishReason", "packages/core/src/provider-errors.ts"],
+  ["isFailedFinishReason", "packages/core/src/provider-errors.ts"],
 ]);
 
 export function scanCanonicalPrimitiveRedefinitions({ repositoryRoot = REPOSITORY_ROOT } = {}) {
