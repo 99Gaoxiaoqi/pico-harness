@@ -15,8 +15,8 @@ import type { TuiReporter } from "./tui-reporter.js";
  * 审批对话框共享装配（3-D Phase 2 提取，repl.tsx 与 client-repl.tsx 共同消费）。
  *
  * 普通工具审批与 PlanControl 使用独立的 notice、面板和 action 路由。
- * 工具审批默认走进程内 globalApprovalManager；client 模式注入
- * approval.respond。PlanControl 始终通过显式 port 发送 plan.respond。
+ * 工具审批一律经注入的 approval.respond RPC（客户端不含进程内审批管理器）；
+ * PlanControl 始终通过显式 port 发送 plan.respond。
  */
 
 export const APPROVAL_DIALOG_PRIORITY = 80;
