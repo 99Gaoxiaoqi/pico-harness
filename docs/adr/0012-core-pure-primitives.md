@@ -16,15 +16,18 @@ runtime，storage/remote/mobile 无法使用；若新建共享包，会增加发
 ## 决策
 
 1. `core` 可以提供**无依赖纯原语**（无 Node/DOM/第三方 import）：
-   - JSON/unknown guards 与转换（`isRecord`、`isJsonValue`、`stringValue` 等）；
+   - JSON/unknown guards 与转换（`isRecord`、`isJsonValue`、`toJsonValue`）；
+   - 稳定序列化（`stableStringify`：递归键排序，用于哈希）；
    - 错误字符串/errno 判断（`errorMessage`、`isNodeCode`）；
-   - 数学型策略计算（`computeBackoffDelay`）；
-   - 字符串/显示无关工具（`truncate` code point、`formatBytes`、`stableStringify`）；
-   - deadline/async 原语（`waitForDelay`、`raceWithDeadline`，不使用 Node 专属 API）。
+   - 数学型策略计算（`computeBackoffDelay({ attempt, baseMs, maxMs, factor, jitterRatio })`，
+     只计算延迟，不负责 sleep/取消）；
+   - 字符串/显示无关工具（`truncateCodePoints`、`formatBytes`，小数位由调用方决定）；
+   - deadline/async 原语（`waitForDelay`、`raceWithDeadline`，由 GOV-08 落地）。
 2. 原语不得包含：I/O、持久化、产品配置、凭证、UI 文案、Provider SDK、平台路径探测。
    Node 专属能力（`unref` 定时器、fs）留在 runtime/runtime-host。
 3. 同一语义只允许 core 一份实现；各包删除本地定义。语义不同（如按显示宽度截断）
-   必须使用不同名称，不得伪装统一。
+   必须使用不同名称，不得伪装统一——因此 code point 截断命名 `truncateCodePoints`，
+   显示宽度截断保留在各 UI 层。
 4. 门禁将上述名字加入 canonical 名单；新增本地定义在 CI 失败。
 5. 新增 core 原语必须有边界测试（null/数组/代理对/封顶/抖动/undefined）。
 
