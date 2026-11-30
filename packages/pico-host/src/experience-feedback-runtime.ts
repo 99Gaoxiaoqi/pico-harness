@@ -60,10 +60,7 @@ export interface ExperienceFeedbackRuntimeOptions {
   readonly workspaceKey: string;
   readonly workDir: string;
   readonly picoHome: string;
-  readonly store: Pick<
-    SqliteMemoryItemStore,
-    "readSettings" | "readItem" | "taskExperiences"
-  > & {
+  readonly store: Pick<SqliteMemoryItemStore, "readSettings" | "readItem" | "taskExperiences"> & {
     readonly experienceLedger: ExperienceLedgerStore;
   };
   readonly currentTask: () => TaskExperienceTask | undefined;

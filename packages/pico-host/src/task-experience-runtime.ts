@@ -241,10 +241,9 @@ export class TaskExperienceRuntime {
         const deletionRevision = await this.options.store.readDeletionRevision();
         check();
         if (!settings.enabled) return;
-        const inputEpoch =
-          await this.options.store.taskExperiences.readExecutionLearningInputEpoch(
-            this.options.workspaceKey,
-          );
+        const inputEpoch = await this.options.store.taskExperiences.readExecutionLearningInputEpoch(
+          this.options.workspaceKey,
+        );
         check();
         this.inputEpoch = inputEpoch;
         this.settingsVersion = settings.version;

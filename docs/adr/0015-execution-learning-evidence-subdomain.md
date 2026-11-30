@@ -66,13 +66,13 @@ SQLite 事务、同一 schema 版本，物理表改名只会触发 v21 迁移与
 
 ## 删除清单
 
-| 删除项                                                                  | 原因                                             |
-| ----------------------------------------------------------------------- | ------------------------------------------------ |
-| `ExecutionLearningStore` 接口                                            | 独立对等域身份；由 `ExperienceEvidenceStore` 取代 |
-| `ExecutionLearningSqliteStore` 类                                        | 由 `SqliteExperienceStore` 取代                   |
-| `SqliteMemoryItemStore.executionLearning` 字段与 `taskExperiences` getter | 同一 store 的两个入口；保留单一经验端口           |
-| `packages/storage/src/sqlite/task-experience-schema.ts`                  | DDL 并入 `experience-schema.ts`，单一 schema 所有者 |
-| 宿主 options 中的 `executionLearning` / `taskExperiences` 双重字段        | 组合根只消费一个经验端口                          |
+| 删除项                                                                    | 原因                                                |
+| ------------------------------------------------------------------------- | --------------------------------------------------- |
+| `ExecutionLearningStore` 接口                                             | 独立对等域身份；由 `ExperienceEvidenceStore` 取代   |
+| `ExecutionLearningSqliteStore` 类                                         | 由 `SqliteExperienceStore` 取代                     |
+| `SqliteMemoryItemStore.executionLearning` 字段与 `taskExperiences` getter | 同一 store 的两个入口；保留单一经验端口             |
+| `packages/storage/src/sqlite/task-experience-schema.ts`                   | DDL 并入 `experience-schema.ts`，单一 schema 所有者 |
+| 宿主 options 中的 `executionLearning` / `taskExperiences` 双重字段        | 组合根只消费一个经验端口                            |
 
 物理表、`memory.*` RPC 与 `MemoryItemSource` 均未删除：它们是经验子域的正常数据面。
 

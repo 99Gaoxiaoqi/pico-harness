@@ -1038,10 +1038,7 @@ export function scanExperienceDomainOwnership({ repositoryRoot = REPOSITORY_ROOT
     violations.push({ rule: "experience-domain-ownership", source, target });
 
   const evidence = read(EXPERIENCE_DOMAIN_FILES.evidenceContract);
-  if (
-    evidence === undefined ||
-    !/export\s+interface\s+ExperienceEvidenceStore\b/u.test(evidence)
-  )
+  if (evidence === undefined || !/export\s+interface\s+ExperienceEvidenceStore\b/u.test(evidence))
     report(EXPERIENCE_DOMAIN_FILES.evidenceContract, "missing ExperienceEvidenceStore");
   // The evidence subdomain must not redeclare a peer store identity.
   if (evidence && /\b(?:interface|type)\s+ExecutionLearningStore\b/u.test(evidence))

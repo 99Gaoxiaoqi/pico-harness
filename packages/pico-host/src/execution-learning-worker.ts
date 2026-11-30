@@ -218,9 +218,7 @@ export class ExecutionLearningWorker {
       const candidate = await this.options.store.readExecutionLearningCandidate(job.candidateId);
       if (!this.current(job, controller.signal)) return false;
       if (!candidate) {
-        const experience = await this.options.store.readTaskExperienceCandidate(
-          job.candidateId,
-        );
+        const experience = await this.options.store.readTaskExperienceCandidate(job.candidateId);
         if (experience && job.kind === "reflect") {
           await this.reflectExperience(job, experience, controller.signal);
           return true;
