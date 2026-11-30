@@ -129,8 +129,12 @@ pico-harness/
 - Plan review identity
 - Agent Graph update contract
 - 已知工具名称和运行状态模型
+- 无依赖纯原语：`json`（`isRecord`/`isJsonValue`/`toJsonValue`/`stableStringify`）、
+  `errors`（`errorMessage`/`isNodeCode`）、`backoff`（`computeBackoffDelay`）、
+  `text`（`truncateCodePoints`/`formatBytes`）
 
-`core` 不依赖其他 workspace 包，是依赖图的基础层。
+`core` 不依赖其他 workspace 包，是依赖图的基础层。纯原语只允许无 I/O、无平台 API 的
+纯函数（ADR-0012）；业务策略、UI 文案与显示宽度逻辑不得下沉到 core。
 
 ### 4.2 `packages/protocol`：通信协议层
 
