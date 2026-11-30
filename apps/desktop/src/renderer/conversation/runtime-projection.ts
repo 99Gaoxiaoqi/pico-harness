@@ -21,7 +21,7 @@ import {
   type JsonRecord,
 } from "../model.js";
 import { numberValue, recordArray, stringValue } from "../runtime-projections/values.js";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { workspaceSessionKey } from "../workspace-session.js";
 import { conversationItemKey } from "./items.js";
 import { subagentProgressState } from "./subagent-state.js";

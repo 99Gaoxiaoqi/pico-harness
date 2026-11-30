@@ -1,5 +1,5 @@
 import { isStaticWorkbarToolTab } from "./registry.js";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { createWorkbarState } from "./state.js";
 import {
   isPersistedWorkbarTabKind,

@@ -1,5 +1,5 @@
 import type { RuntimeNotification } from "@pico/protocol";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { TimelineItem } from "./model.js";
 import { subagentProgressState } from "./conversation/subagent-state.js";
 

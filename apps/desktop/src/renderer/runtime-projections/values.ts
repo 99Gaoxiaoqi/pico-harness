@@ -1,5 +1,5 @@
 import type { JsonRecord } from "../model.js";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 
 export function stringValue(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;

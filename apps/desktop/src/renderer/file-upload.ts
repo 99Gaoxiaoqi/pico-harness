@@ -5,7 +5,7 @@ import type {
   RuntimeUserDefaults,
 } from "@pico/protocol";
 import type { WorkspaceSessionRef } from "./workspace-session.js";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 
 const MiB = 1024 * 1024;
 const CHUNK_BYTES = 32 * 1024;

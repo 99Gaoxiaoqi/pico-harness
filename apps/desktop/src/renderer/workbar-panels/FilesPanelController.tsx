@@ -10,7 +10,7 @@ import { useResourceFrame } from "./useResourceFrame.js";
 import type { WorkbarPanelHostProps, WorkbarScope } from "./workbar-panel-contract.js";
 import { invokeWorkbarRuntime, QUERY_PAGE_SIZE, workbarErrorMessage } from "./workbar-runtime.js";
 import { numberField, stringField, timestampText } from "./workbar-values.js";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { artifactPreviewKind, artifactPreviewLimit } from "./artifact-preview-model.js";
 
 const ARTIFACT_CHUNK_BYTES = 32 * 1024;

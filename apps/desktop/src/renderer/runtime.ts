@@ -91,7 +91,7 @@ import {
   recordArray,
   stringValue,
 } from "./runtime-projections/values.js";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import {
   compareSessions,
   mergeRunViews,

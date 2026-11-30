@@ -1,4 +1,4 @@
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 
 export function timestampText(value: number): string {
   const date = new Date(value);
