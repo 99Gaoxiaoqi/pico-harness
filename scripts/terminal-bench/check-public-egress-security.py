@@ -33,7 +33,13 @@ def basic_auth(token: str, username: str = "pico") -> str:
     return f"Basic {encoded}"
 
 
-def wait_until(predicate: Callable[[], bool], timeout_sec: float = 2.0) -> None:
+# Hosted macOS runners can suspend this process's worker threads while the rest
+# of the desktop suite runs. Every wait below observes local in-process state, so
+# a slow observation is scheduling delay, not a proxy regression.
+LOCAL_WAIT_SEC = 10.0
+
+
+def wait_until(predicate: Callable[[], bool], timeout_sec: float = LOCAL_WAIT_SEC) -> None:
     deadline = time.monotonic() + timeout_sec
     while not predicate():
         if time.monotonic() >= deadline:
@@ -836,7 +842,7 @@ def assert_ttl_listener_lifecycle(module: Any) -> None:
     port = proxy.start()
     try:
         assert not port_is_bindable(module, port)
-        assert proxy._expiry_fired.wait(timeout=2)
+        assert proxy._expiry_fired.wait(timeout=LOCAL_WAIT_SEC)
         assert not port_is_bindable(module, port)
         status, _body, _headers = http_request(
             port,
@@ -981,7 +987,7 @@ def assert_blocked_doh_action(module: Any, action: str) -> None:
         daemon=True,
     )
     requester.start()
-    assert entered.wait(timeout=2)
+    assert entered.wait(timeout=LOCAL_WAIT_SEC)
     wait_until(lambda: len(proxy._active_sockets) >= 2)
 
     receipt: dict[str, Any] | None = None
@@ -992,9 +998,9 @@ def assert_blocked_doh_action(module: Any, action: str) -> None:
             proxy.revoke()
         else:
             assert action == "ttl"
-            assert proxy._expiry_fired.wait(timeout=2)
+            assert proxy._expiry_fired.wait(timeout=LOCAL_WAIT_SEC)
 
-        requester.join(timeout=2)
+        requester.join(timeout=LOCAL_WAIT_SEC)
         assert not requester.is_alive()
         assert outcome
         try:

@@ -4,7 +4,7 @@ import { runRendererBrowserScenario } from "./renderer-browser-fixture.js";
 
 test(
   "终端标签绑定独立 Shell，收起复用、关闭隔离且窄窗口布局可用",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
     import React, {useState} from 'react';

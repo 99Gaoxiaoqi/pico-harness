@@ -481,6 +481,12 @@ export interface RunAgentCliDependencies extends RuntimeHost {
   atomicMemoryLifecycle?: AtomicMemoryLifecycle;
   atomicMemoryExtractionIdleMs?: number;
   atomicMemoryModelFactory?: () => Promise<AtomicMemoryModelLease>;
+  /**
+   * @internal Foreground guard for experience-ledger bookkeeping. Deterministic
+   * fixtures raise it above the 100 ms production ceiling so a slow runner's
+   * SQLite latency cannot silently drop uses, verdicts, or diagnostics.
+   */
+  experienceFeedbackDeadlineMs?: number;
   /** @internal Host opt-in for experimental learning from purely successful runs. */
   allowSuccessfulLearning?: boolean;
   /** @internal Ignore project/user extension catalogs and host compatibility resources. */
@@ -1038,6 +1044,12 @@ export async function executeAgentRuntime(
     reason: string,
   ) => void = () => {};
   const experienceDiagnosticWrites = new Set<Promise<void>>();
+  const experienceFeedbackDeadlineMs =
+    dependencies.experienceFeedbackDeadlineMs !== undefined &&
+    Number.isFinite(dependencies.experienceFeedbackDeadlineMs) &&
+    dependencies.experienceFeedbackDeadlineMs > 0
+      ? dependencies.experienceFeedbackDeadlineMs
+      : 100;
   let unsubscribeMcpStatus: (() => void) | undefined;
   const cleanupScope = new RuntimeCleanupScope((resource, error) => {
     logger.warn(
@@ -2870,7 +2882,7 @@ export async function executeAgentRuntime(
         })();
         const pending = raceWithDeadlineReject(
           writing,
-          100,
+          experienceFeedbackDeadlineMs,
           () => new Error("experience_diagnostic_deadline"),
         )
           .catch(() =>
@@ -3067,6 +3079,7 @@ export async function executeAgentRuntime(
             ["reference", "delivery"].includes(diagnostic.phase) ? "reference" : "effect",
             diagnostic.reason,
           ),
+        auxiliaryDeadlineMs: experienceFeedbackDeadlineMs,
       });
       registry.useRequest?.(async (call) => {
         const learned = (await executionLearningRuntime?.prepare(call)) ?? call;

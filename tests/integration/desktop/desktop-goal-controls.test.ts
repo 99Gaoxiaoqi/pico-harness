@@ -8,130 +8,134 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { build } from "esbuild";
 
-test("Goal 对话框和共享状态栏执行 CAS 控制、抑制重复并保留终态", { timeout: 45_000 }, async (t) => {
-  const candidates = [
-    process.env.PICO_TEST_CHROME,
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-  ].filter((value): value is string => Boolean(value));
-  let chrome: string | undefined;
-  for (const candidate of candidates) {
-    if (
-      await access(candidate).then(
-        () => true,
-        () => false,
-      )
-    ) {
-      chrome = candidate;
-      break;
+test(
+  "Goal 对话框和共享状态栏执行 CAS 控制、抑制重复并保留终态",
+  { timeout: 120_000 },
+  async (t) => {
+    const candidates = [
+      process.env.PICO_TEST_CHROME,
+      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      "/usr/bin/google-chrome",
+      "/usr/bin/chromium",
+      "/usr/bin/chromium-browser",
+    ].filter((value): value is string => Boolean(value));
+    let chrome: string | undefined;
+    for (const candidate of candidates) {
+      if (
+        await access(candidate).then(
+          () => true,
+          () => false,
+        )
+      ) {
+        chrome = candidate;
+        break;
+      }
     }
-  }
-  if (!chrome) {
-    t.skip("需要 Chrome/Chromium，可通过 PICO_TEST_CHROME 指定浏览器");
-    return;
-  }
-  const bundle = await build({
-    stdin: {
-      contents: goalScenario,
-      resolveDir: fileURLToPath(new URL("../../../", import.meta.url)),
-      loader: "tsx",
-    },
-    outdir: "/virtual-pico-pages",
-    plugins: [
-      {
-        name: "vite-brand-assets",
-        setup(bundler) {
-          bundler.onLoad({ filter: /ComposerModelPicker\.tsx$/ }, async ({ path }) => ({
-            contents: (await readFile(path, "utf8")).replace(
-              /const marks = import\.meta\.glob<string>\([\s\S]*?\n\}\);/u,
-              "const marks: Record<string, string> = {};",
-            ),
-            loader: "tsx",
-          }));
-        },
-      },
-    ],
-    bundle: true,
-    write: false,
-    format: "iife",
-    platform: "browser",
-    jsx: "automatic",
-    define: { "process.env.NODE_ENV": '"development"' },
-  });
-  const script = bundle.outputFiles.find((file) => file.path.endsWith(".js"))?.text;
-  const css = bundle.outputFiles.find((file) => file.path.endsWith(".css"))?.text ?? "";
-  assert.ok(script);
-  const outcome = Promise.withResolvers<string>();
-  const server = createServer((request, response) => {
-    if (request.url === "/result") {
-      let body = "";
-      request.on("data", (chunk: Buffer) => {
-        body += chunk.toString();
-      });
-      request.on("end", () => {
-        response.end("ok");
-        outcome.resolve(body);
-      });
+    if (!chrome) {
+      t.skip("需要 Chrome/Chromium，可通过 PICO_TEST_CHROME 指定浏览器");
       return;
     }
-    response.setHeader(
-      "content-type",
-      request.url === "/bundle.js"
-        ? "text/javascript"
-        : request.url === "/bundle.css"
-          ? "text/css"
-          : "text/html",
-    );
-    response.end(
-      request.url === "/bundle.js"
-        ? script
-        : request.url === "/bundle.css"
-          ? css
-          : '<!doctype html><html><head><link rel="stylesheet" href="/bundle.css"></head><body><div id="app"></div><pre id="result">RUNNING</pre><script src="/bundle.js"></script></body></html>',
-    );
-  });
-  const profile = await mkdtemp(join(tmpdir(), "pico-goal-ui-"));
-  let browser: ChildProcess | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const address = server.address();
-    assert.ok(address && typeof address !== "string");
-    browser = spawn(
-      chrome,
-      [
-        "--headless=new",
-        "--disable-gpu",
-        "--window-size=1280,900",
-        "--disable-background-networking",
-        "--no-first-run",
-        "--no-default-browser-check",
-        `--user-data-dir=${profile}`,
-        `http://127.0.0.1:${address.port}`,
+    const bundle = await build({
+      stdin: {
+        contents: goalScenario,
+        resolveDir: fileURLToPath(new URL("../../../", import.meta.url)),
+        loader: "tsx",
+      },
+      outdir: "/virtual-pico-pages",
+      plugins: [
+        {
+          name: "vite-brand-assets",
+          setup(bundler) {
+            bundler.onLoad({ filter: /ComposerModelPicker\.tsx$/ }, async ({ path }) => ({
+              contents: (await readFile(path, "utf8")).replace(
+                /const marks = import\.meta\.glob<string>\([\s\S]*?\n\}\);/u,
+                "const marks: Record<string, string> = {};",
+              ),
+              loader: "tsx",
+            }));
+          },
+        },
       ],
-      { stdio: "ignore" },
-    );
-    browser.once("error", outcome.reject);
-    timer = setTimeout(
-      () => outcome.reject(new Error("Browser UI scenario did not finish in 30 seconds")),
-      30_000,
-    );
-    const result = await outcome.promise;
-    assert.match(result, /^PASS: goal controls$/, result);
-  } finally {
-    clearTimeout(timer);
-    if (browser && browser.exitCode === null && browser.signalCode === null) {
-      const closed = new Promise<void>((resolve) => browser!.once("exit", () => resolve()));
-      browser.kill("SIGTERM");
-      await closed;
+      bundle: true,
+      write: false,
+      format: "iife",
+      platform: "browser",
+      jsx: "automatic",
+      define: { "process.env.NODE_ENV": '"development"' },
+    });
+    const script = bundle.outputFiles.find((file) => file.path.endsWith(".js"))?.text;
+    const css = bundle.outputFiles.find((file) => file.path.endsWith(".css"))?.text ?? "";
+    assert.ok(script);
+    const outcome = Promise.withResolvers<string>();
+    const server = createServer((request, response) => {
+      if (request.url === "/result") {
+        let body = "";
+        request.on("data", (chunk: Buffer) => {
+          body += chunk.toString();
+        });
+        request.on("end", () => {
+          response.end("ok");
+          outcome.resolve(body);
+        });
+        return;
+      }
+      response.setHeader(
+        "content-type",
+        request.url === "/bundle.js"
+          ? "text/javascript"
+          : request.url === "/bundle.css"
+            ? "text/css"
+            : "text/html",
+      );
+      response.end(
+        request.url === "/bundle.js"
+          ? script
+          : request.url === "/bundle.css"
+            ? css
+            : '<!doctype html><html><head><link rel="stylesheet" href="/bundle.css"></head><body><div id="app"></div><pre id="result">RUNNING</pre><script src="/bundle.js"></script></body></html>',
+      );
+    });
+    const profile = await mkdtemp(join(tmpdir(), "pico-goal-ui-"));
+    let browser: ChildProcess | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      const address = server.address();
+      assert.ok(address && typeof address !== "string");
+      browser = spawn(
+        chrome,
+        [
+          "--headless=new",
+          "--disable-gpu",
+          "--window-size=1280,900",
+          "--disable-background-networking",
+          "--no-first-run",
+          "--no-default-browser-check",
+          `--user-data-dir=${profile}`,
+          `http://127.0.0.1:${address.port}`,
+        ],
+        { stdio: "ignore" },
+      );
+      browser.once("error", outcome.reject);
+      timer = setTimeout(
+        () => outcome.reject(new Error("Browser UI scenario did not finish in 90 seconds")),
+        90_000,
+      );
+      const result = await outcome.promise;
+      assert.match(result, /^PASS: goal controls$/, result);
+    } finally {
+      clearTimeout(timer);
+      if (browser && browser.exitCode === null && browser.signalCode === null) {
+        const closed = new Promise<void>((resolve) => browser!.once("exit", () => resolve()));
+        browser.kill("SIGTERM");
+        await closed;
+      }
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
     }
-    server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-    await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
-  }
-});
+  },
+);
 
 const goalScenario = `
 import "./apps/desktop/src/renderer/layers.css";

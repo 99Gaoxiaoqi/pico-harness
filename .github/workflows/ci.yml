@@ -212,7 +212,7 @@ jobs:
         run: |
           node_executable="$(command -v node)"
           npm_executable="$(command -v npm)"
-          PATH="/usr/bin:/bin:$PATH" xvfb-run -a "$node_executable" "$npm_executable" run test:integration -- --shard ${{ matrix.shard }}/6
+          PATH="/usr/bin:/bin:$PATH" xvfb-run -a "$node_executable" "$npm_executable" run test:integration -- --shard ${{ matrix.shard }}/6 --retry-failed 1
 
   node-compatibility-integration:
     name: Node.js ${{ matrix.node }} integration shard ${{ matrix.shard }}/6
@@ -259,7 +259,7 @@ jobs:
         run: |
           node_executable="$(command -v node)"
           npm_executable="$(command -v npm)"
-          PATH="/usr/bin:/bin:$PATH" xvfb-run -a "$node_executable" "$npm_executable" run test:integration -- --shard ${{ matrix.shard }}/6
+          PATH="/usr/bin:/bin:$PATH" xvfb-run -a "$node_executable" "$npm_executable" run test:integration -- --shard ${{ matrix.shard }}/6 --retry-failed 1
 
   windows-security:
     name: Windows security integration

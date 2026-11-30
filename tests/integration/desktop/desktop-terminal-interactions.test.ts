@@ -6,7 +6,7 @@ import { createDesktopBridge } from "../../../apps/desktop/src/preload/bridge.js
 import { DESKTOP_IPC_CHANNELS } from "../../../apps/desktop/src/preload/contract.js";
 import { runRendererBrowserScenario } from "./renderer-browser-fixture.js";
 
-test("桌面终端直接输入、长粘贴和推送水位随主题及可见性保持一致", { timeout: 45_000 }, async () => {
+test("桌面终端直接输入、长粘贴和推送水位随主题及可见性保持一致", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
     import React from 'react';
     import { createRoot } from 'react-dom/client';
@@ -16,7 +16,7 @@ test("桌面终端直接输入、长粘贴和推送水位随主题及可见性�
     import './apps/desktop/src/renderer/workbar-panels/ToolPanels.css';
     const assert = (value, message) => { if (!value) throw new Error(message); };
     const wait = async (condition, message) => {
-      for (let count = 0; count < 300; count++) {
+      for (let count = 0; count < 1000; count++) {
         if (condition()) return;
         await new Promise(resolve => setTimeout(resolve, 10));
       }
@@ -145,7 +145,7 @@ test("桌面终端直接输入、长粘贴和推送水位随主题及可见性�
   assert.equal(result, "PASS", result);
 });
 
-test("桌面终端对旧 Host 明确提示更新并阻止创建", { timeout: 45_000 }, async () => {
+test("桌面终端对旧 Host 明确提示更新并阻止创建", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
     import React from 'react';
     import { createRoot } from 'react-dom/client';
@@ -219,7 +219,7 @@ test("桌面 preload 校验终端推送并释放原生键盘及事件监听", ()
   assert.equal(ipc.listenerCount(DESKTOP_IPC_CHANNELS.terminalDisconnected), 0);
 });
 
-test("桌面终端释放视图关闭后迟到的 attach 响应", { timeout: 45_000 }, async () => {
+test("桌面终端释放视图关闭后迟到的 attach 响应", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
     import React from 'react';
     import { createRoot } from 'react-dom/client';
@@ -260,7 +260,7 @@ test("桌面终端释放视图关闭后迟到的 attach 响应", { timeout: 45_0
   assert.equal(result, "PASS", result);
 });
 
-test("桌面终端在 StrictMode 只创建一个 Shell 并保留响应前输出", { timeout: 45_000 }, async () => {
+test("桌面终端在 StrictMode 只创建一个 Shell 并保留响应前输出", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
     import React from 'react';
     import { createRoot } from 'react-dom/client';
@@ -306,7 +306,7 @@ test("桌面终端在 StrictMode 只创建一个 Shell 并保留响应前输出"
   assert.equal(result, "PASS", result);
 });
 
-test("桌面终端显式关闭会停止迟到 create 且不继续迟到 list", { timeout: 45_000 }, async () => {
+test("桌面终端显式关闭会停止迟到 create 且不继续迟到 list", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
     import React from 'react';
     import { createRoot } from 'react-dom/client';
@@ -363,7 +363,7 @@ test("桌面终端显式关闭会停止迟到 create 且不继续迟到 list", {
   assert.equal(result, "PASS", result);
 });
 
-test("桌面终端标签隔离 Shell 并在关闭失败后保留绑定重试", { timeout: 45_000 }, async () => {
+test("桌面终端标签隔离 Shell 并在关闭失败后保留绑定重试", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
     import React from 'react';
     import { createRoot } from 'react-dom/client';

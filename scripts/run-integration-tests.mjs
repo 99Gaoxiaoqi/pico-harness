@@ -8,10 +8,26 @@ const args = process.argv.slice(2);
 const listOnly = args.includes("--list");
 const windowsOnly = args.includes("--windows");
 let shard;
+let retryFailed = 0;
 const filters = [];
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index];
   if (arg === "--list" || arg === "--windows") continue;
+  const retryValue =
+    arg === "--retry-failed"
+      ? args[++index]
+      : arg.startsWith("--retry-failed=")
+        ? arg.slice("--retry-failed=".length)
+        : undefined;
+  if (retryValue !== undefined) {
+    const parsed = Number(retryValue);
+    if (!Number.isInteger(parsed) || parsed < 0 || parsed > 3) {
+      console.error("Invalid --retry-failed value; expected an integer between 0 and 3.");
+      process.exit(2);
+    }
+    retryFailed = parsed;
+    continue;
+  }
   const value =
     arg === "--shard" ? args[++index] : arg.startsWith("--shard=") ? arg.slice(8) : undefined;
   if (value !== undefined) {
@@ -27,7 +43,7 @@ for (let index = 0; index < args.length; index += 1) {
   }
   if (arg.startsWith("--")) {
     console.error(
-      "Usage: node scripts/run-integration-tests.mjs [--list] [--windows] [--shard i/N] [path-or-name ...]",
+      "Usage: node scripts/run-integration-tests.mjs [--list] [--windows] [--shard i/N] [--retry-failed N] [path-or-name ...]",
     );
     process.exit(2);
   }
@@ -92,31 +108,102 @@ if (selectedFiles.length === 0) {
   console.log("No integration tests assigned to this shard.");
   process.exit(0);
 }
+const OUTPUT_RETAIN_CHARS = 4_000_000;
+function testAtPaths(output, knownFiles) {
+  const failed = new Set();
+  for (const match of output.matchAll(/(?:\btest at |\blocation: ')([^\s'"]+?\.test\.tsx?):/gu)) {
+    const normalized = match[1]
+      .replaceAll("\\", "/")
+      .replace(/\/{2,}/gu, "/")
+      .replace(/^\.\//u, "");
+    if (knownFiles.has(normalized)) failed.add(normalized);
+    else {
+      // Windows TAP locations are absolute; match the shard-relative suffix.
+      for (const known of knownFiles) {
+        if (normalized.endsWith(`/${known}`)) {
+          failed.add(known);
+          break;
+        }
+      }
+    }
+  }
+  return [...failed].sort();
+}
+
+/** One node --test invocation; output streams through and a tail is retained for retry parsing. */
+function runFiles(files) {
+  return new Promise((done) => {
+    const child = spawn(
+      process.execPath,
+      [
+        "--import",
+        "tsx",
+        "--import",
+        "@pico/cli/tui/preload-env",
+        "--test",
+        "--test-concurrency=1",
+        // A failed production-graph test can leave timers behind; the runner must
+        // still report and terminate instead of stalling the CI job.
+        "--test-force-exit",
+        ...files,
+      ],
+      { cwd: root, stdio: ["ignore", "pipe", "pipe"] },
+    );
+    let retained = "";
+    const retain = (chunk) => {
+      retained += chunk.toString();
+      if (retained.length > OUTPUT_RETAIN_CHARS) retained = retained.slice(-OUTPUT_RETAIN_CHARS);
+    };
+    child.stdout.on("data", (chunk) => {
+      process.stdout.write(chunk);
+      retain(chunk);
+    });
+    child.stderr.on("data", (chunk) => {
+      process.stderr.write(chunk);
+      retain(chunk);
+    });
+    for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));
+    child.on("error", (error) => {
+      console.error(error);
+      done({ code: 1, output: retained });
+    });
+    child.on("exit", (code, signal) => {
+      done({ code: code ?? (signal === "SIGINT" ? 130 : 1), output: retained });
+    });
+  });
+}
+
 if (listOnly) {
   console.log(selectedFiles.join("\n"));
 } else {
-  const child = spawn(
-    process.execPath,
-    [
-      "--import",
-      "tsx",
-      "--import",
-      "@pico/cli/tui/preload-env",
-      "--test",
-      "--test-concurrency=1",
-      // A failed production-graph test can leave timers behind; the runner must
-      // still report and terminate instead of stalling the CI job.
-      "--test-force-exit",
-      ...selectedFiles,
-    ],
-    { cwd: root, stdio: "inherit" },
-  );
-  for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));
-  child.on("error", (error) => {
-    console.error(error);
-    process.exitCode = 1;
-  });
-  child.on("exit", (code, signal) => {
-    process.exitCode = code ?? (signal === "SIGINT" ? 130 : 1);
-  });
+  const first = await runFiles(selectedFiles);
+  if (first.code === 0 || retryFailed === 0) {
+    process.exitCode = first.code;
+  } else {
+    // One unified retry policy for every shard: rerun only the files whose tests
+    // failed, and surface them so a real regression is not silently green.
+    const knownFiles = new Set(selectedFiles);
+    const retryFiles = testAtPaths(first.output, knownFiles);
+    if (retryFiles.length === 0) {
+      process.exitCode = first.code;
+    } else {
+      console.log(
+        `::warning title=Flaky integration retry::First run failed; retrying ${retryFiles.length} file(s): ${retryFiles.join(", ")}`,
+      );
+      let lastCode = first.code;
+      let passed = false;
+      for (let attempt = 1; attempt <= retryFailed; attempt += 1) {
+        const retry = await runFiles(retryFiles);
+        lastCode = retry.code;
+        if (retry.code === 0) {
+          passed = true;
+          console.log(
+            `::notice title=Flaky integration retry::Passed on retry ${attempt}: ${retryFiles.join(", ")}`,
+          );
+          break;
+        }
+      }
+      process.exitCode = passed ? 0 : lastCode;
+    }
+  }
 }

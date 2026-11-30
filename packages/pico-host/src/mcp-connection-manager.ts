@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, resolve } from "node:path";
-import { raceWithDeadlineReject } from "@pico/core/async";
+import { raceWithDeadlineReject, waitForDelay } from "@pico/core/async";
 import type { ToolExecutionContext } from "./tool-registry-contract.js";
 import {
   createToolRegistrationOwner,
@@ -34,6 +34,8 @@ import {
 import { parseMcpConfig } from "./mcp-config.js";
 import type { SandboxPolicy } from "./process-sandbox/index.js";
 
+/** Windows pipe teardown needs one reaped child before close() succeeds. */
+const MCP_CLOSE_ATTEMPTS = 3;
 const DEFAULT_CONFIG_RELATIVE = ".pico/mcp.json";
 const DEFAULT_STARTUP_TIMEOUT_MS = 30_000;
 
@@ -784,7 +786,21 @@ export class McpConnectionManager {
     if (!preserveToolBindings) this.unregisterEntryTools(entry);
     entry.closingClient = client;
     try {
-      await client.close();
+      // Windows pipe teardown and sandbox process-tree exit can fail the first
+      // close with EPERM/EBUSY before the child is reaped. Shutdown is
+      // idempotent, so retry briefly instead of reporting one server as unclosed.
+      let lastError: unknown;
+      for (let attempt = 0; attempt < MCP_CLOSE_ATTEMPTS; attempt += 1) {
+        try {
+          await client.close();
+          lastError = undefined;
+          break;
+        } catch (error) {
+          lastError = error;
+          if (attempt + 1 < MCP_CLOSE_ATTEMPTS) await waitForDelay(50 * (attempt + 1));
+        }
+      }
+      if (lastError !== undefined) throw lastError;
       if (entry.client === client) entry.client = undefined;
     } catch (err) {
       const closeError = new Error(safeErrorMessage(err), { cause: err });

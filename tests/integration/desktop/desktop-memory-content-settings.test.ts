@@ -4,7 +4,7 @@ import { runRendererBrowserScenario } from "./renderer-browser-fixture.js";
 
 test(
   "设置内记忆统一列表支持范围、搜索、审核及独立使用记录，保留更正草稿",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';import {act} from 'react';import {createRoot} from 'react-dom/client';

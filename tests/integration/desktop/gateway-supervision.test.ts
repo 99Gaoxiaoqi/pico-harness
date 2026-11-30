@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
+import { existsSync, rmSync } from "node:fs";
 import { access, chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -300,9 +301,25 @@ test("启动中的真实Gateway子进程遇到停止或维护会退出，维护�
   await writeActiveGatewayRuntime(home, registered);
   const firstState = await setGatewayDesiredRunning(home, true);
   const entry = join(home, "supervisor-race.mts");
+  const pauseFile = join(home, "supervisor.pause");
+  const pausedFile = join(home, "supervisor.paused");
+  // The observation seam parks the supervisor outside the durable state lock.
+  // SIGSTOP could freeze it mid-critical-section, making the test's own
+  // setGatewayDesiredRunning wait on a lock whose owner can never resume.
   await writeFile(
     entry,
-    `import { runGatewaySupervisor } from ${JSON.stringify(resolve("apps/desktop/src/main/gateway-supervisor.ts"))}; process.exitCode = await runGatewaySupervisor(${JSON.stringify(home)});`,
+    `import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
+import { runGatewaySupervisor } from ${JSON.stringify(resolve("apps/desktop/src/main/gateway-supervisor.ts"))};
+const pauseFile = ${JSON.stringify(pauseFile)};
+const pausedFile = ${JSON.stringify(pausedFile)};
+const beforeObservation = async () => {
+  if (!existsSync(pauseFile)) return;
+  writeFileSync(pausedFile, String(Date.now()));
+  while (existsSync(pauseFile)) await delay(10);
+  rmSync(pausedFile, { force: true });
+};
+process.exitCode = await runGatewaySupervisor(${JSON.stringify(home)}, { beforeObservation });`,
   );
   const launch = () =>
     spawn(process.execPath, ["--import", resolve("node_modules/tsx/dist/loader.mjs"), entry], {
@@ -333,6 +350,22 @@ test("启动中的真实Gateway子进程遇到停止或维护会退出，维护�
       await delay(20);
     }
     throw new Error(`child marker ${expected} did not arrive`);
+  }
+  async function pauseSupervisor() {
+    rmSync(pausedFile, { force: true });
+    await writeFile(pauseFile, "paused");
+    for (let i = 0; i < 500; i += 1) {
+      if (existsSync(pausedFile)) return;
+      await delay(10);
+    }
+    throw new Error("supervisor did not park at the observation seam");
+  }
+  async function resumeSupervisor() {
+    rmSync(pauseFile, { force: true });
+    for (let i = 0; i < 500; i += 1) {
+      if (!existsSync(pausedFile)) return;
+      await delay(10);
+    }
   }
   async function waitExited(pid: number) {
     for (let i = 0; i < 200; i += 1) {
@@ -371,10 +404,10 @@ test("启动中的真实Gateway子进程遇到停止或维护会退出，维护�
   const afterUpdate = await waitMarker(marker, 3);
   assert.equal(afterUpdate.generation, maintenance.generation + 1);
   // Pause only the supervisor so false→true occurs entirely between observations.
-  second.kill("SIGSTOP");
+  await pauseSupervisor();
   await setGatewayDesiredRunning(home, false);
   const reopened = await setGatewayDesiredRunning(home, true);
-  second.kill("SIGCONT");
+  await resumeSupervisor();
   await waitMarker(exitMarker, 3);
   const reopenedChild = await waitMarker(marker, 4);
   await waitExited(afterUpdate.pid);
@@ -388,11 +421,11 @@ test("启动中的真实Gateway子进程遇到停止或维护会退出，维护�
     "Repeated enabled intent must not restart the child",
   );
   // A maintenance window may also be created and cleared before the next observation.
-  second.kill("SIGSTOP");
+  await pauseSupervisor();
   const fastMaintenance = await beginGatewayMaintenance(home, "1.2.4", 5_000);
   await writeActiveGatewayRuntime(home, { ...registered, buildId: "1.2.4" });
   assert.equal(await finishGatewayMaintenance(home, fastMaintenance.generation), true);
-  second.kill("SIGCONT");
+  await resumeSupervisor();
   await waitMarker(exitMarker, 4);
   const newestChild = await waitMarker(marker, 5);
   await waitExited(reopenedChild.pid);

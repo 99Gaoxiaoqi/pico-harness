@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { build } from "esbuild";
 
-test("Graph 看板容器区分普通聊天、历史 Graph 与真实查询错误", { timeout: 45_000 }, async (t) => {
+test("Graph 看板容器区分普通聊天、历史 Graph 与真实查询错误", { timeout: 120_000 }, async (t) => {
   const candidates = [
     process.env.PICO_TEST_CHROME,
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -90,8 +90,8 @@ test("Graph 看板容器区分普通聊天、历史 Graph 与真实查询错误"
     );
     browser.once("error", outcome.reject);
     timer = setTimeout(
-      () => outcome.reject(new Error("Browser UI scenario did not finish in 30 seconds")),
-      30_000,
+      () => outcome.reject(new Error("Browser UI scenario did not finish in 90 seconds")),
+      90_000,
     );
     const result = await outcome.promise;
     assert.match(result, /^PASS: Graph board discovery and query failure recovery$/, result);

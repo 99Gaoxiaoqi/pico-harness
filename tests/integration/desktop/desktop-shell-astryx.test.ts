@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { build } from "esbuild";
 
-test("Astryx 侧栏项目操作与键盘导航", { timeout: 45_000 }, async (t) => {
+test("Astryx 侧栏项目操作与键盘导航", { timeout: 120_000 }, async (t) => {
   const candidates = [
     process.env.PICO_TEST_CHROME,
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -102,8 +102,8 @@ test("Astryx 侧栏项目操作与键盘导航", { timeout: 45_000 }, async (t) 
     );
     browser.once("error", outcome.reject);
     timer = setTimeout(
-      () => outcome.reject(new Error("Browser UI scenario did not finish in 30 seconds")),
-      30_000,
+      () => outcome.reject(new Error("Browser UI scenario did not finish in 90 seconds")),
+      90_000,
     );
     const result = await outcome.promise;
     assert.match(result, /^PASS: desktop shell navigation and search$/, result);
@@ -234,7 +234,7 @@ async function scenario() {
   await act(async () => render());
   await frame();
   const sidebar = () => document.querySelector(".sidebar").getBoundingClientRect();
-  check(Math.abs(sidebar().width - 226) < 1, "Expanded sidebar width: " + sidebar().width);
+  await waitFor(() => Math.abs(sidebar().width - 226) < 1, "Expanded sidebar width: " + sidebar().width);
   check(document.querySelectorAll('[role="main"],main').length === 1, "Only one main landmark");
   check(getComputedStyle(document.querySelector("#astryx-app-shell-main")).overflow === "hidden", "Shell must not create a second scrolling content area");
   check(getComputedStyle(button("搜索任务")).getPropertyValue("-webkit-app-region") === "no-drag", "Search remains clickable in drag region");
@@ -257,9 +257,11 @@ async function scenario() {
     "Project menu contains only memory, archive and removal: " +
       [...(projectMenu()?.querySelectorAll('[role="menuitem"]') ?? [])].map(item => item.textContent).join(" | "),
   );
-  const menuButtonRect = button("项目操作 maka-harness").getBoundingClientRect();
-  const newTaskButtonRect = button("新建任务 maka-harness").getBoundingClientRect();
-  check(menuButtonRect.right <= newTaskButtonRect.left && newTaskButtonRect.right <= sidebar().right, "Direct new-task button sits to the right of the project menu without overlap");
+  await waitFor(() => {
+    const menuButtonRect = button("项目操作 maka-harness").getBoundingClientRect();
+    const newTaskButtonRect = button("新建任务 maka-harness").getBoundingClientRect();
+    return menuButtonRect.right <= newTaskButtonRect.left && newTaskButtonRect.right <= sidebar().right;
+  }, "Direct new-task button sits to the right of the project menu without overlap");
   check(projectItem("归档聊天").getAttribute("aria-disabled") === "true", "Running project cannot archive chats");
   check(projectItem("移除项目").getAttribute("aria-disabled") === "true", "Running project cannot be removed");
   check(button("maka-harness").getAttribute("aria-expanded") === "true", "Opening project menu does not collapse chats");

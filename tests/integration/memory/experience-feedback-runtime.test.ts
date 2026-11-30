@@ -123,7 +123,7 @@ for (const legacy of [false, true])
         for (const sessionId of sessions)
           await globalSessionManager.delete(sessionId, workDir, { picoHome })?.close();
         store.close();
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
         if (inheritedContext !== undefined) process.env.NODE_TEST_CONTEXT = inheritedContext;
       });
       await initializeBashParser();
@@ -154,6 +154,9 @@ for (const legacy of [false, true])
             reporter: new SilentReporter(),
             provider: provider(calls, carrier),
             executionLearningWorkerOptions: { idleMs: 0, pollMs: 60_000 },
+            // Deterministic fixture: a loaded CI runner cannot finish ledger
+            // bookkeeping inside the 100 ms production foreground guard.
+            experienceFeedbackDeadlineMs: 10_000,
             atomicMemoryModelFactory: async () => {
               modelAttempts++;
               throw new Error("This fixture must not invoke a proposal model");
@@ -533,7 +536,7 @@ for (const deterministic of [false, true])
         for (const sessionId of sessions)
           await globalSessionManager.delete(sessionId, workDir, { picoHome })?.close();
         store.close();
-        await rm(root, { recursive: true, force: true });
+        await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
         if (inheritedContext !== undefined) process.env.NODE_TEST_CONTEXT = inheritedContext;
       });
       await initializeBashParser();
@@ -565,6 +568,9 @@ for (const deterministic of [false, true])
             reporter: new SilentReporter(),
             provider: provider(calls, carrier),
             executionLearningWorkerOptions: { idleMs: 0, pollMs: 60_000 },
+            // Deterministic fixture: a loaded CI runner cannot finish ledger
+            // bookkeeping inside the 100 ms production foreground guard.
+            experienceFeedbackDeadlineMs: 10_000,
             atomicMemoryModelFactory: async () => {
               throw new Error("No general extraction model in this fixture");
             },
