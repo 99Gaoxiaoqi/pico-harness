@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
-import { LLMStatusError, ModelCommunicationError } from "@pico/core";
+import { computeBackoffDelay, LLMStatusError, ModelCommunicationError } from "@pico/core";
 import { AiSdkProvider } from "@pico/pico-host/provider/ai-sdk-provider";
 import { generateWithRetry, type RetryInfo } from "@pico/runtime/provider-retry";
 
@@ -67,7 +67,7 @@ async function drive(context: TestContext, call: ReturnType<typeof observe>, ret
 }
 function assertDelays(retries: RetryInfo[]) {
   retries.forEach((info, index) => {
-    const base = Math.min(32_000, 1_000 * 2 ** index);
+    const base = computeBackoffDelay({ attempt: index, baseMs: 1_000, maxMs: 32_000 });
     assert.ok(
       info.delayMs >= base && info.delayMs <= base * 1.25,
       `attempt ${index + 1}: ${info.delayMs} must be within ${base}..${base * 1.25}`,

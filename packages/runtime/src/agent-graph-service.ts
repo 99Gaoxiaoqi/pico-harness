@@ -15,6 +15,7 @@ import {
   type RegisterAgentGraphYieldInput as SupervisorRegisterYieldInput,
 } from "./agent-graph-supervisor-service.js";
 import type { SqliteAgentGraphControlStore } from "@pico/storage/sqlite/agent-graph-control-store";
+import { computeBackoffDelay } from "@pico/core";
 import type {
   AgentGraph,
   AgentGraphActivationIntent,
@@ -805,7 +806,7 @@ function dedupeReconcileErrors(
 }
 
 function graphRetryDelayMs(attemptNumber: number): number {
-  return Math.min(60_000, 1_000 * 2 ** Math.min(Math.max(0, attemptNumber - 1), 6));
+  return computeBackoffDelay({ attempt: attemptNumber - 1, baseMs: 1_000, maxMs: 60_000 });
 }
 
 function hostLifecycleSource(

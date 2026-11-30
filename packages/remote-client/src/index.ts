@@ -1,3 +1,4 @@
+import { computeBackoffDelay } from "@pico/core/backoff";
 import {
   isRuntimeTerminalFrame,
   type RuntimeTerminalFrame,
@@ -588,7 +589,8 @@ export class RemoteRuntimeClient {
   #scheduleReconnect(): void {
     if (this.#closed || !this.#foreground || this.#reconnectTimer) return;
     const delay =
-      Math.min(30_000, 1000 * 2 ** Math.min(this.#attempt++, 5)) * (0.9 + Math.random() * 0.2);
+      computeBackoffDelay({ attempt: this.#attempt++, baseMs: 1_000, maxMs: 30_000 }) *
+      (0.9 + Math.random() * 0.2);
     this.#reconnectTimer = setTimeout(() => {
       this.#reconnectTimer = undefined;
       void this.connect().catch(() => undefined);

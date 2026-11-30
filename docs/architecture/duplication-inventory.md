@@ -201,6 +201,13 @@ policy，只让它内部调用 core 计算）。
 **防回归**：新增 `backoff` 单测（attempt 0/1/封顶/抖动边界）；门禁可增加
 “禁止 `2 **` 退避字面量”的 AST 规则（先 baseline）。
 
+**状态（2026-11-30，GOV-07）**：14 处已全部改用 `@pico/core` 的
+`computeBackoffDelay({ attempt, baseMs, maxMs, jitterRatio })`；各层保留自己的可取消
+sleep 与抖动分布（正向 25% / ±10% / 对称 ±50% / 附加 0–250ms）。`provider-retry`
+的错误分类与 429/Retry-After 轮换保持不变。防回归测试为
+`tests/integration/engineering/backoff-centralization.test.ts`（扫描 `2 **` /
+`Math.pow(2, …)` 字面量，baseline 例外逐条登记）。
+
 ---
 
 ## D6. Transcript 入口类型

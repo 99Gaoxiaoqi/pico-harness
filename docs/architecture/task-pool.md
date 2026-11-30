@@ -202,6 +202,13 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：core backoff 单测（attempt 0/1/封顶/抖动上下界）；engineering 测试扫描禁止新增 `2 **` 退避字面量（baseline 例外逐条）。
 - **风险/规模**：时序变化可能影响测试稳定性；S/M。无产品决策。
 - **依赖/并行**：依赖 GOV-02；core-exports 串行（与 GOV-08 串行）。
+- **状态**：✅ 已完成（2026-11-30，分支 `gov/w1-backoff`）。14 处公式全部改用 `@pico/core` 的
+  `computeBackoffDelay`：逐字重复两组（agent-graph ×2、CLI/Desktop 250ms ×2）已合并；
+  `provider-retry` 保留错误分类与 429/Retry-After 轮换，仅 `backoffDelays` 改用 core；
+  `remote-client`/`remote-gateway` 显式声明 `@pico/core` 依赖（remote-client 经
+  `@pico/core/backoff` 子路径避免移动端 bundle 引入 Node 内建）。各层保留自己的可取消 sleep
+  与正/对称抖动分布；新增 `tests/integration/engineering/backoff-centralization.test.ts`
+  扫描退避指数字面量（baseline 为空）。
 
 ### GOV-08 deadline/async 下沉 core
 
