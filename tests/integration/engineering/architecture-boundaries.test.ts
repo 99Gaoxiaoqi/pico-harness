@@ -587,7 +587,7 @@ test("architecture gate rejects stale and unresolvable boundary exceptions", asy
       reason: "fixture",
       specifiers: ["@pico/pico-host/ask-user-tool", "@pico/pico-host/gone"],
     },
-  ];
+  ] as const;
 
   assert.deepEqual(
     scanBoundaryExceptionIntegrity({
