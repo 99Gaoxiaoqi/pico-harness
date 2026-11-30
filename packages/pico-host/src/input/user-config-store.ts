@@ -27,6 +27,12 @@ const FILE_MODE = 0o600;
 const DEFAULT_LOCK_TIMEOUT_MS = 2_000;
 const DEFAULT_STALE_LOCK_MS = 30_000;
 const LOCK_RETRY_MS = 10;
+const TRANSIENT_LOCK_IO_CODES: Record<string, true> = {
+  EPERM: true,
+  EACCES: true,
+  EBUSY: true,
+};
+const TRANSIENT_LOCK_IO_ATTEMPTS = 6;
 const USER_CONFIG_TEMPORARY_NAME =
   /^\.config\.json\.[1-9]\d*\.\d+\.[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.tmp$/u;
 
@@ -291,8 +297,11 @@ export class UserConfigStore {
       try {
         acquired = await this.acquireWriteLock();
       } catch (error) {
-        if (!isErrnoCode(error, "EEXIST")) throw error;
-        if (await this.removeStaleLock()) continue;
+        // Windows AV/indexers intermittently deny the create, read, or replace of
+        // the lock file. Those are contention, not terminal: retry within the same
+        // deadline budget instead of surfacing EPERM to the caller.
+        if (!isErrnoCode(error, "EEXIST") && !isTransientLockIo(error)) throw error;
+        if (isErrnoCode(error, "EEXIST") && (await this.removeStaleLock())) continue;
         if (Date.now() >= deadline) throw new UserConfigLockTimeoutError(this.lockPath);
         await waitForDelay(LOCK_RETRY_MS);
       }
@@ -403,7 +412,7 @@ export class UserConfigStore {
   private async readLockSnapshot(path: string): Promise<UserConfigLockSnapshot | undefined> {
     let before;
     try {
-      before = await lstat(path);
+      before = await retryTransientLockIo(() => lstat(path));
     } catch (error) {
       if (isErrnoCode(error, "ENOENT")) return undefined;
       throw error;
@@ -415,7 +424,7 @@ export class UserConfigStore {
     let handle: FileHandle | undefined;
     try {
       try {
-        handle = await open(path, "r");
+        handle = await retryTransientLockIo(() => open(path, "r"));
       } catch (error) {
         // A cooperating writer can release its lock after the metadata check.
         if (isErrnoCode(error, "ENOENT")) return undefined;
@@ -696,6 +705,25 @@ function isProcessAlive(pid: number): boolean {
 
 function configError(configPath: string, field: string, detail: string): Error {
   return new Error(`${configPath}: ${field} ${detail}`);
+}
+
+function isTransientLockIo(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    TRANSIENT_LOCK_IO_CODES[String(error.code)] === true
+  );
+}
+
+async function retryTransientLockIo<Result>(operation: () => Promise<Result>): Promise<Result> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (!isTransientLockIo(error) || attempt >= TRANSIENT_LOCK_IO_ATTEMPTS - 1) throw error;
+      await waitForDelay(5 * (attempt + 1));
+    }
+  }
 }
 
 function isErrnoCode(error: unknown, code: string): boolean {

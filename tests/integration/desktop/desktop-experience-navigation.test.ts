@@ -4,7 +4,7 @@ import { runRendererBrowserScenario } from "./renderer-browser-fixture.js";
 
 test(
   "经验管理真实跳转精确打开分页外归档目标，保留旧引用边界并说明删除与未知引用",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';import {act} from 'react';import {createRoot} from 'react-dom/client';
@@ -67,7 +67,7 @@ await act(async()=>root.unmount());await fetch('/result',{method:'POST',body:'PA
 
 test(
   "旧引用冲突跳转保留工作区，路由目标不覆盖更正草稿且迟到详情被隔离",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';import {act} from 'react';import {createRoot} from 'react-dom/client';

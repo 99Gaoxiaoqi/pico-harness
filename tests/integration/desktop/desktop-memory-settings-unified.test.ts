@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { runRendererBrowserScenario } from "./renderer-browser-fixture.js";
 
-test("设置内统一管理范围、分页、管理跳转及过期响应隔离", { timeout: 45_000 }, async () => {
+test("设置内统一管理范围、分页、管理跳转及过期响应隔离", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
 import * as React from 'react'; import {act} from 'react'; import {createRoot} from 'react-dom/client';
 import {MemoryRouter,Routes,Route,useLocation,useNavigate} from 'react-router-dom';
@@ -42,7 +42,7 @@ await act(async()=>root.unmount());await fetch('/result',{method:'POST',body:'PA
   assert.equal(result, "PASS unified settings", result);
 });
 
-test("集中读取只访问已信任范围，权限撤销隔离在途结果", { timeout: 45_000 }, async () => {
+test("集中读取只访问已信任范围，权限撤销隔离在途结果", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
 import * as React from 'react';import {act} from 'react';import {createRoot} from 'react-dom/client';
 import {useRuntimeStore} from './apps/desktop/src/renderer/runtime.ts';

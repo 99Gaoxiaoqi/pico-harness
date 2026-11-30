@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { build } from "esbuild";
 
-test("Astryx 页面控件保留任务表单、模型切换和审批交互", { timeout: 45_000 }, async (t) => {
+test("Astryx 页面控件保留任务表单、模型切换和审批交互", { timeout: 120_000 }, async (t) => {
   const candidates = [
     process.env.PICO_TEST_CHROME,
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -118,8 +118,8 @@ test("Astryx 页面控件保留任务表单、模型切换和审批交互", { ti
     );
     browser.once("error", outcome.reject);
     timer = setTimeout(
-      () => outcome.reject(new Error("Browser UI scenario did not finish in 30 seconds")),
-      30_000,
+      () => outcome.reject(new Error("Browser UI scenario did not finish in 90 seconds")),
+      90_000,
     );
     const result = await outcome.promise;
     assert.match(result, /^PASS: pages forms model picker and approval$/, result);

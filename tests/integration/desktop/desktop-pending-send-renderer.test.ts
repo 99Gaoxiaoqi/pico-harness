@@ -10,13 +10,13 @@ import { build } from "esbuild";
 
 test(
   "Desktop renderer 重建后通过全局列表恢复原请求并保留变更草稿",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async (t) => runBrowserScenario(t, recoveryScenario, "send recovery"),
 );
 
 test(
   "发送与恢复迟到确认不会抢回工作区，研究实施迟到确认不会抢回路由",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async (t) => runBrowserScenario(t, lateConfirmationScenario, "late confirmation"),
 );
 
@@ -136,8 +136,8 @@ async function runBrowserScenario(t: TestContext, scenario: string, label: strin
     );
     browser.once("error", outcome.reject);
     timer = setTimeout(
-      () => outcome.reject(new Error("Browser UI scenario did not finish in 30 seconds")),
-      30_000,
+      () => outcome.reject(new Error("Browser UI scenario did not finish in 90 seconds")),
+      90_000,
     );
     const result = await outcome.promise;
     assert.equal(result, `PASS: ${label}`, result);

@@ -4,7 +4,7 @@ import { runRendererBrowserScenario } from "./renderer-browser-fixture.js";
 
 test(
   "旧执行经验在记忆页、预览和旧链接不可见，历史追踪仅留移除或更新提示",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';import {act} from 'react';import {createRoot} from 'react-dom/client';

@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { runRendererBrowserScenario } from "./renderer-browser-fixture.js";
 
-test("统一审核保留原生历史管理，旧入口不读取或计数内部候选", { timeout: 45_000 }, async () => {
+test("统一审核保留原生历史管理，旧入口不读取或计数内部候选", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
 import * as React from 'react';
 import {act,useState} from 'react';

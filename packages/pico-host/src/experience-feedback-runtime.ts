@@ -89,7 +89,16 @@ export interface ExperienceFeedbackRuntimeOptions {
     readonly useId?: string;
   }) => void;
   readonly onChanged?: () => void;
+  /**
+   * Foreground guard for every auxiliary ledger phase. Production keeps the
+   * 100 ms ceiling so bookkeeping never delays a Run; deterministic integration
+   * fixtures raise it because a slow runner cannot finish the same SQLite work
+   * inside that budget.
+   */
+  readonly auxiliaryDeadlineMs?: number;
 }
+
+const DEFAULT_AUXILIARY_DEADLINE_MS = 100;
 interface NativePrepared {
   readonly argumentsJson: string;
   readonly target: ExecutionLearningTarget;
@@ -111,7 +120,14 @@ export class ExperienceFeedbackRuntime implements NativeLearningObserver {
   >();
   private readonly nativePrepared = new Map<string, NativePrepared>();
   private readonly nativeUses = new Map<string, NativeUsePreparation>();
-  constructor(private readonly options: ExperienceFeedbackRuntimeOptions) {}
+  private readonly auxiliaryDeadlineMs: number;
+  constructor(private readonly options: ExperienceFeedbackRuntimeOptions) {
+    const configured = options.auxiliaryDeadlineMs;
+    this.auxiliaryDeadlineMs =
+      configured !== undefined && Number.isFinite(configured) && configured > 0
+        ? configured
+        : DEFAULT_AUXILIARY_DEADLINE_MS;
+  }
 
   admit(runId: string): void {
     this.runId = runId.startsWith("fork-bootstrap:") ? "" : runId;
@@ -202,14 +218,14 @@ export class ExperienceFeedbackRuntime implements NativeLearningObserver {
     work: (check: () => void) => Promise<T>,
   ): Promise<T> {
     let active = true;
-    const deadline = performance.now() + 100;
+    const deadline = performance.now() + this.auxiliaryDeadlineMs;
     const check = () => {
       if (!active || performance.now() > deadline) throw new Error("experience_feedback_deadline");
     };
     try {
       return await raceWithDeadlineReject(
         work(check),
-        100,
+        this.auxiliaryDeadlineMs,
         () => new Error("experience_feedback_deadline"),
       );
     } catch (error) {

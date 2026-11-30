@@ -58,7 +58,7 @@ test(
       for (const sessionId of sessionIds)
         await globalSessionManager.delete(sessionId, workDir, { picoHome })?.close();
       repository.close();
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     });
     const command = "node --test check.test.cjs";
     const call = (id: string, name: string, input: object): ToolCall => ({
@@ -198,7 +198,7 @@ test("反思入队后关闭自动提取会在模型工厂和额度扣减之前�
   t.after(async () => {
     await held.worker?.close();
     repository.close();
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
   const workspaceKey = "policy-workspace";
   const settings = await repository.readSettings(workspaceKey);

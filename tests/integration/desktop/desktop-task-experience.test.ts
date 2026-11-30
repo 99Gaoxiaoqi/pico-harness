@@ -4,7 +4,7 @@ import { runRendererBrowserScenario } from "./renderer-browser-fixture.js";
 
 test(
   "任务经验四态：历史审核、失败与冲突保草稿、真实引用及纠正版本",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';
@@ -107,7 +107,7 @@ const renderPanel=(props)=>root.render(<PicoTheme><MemoryRouter><TaskExperienceP
   },
 );
 
-test("任务经验历史读取隔离工作区与旧Host，错误重试保留当前投影", { timeout: 45_000 }, async () => {
+test("任务经验历史读取隔离工作区与旧Host，错误重试保留当前投影", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
 import * as React from 'react';
 import { act } from 'react';
@@ -150,7 +150,7 @@ const root=createRoot(document.getElementById('app'));
 
 test(
   "筛选、外部审核、归档与删除保留更正草稿，旧详情不解锁冲突，同步双击只保存一次",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';

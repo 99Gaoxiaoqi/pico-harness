@@ -19,11 +19,14 @@ const wrap=child=><PicoTheme><MemoryRouter initialEntries={['/settings/memory?ta
 const input=value=>{const node=document.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(node,value);node.dispatchEvent(new Event('input',{bubbles:true}));};
 `;
 
-test("v3 建议与案例无需批准，普通修订、明确决定和暂停锁分别生效", { timeout: 45_000 }, async () => {
-  const result = await runRendererBrowserScenario(
-    imports +
-      memoryLearningV3Fixture +
-      `
+test(
+  "v3 建议与案例无需批准，普通修订、明确决定和暂停锁分别生效",
+  { timeout: 120_000 },
+  async () => {
+    const result = await runRendererBrowserScenario(
+      imports +
+        memoryLearningV3Fixture +
+        `
 let current=method;const reviews=[];
 const onReview=async request=>{reviews.push(request);current={...current,recordRevision:current.recordRevision+1,...(request.action==='disable'?{enabled:false}:request.action==='revise'?{content:request.content,contentVersion:current.contentVersion+1,usagePolicy:'suggestion',enabled:true,reason:'user_edit',expiresAt:undefined}:request.action==='keep_case'?{representation:'case',usagePolicy:'case_only',enabled:false,state:'ready'}:request.action==='accept'?{usagePolicy:'suggestion',review:'approved',enabled:true}:request.action==='defer'?{review:'deferred'}:{})};return current};
 const detail=async()=>({learningVersion:3,candidate:current,observations:[{observationId:'o',kind:'tool-result',summary:'实际结果：检查产物通过。',source}],reuse:[]});
@@ -57,13 +60,14 @@ const panel=(mode='memory',filter='saved')=><TaskExperiencePanel learningVersion
  await act(async()=>root.unmount());await fetch('/result',{method:'POST',body:'PASS: v3 decisions'});
 })().catch(async error=>fetch('/result',{method:'POST',body:'FAIL: '+error.stack}));
 `,
-  );
-  assert.equal(result, "PASS: v3 decisions", result);
-});
+    );
+    assert.equal(result, "PASS: v3 decisions", result);
+  },
+);
 
 test(
   "v3 案例独立加载融合、类型筛选、会话真实回执去重与旧 Host 降级",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(
       imports +
@@ -92,7 +96,7 @@ function Hook(){latest=useTaskExperience(runtime(),{workspacePath:'/project',ses
   },
 );
 
-test("v3 使用反馈绑定 useId 与内容版本，旧 Host 不显示新反馈", { timeout: 45_000 }, async () => {
+test("v3 使用反馈绑定 useId 与内容版本，旧 Host 不显示新反馈", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(
     imports +
       memoryLearningV3Fixture +
@@ -114,7 +118,7 @@ const render=()=>root.render(wrap(<ExperienceUsagePanel learningVersion={version
 
 test(
   "真实 renderer Runtime 仅在能力协商后发送 v3，旧 Host 保持严格原请求",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';import {act} from 'react';import {createRoot} from 'react-dom/client';

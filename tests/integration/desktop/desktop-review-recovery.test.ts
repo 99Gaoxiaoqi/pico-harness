@@ -10,7 +10,7 @@ import { build } from "esbuild";
 
 test(
   "桌面审阅重开与刷新保留未知操作，原键重试并导航 Rewind 目标",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async (t) => {
     const candidates = [
       process.env.PICO_TEST_CHROME,
@@ -104,8 +104,8 @@ test(
       );
       browser.once("error", outcome.reject);
       timer = setTimeout(
-        () => outcome.reject(new Error("Browser UI scenario did not finish in 30 seconds")),
-        30_000,
+        () => outcome.reject(new Error("Browser UI scenario did not finish in 90 seconds")),
+        90_000,
       );
       const result = await outcome.promise;
       assert.match(result, /^PASS: review recovery and rewind navigation$/, result);

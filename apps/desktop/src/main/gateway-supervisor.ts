@@ -88,9 +88,22 @@ export function gatewayProcessEnvironment(
   return env;
 }
 
+export interface GatewaySupervisorObservation {
+  /**
+   * Runs immediately before every durable service-state read, outside the file
+   * lock. Tests use it to park the supervisor deterministically instead of
+   * freezing it with SIGSTOP at an arbitrary (possibly lock-holding) instruction.
+   */
+  beforeObservation?(): void | Promise<void>;
+}
+
 /** One task-owned foreground child; OS supervision owns restart and never needs a separate Node install. */
-export async function runGatewaySupervisor(home: string): Promise<number> {
+export async function runGatewaySupervisor(
+  home: string,
+  observation: GatewaySupervisorObservation = {},
+): Promise<number> {
   for (;;) {
+    await observation.beforeObservation?.();
     let state = await readGatewayServiceState(home);
     while (state.desiredRunning && state.maintenance) {
       await delay(Math.min(1_000, Math.max(1, state.maintenance.expiresAt - Date.now())));
@@ -105,7 +118,7 @@ export async function runGatewaySupervisor(home: string): Promise<number> {
       access(runtime.gatewayPath),
       access(join(dirname(runtime.gatewayPath), "daemon.cjs")),
     ]);
-    const result = await supervisedChild(home, runtime, generation);
+    const result = await supervisedChild(home, runtime, generation, observation);
     await recordGatewayExit(home, {
       at: Date.now(),
       code: result.code,
@@ -122,6 +135,7 @@ async function supervisedChild(
   home: string,
   runtime: ActiveGatewayRuntime,
   generation: number,
+  observation: GatewaySupervisorObservation,
 ): Promise<{ code: number | null; signal: string | null; restartRequested: boolean }> {
   const observing = new AbortController();
   let exited = false;
@@ -156,6 +170,7 @@ async function supervisedChild(
   const monitor = (async () => {
     while (!exited) {
       try {
+        await observation.beforeObservation?.();
         const current = await readGatewayServiceState(home);
         const generationChanged = current.generation !== generation;
         if (current.maintenance || generationChanged) restartRequested = true;

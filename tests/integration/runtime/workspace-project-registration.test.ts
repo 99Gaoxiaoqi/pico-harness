@@ -24,7 +24,7 @@ test("project registration groups linked worktrees and migrates legacy paths dur
     mkdir(repository, { recursive: true }),
     mkdir(folder, { recursive: true }),
   ]);
-  t.after(() => rm(root, { recursive: true, force: true }));
+  t.after(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
 
   runGit(["init", "--quiet", "--initial-branch=main"], repository);
   runGit(
@@ -145,8 +145,6 @@ test("workspace.list exposes registered project identity and display name", asyn
   const registrationStore = new WorkspaceRegistrationStore(
     join(picoHome, "daemon-workspaces.json"),
   );
-  t.after(() => rm(root, { recursive: true, force: true }));
-
   await registrationStore.register(workspacePath);
   const canonicalWorkspacePath = await realpath(workspacePath);
   const runtimeService = new WorkspaceRuntimeService({
@@ -159,7 +157,14 @@ test("workspace.list exposes registered project identity and display name", asyn
     registrationStore,
     env: { PICO_HOME: picoHome },
   });
-  t.after(() => desktop.close());
+  // `t.after` hooks run in registration order, so one hook must own the whole
+  // teardown: a stop-scheduled Blob GC creates `.leases/.blob-gc.candidate-*`
+  // inside the workspace while it is still draining, and deleting the root first
+  // races that rename into an ENOTEMPTY failure.
+  t.after(async () => {
+    await desktop.close().catch(() => undefined);
+    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  });
   const result = parseRuntimeResult(
     "workspace.list",
     await desktop.handle(createRuntimeRequest("workspace.list", {})),
@@ -190,7 +195,7 @@ test("legacy migration keeps the old file on write failure and retries later", a
   const store = new WorkspaceRegistrationStore(registryPath);
   t.after(async () => {
     await chmod(picoHome, 0o700).catch(() => undefined);
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   await chmod(picoHome, 0o500);
@@ -225,7 +230,7 @@ test("Git identity discovery failures are diagnosed and reconciled on a later re
   const linkedWorktree = join(root, "retry-worktree");
   await mkdir(picoHome, { recursive: true });
   await mkdir(repository, { recursive: true });
-  t.after(() => rm(root, { recursive: true, force: true }));
+  t.after(() => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
 
   runGit(["init", "--quiet", "--initial-branch=main"], repository);
   runGit(
