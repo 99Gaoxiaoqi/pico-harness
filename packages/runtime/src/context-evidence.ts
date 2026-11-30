@@ -1,4 +1,4 @@
-import { FULL_COMPACTION_SUMMARY_MARKER, type Message } from "@pico/core";
+import { FULL_COMPACTION_SUMMARY_MARKER, truncateCodePoints, type Message } from "@pico/core";
 
 /** 从消息历史构造结构化证据快照。 */
 export function buildEvidenceSnapshot(
@@ -14,20 +14,20 @@ export function buildEvidenceSnapshot(
       if (message.content.startsWith(FULL_COMPACTION_SUMMARY_MARKER)) continue;
       for (const call of message.toolCalls ?? []) toolNames.set(call.id, call.name);
       if (message.content.trim()) {
-        evidence.push(`[assistant checkpoint] ${truncate(message.content.trim(), 400)}`);
+        evidence.push(`[assistant checkpoint] ${truncateCodePoints(message.content.trim(), 400)}`);
       }
       continue;
     }
     if (message.role === "user" && message.toolCallId) {
       const toolName = toolNames.get(message.toolCallId) ?? "unknown_tool";
       evidence.push(
-        `[tool evidence: ${toolName}; call=${message.toolCallId}] ${truncate(message.content, 700)}`,
+        `[tool evidence: ${toolName}; call=${message.toolCallId}] ${truncateCodePoints(message.content, 700)}`,
       );
       continue;
     }
     // 纯 user 消息（用户原始请求/约束）:必须保留,否则硬重置后模型丢失任务目标和用户意图。
     if (message.role === "user") {
-      evidence.push(`[user request] ${truncate(message.content.trim(), 300)}`);
+      evidence.push(`[user request] ${truncateCodePoints(message.content.trim(), 300)}`);
     }
   }
   if (evidence.length === 0) return undefined;
@@ -48,8 +48,4 @@ export function estimateTraceLength(messages: readonly Message[]): number {
     }
   }
   return length;
-}
-
-function truncate(value: string, max: number): string {
-  return value.length > max ? `${value.slice(0, max)}...` : value;
 }

@@ -947,13 +947,18 @@ export function scanHandwrittenTimeoutPrimitives({
 }
 
 /**
- * canonical 原语名唯一性：raceWithDeadline / raceWithDeadlineReject 只允许在
- * packages/runtime/src/deadline.ts 内被定义。只匹配"定义形态"（function 声明 /
- * const|let 赋值），import 与调用形态天然不匹配（import 后无 `=`，调用形态
- * 前无 function/const/let 关键字），因此 import { raceWithDeadline } 不算违规。
+ * canonical 原语名唯一性：每个名字只允许在其 canonical 文件内被定义。
+ * 只匹配"定义形态"（function 声明 / const|let 赋值），import 与调用形态天然不匹配
+ * （import 后无 `=`，调用形态前无 function/const/let 关键字），因此
+ * `import { raceWithDeadline }` 不算违规。
  */
-const CANONICAL_PRIMITIVE_FILE = "packages/runtime/src/deadline.ts";
-const CANONICAL_PRIMITIVES = ["raceWithDeadline", "raceWithDeadlineReject"];
+const CANONICAL_PRIMITIVES = new Map([
+  ["raceWithDeadline", "packages/runtime/src/deadline.ts"],
+  ["raceWithDeadlineReject", "packages/runtime/src/deadline.ts"],
+  // GOV-06：格式化/稳定序列化纯原语统一到 @pico/core。
+  ["formatBytes", "packages/core/src/text.ts"],
+  ["stableStringify", "packages/core/src/json.ts"],
+]);
 
 export function scanCanonicalPrimitiveRedefinitions({ repositoryRoot = REPOSITORY_ROOT } = {}) {
   const sourceFiles = SOURCE_ROOTS.flatMap((root) =>
@@ -962,9 +967,9 @@ export function scanCanonicalPrimitiveRedefinitions({ repositoryRoot = REPOSITOR
   const violations = [];
   for (const file of sourceFiles) {
     const relative = normalizeRelativePath(file, repositoryRoot);
-    if (relative === CANONICAL_PRIMITIVE_FILE) continue;
     const source = stripComments(readFileSync(file, "utf8"));
-    for (const name of CANONICAL_PRIMITIVES) {
+    for (const [name, canonicalFile] of CANONICAL_PRIMITIVES) {
+      if (relative === canonicalFile) continue;
       const definitionPattern = new RegExp(
         `function\\s+${name}\\b|\\b(?:const|let)\\s+${name}\\s*=`,
       );
