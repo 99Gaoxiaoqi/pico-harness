@@ -462,22 +462,22 @@ test("architecture gate does not mistake string literals for imports", async (co
 
 test("architecture gate flags handwritten new Promise + setTimeout primitives", async (context) => {
   // 语义化横切原语规则：同文件 new Promise + setTimeout 共现 = 手写超时原语。
-  // canonical 文件（packages/runtime/src/deadline.ts）白名单豁免；生成物跳过。
+  // canonical 文件（packages/core/src/async.ts）白名单豁免；生成物跳过。
   const fixtureRoot = await mkdtemp(join(tmpdir(), "pico-timeout-primitive-"));
   context.after(() => rm(fixtureRoot, { recursive: true, force: true }));
   await Promise.all(
-    ["src/util", "apps", "packages/runtime/src"].map((path) =>
+    ["src/util", "apps", "packages/core/src"].map((path) =>
       mkdir(join(fixtureRoot, path), { recursive: true }),
     ),
   );
   const primitive = "const p = new Promise((r) => setTimeout(r, 100));\n";
   await writeFile(join(fixtureRoot, "src/util/custom.ts"), primitive, "utf8");
-  await writeFile(join(fixtureRoot, "packages/runtime/src/deadline.ts"), primitive, "utf8");
+  await writeFile(join(fixtureRoot, "packages/core/src/async.ts"), primitive, "utf8");
   await writeFile(join(fixtureRoot, "src/util/bundle.generated.ts"), primitive, "utf8");
 
   const violations = scanHandwrittenTimeoutPrimitives({
     repositoryRoot: fixtureRoot,
-    whitelist: new Map([["packages/runtime/src/deadline.ts", "canonical"]]),
+    whitelist: new Map([["packages/core/src/async.ts", "canonical"]]),
   });
   assert.deepEqual(violations, [
     {
@@ -516,12 +516,12 @@ test("architecture gate fails when a timeout whitelist entry no longer exists", 
 });
 
 test("architecture gate flags canonical primitive redefinition outside the canonical file", async (context) => {
-  // canonical 原语名 raceWithDeadline 只能在 Runtime deadline 模块定义；
+  // canonical 原语名 raceWithDeadline 只能在 core async 模块定义；
   // import 是引用不是定义，不算违规。
   const fixtureRoot = await mkdtemp(join(tmpdir(), "pico-canonical-redefinition-"));
   context.after(() => rm(fixtureRoot, { recursive: true, force: true }));
   await Promise.all(
-    ["src/util", "apps", "packages/runtime/src"].map((path) =>
+    ["src/util", "apps", "packages/core/src"].map((path) =>
       mkdir(join(fixtureRoot, path), { recursive: true }),
     ),
   );
@@ -536,7 +536,7 @@ test("architecture gate flags canonical primitive redefinition outside the canon
     "utf8",
   );
   await writeFile(
-    join(fixtureRoot, "packages/runtime/src/deadline.ts"),
+    join(fixtureRoot, "packages/core/src/async.ts"),
     "export async function raceWithDeadline(p: Promise<unknown>, ms: number): Promise<boolean> { return true; }\n",
     "utf8",
   );

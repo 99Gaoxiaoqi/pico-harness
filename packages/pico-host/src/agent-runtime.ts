@@ -104,7 +104,7 @@ import {
 } from "./task-experience-runtime.js";
 import { ExperienceFeedbackRuntime } from "./experience-feedback-runtime.js";
 import type { ExperienceDiagnostic } from "@pico/core";
-import { raceWithDeadlineReject } from "@pico/runtime/deadline";
+import { raceWithDeadlineReject } from "@pico/core/async";
 import {
   taskExperienceRecallTargets,
   searchTaskExperienceCases,

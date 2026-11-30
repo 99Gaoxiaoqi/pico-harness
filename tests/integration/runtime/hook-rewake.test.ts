@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { waitForDelay } from "@pico/runtime/deadline";
+import { waitForDelay } from "@pico/core/async";
 import { HookRewakeCoordinator, HookRewakeQueue } from "@pico/runtime/hook-rewake";
 
 test("HookRewakeQueue retains a failed batch and seals admission on close", async () => {

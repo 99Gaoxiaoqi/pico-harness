@@ -1,5 +1,5 @@
 import { computeBackoffDelay } from "@pico/core";
-import { waitForDelay } from "@pico/runtime/deadline";
+import { waitForDelay } from "@pico/core/async";
 import { access } from "node:fs/promises";
 import {
   readGatewayServiceState,

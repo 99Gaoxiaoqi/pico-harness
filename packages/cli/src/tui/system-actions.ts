@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { scheduleDeadline } from "@pico/runtime/deadline";
+import { scheduleDeadline } from "@pico/core/async";
 import { mkdtemp, readFile, realpath, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";

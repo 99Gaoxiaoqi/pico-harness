@@ -3,7 +3,7 @@ import { errorMessage } from "@pico/core/errors";
 import { isRecord } from "@pico/core/json";
 import type { ChildProcess } from "node:child_process";
 import { signalProcessTree, type WindowsProcessTreeFailure } from "@pico/runtime/process-tree";
-import { waitForDelay } from "@pico/runtime/deadline";
+import { waitForDelay } from "@pico/core/async";
 import type { LLMProvider, Message } from "@pico/core";
 import { mcpResultToText, type McpToolResult } from "@pico/runtime-host/mcp-protocol";
 import type {

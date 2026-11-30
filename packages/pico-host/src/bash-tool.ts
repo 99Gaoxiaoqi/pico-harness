@@ -47,7 +47,7 @@ import {
   type SandboxBoundaryFilesystemEntry,
 } from "@pico/core/permission-profile";
 import { canonicalizeSandboxBoundaryExpansion } from "@pico/runtime/sandbox-boundary-path";
-import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime/deadline";
+import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
 import type { NativeProcessExecutionContext } from "./native-process-evidence.js";
 
 /** bash 命令默认执行时间与可信宿主可配置边界。 */

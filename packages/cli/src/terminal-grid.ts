@@ -1,4 +1,6 @@
 import { EventEmitter } from "node:events";
+import { scheduleDeadline } from "@pico/core/async";
+import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
 
 const CPR_QUERY = "\u001b[?1049h\u001b[?6l\u001b[r\u001b[999;999H\u001b[6n";
 const CPR_QUERY_CLEANUP = "\u001b[?1049l";
@@ -60,54 +62,54 @@ export async function probeTerminalGrid(
   let buffered = Buffer.alloc(0);
   let enteredAlternateScreen = false;
 
-  return new Promise((resolve) => {
-    let settled = false;
+  const { promise, resolve } = Promise.withResolvers<TerminalGrid | null>();
+  let settled = false;
 
-    const finish = (grid: TerminalGrid | null, responseRange?: [number, number]): void => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      stdin.off("readable", onReadable);
+  const finish = (grid: TerminalGrid | null, responseRange?: [number, number]): void => {
+    if (settled) return;
+    settled = true;
+    deadline.cancel();
+    stdin.off("readable", onReadable);
 
-      if (enteredAlternateScreen) {
-        try {
-          stdout.write(CPR_QUERY_CLEANUP);
-        } catch {
-          // The stream may already be closing; raw mode and buffered input still need restoring.
-        }
-      }
-
+    if (enteredAlternateScreen) {
       try {
-        stdin.setRawMode(wasRaw);
+        stdout.write(CPR_QUERY_CLEANUP);
       } catch {
-        // A closing TTY can reject mode changes. The probe must still settle.
+        // The stream may already be closing; raw mode and buffered input still need restoring.
       }
-
-      restoreBufferedInput(stdin, buffered, responseRange);
-      resolve(grid);
-    };
-
-    const onReadable = (): void => {
-      let chunk: string | Buffer | null;
-      while ((chunk = stdin.read() as string | Buffer | null) !== null) {
-        buffered = Buffer.concat([buffered, Buffer.from(chunk)]);
-        const response = findCursorPositionResponse(buffered);
-        if (!response) continue;
-        finish(response.grid, response.range);
-        return;
-      }
-    };
-
-    stdin.on("readable", onReadable);
-    const timer = setTimeout(() => finish(null), Math.max(1, timeoutMs));
-    try {
-      stdin.setRawMode(true);
-      enteredAlternateScreen = useAlternateScreen;
-      stdout.write(useAlternateScreen ? CPR_QUERY : LIVE_CPR_QUERY);
-    } catch {
-      finish(null);
     }
-  });
+
+    try {
+      stdin.setRawMode(wasRaw);
+    } catch {
+      // A closing TTY can reject mode changes. The probe must still settle.
+    }
+
+    restoreBufferedInput(stdin, buffered, responseRange);
+    resolve(grid);
+  };
+
+  const onReadable = (): void => {
+    let chunk: string | Buffer | null;
+    while ((chunk = stdin.read() as string | Buffer | null) !== null) {
+      buffered = Buffer.concat([buffered, Buffer.from(chunk)]);
+      const response = findCursorPositionResponse(buffered);
+      if (!response) continue;
+      finish(response.grid, response.range);
+      return;
+    }
+  };
+
+  stdin.on("readable", onReadable);
+  const deadline = scheduleDeadline(() => finish(null), Math.max(1, timeoutMs));
+  try {
+    stdin.setRawMode(true);
+    enteredAlternateScreen = useAlternateScreen;
+    stdout.write(useAlternateScreen ? CPR_QUERY : LIVE_CPR_QUERY);
+  } catch {
+    finish(null);
+  }
+  return promise;
 }
 
 /**
@@ -212,16 +214,11 @@ function createResizeAwareSession(
     if (liveProbe) await liveProbe.drained;
     if (disposed) return null;
 
-    let resolveResult!: (grid: TerminalGrid | null) => void;
-    let resolveDrained!: () => void;
-    const result = new Promise<TerminalGrid | null>((resolve) => {
-      resolveResult = resolve;
-    });
-    const drained = new Promise<void>((resolve) => {
-      resolveDrained = resolve;
-    });
+    const { promise: result, resolve: resolveResult } =
+      Promise.withResolvers<TerminalGrid | null>();
+    const { promise: drained, resolve: resolveDrained } = Promise.withResolvers<void>();
     let resultSettled = false;
-    let quarantine: ReturnType<typeof setTimeout> | undefined;
+    let quarantine: ScheduledDeadline | undefined;
 
     const settleResult = (grid: TerminalGrid | null): void => {
       if (resultSettled) return;
@@ -229,8 +226,8 @@ function createResizeAwareSession(
       resolveResult(grid);
     };
     const drain = (responseRange?: [number, number]): void => {
-      clearTimeout(timeout);
-      if (quarantine) clearTimeout(quarantine);
+      timeout.cancel();
+      quarantine?.cancel();
       const buffered = liveProbe?.buffered ?? Buffer.alloc(0);
       liveProbe = undefined;
       restoreBufferedInput(stdin, buffered, responseRange);
@@ -242,14 +239,13 @@ function createResizeAwareSession(
     };
 
     liveProbe = { buffered: Buffer.alloc(0), drained, finish };
-    const timeout = setTimeout(
+    const timeout = scheduleDeadline(
       () => {
         // Publish a conservative fallback promptly, but keep consuming one late
         // CPR for a bounded window so it cannot become keyboard input or leak to
         // the shell during teardown.
         settleResult(null);
-        quarantine = setTimeout(() => drain(), LATE_CPR_DRAIN_MS);
-        quarantine.unref?.();
+        quarantine = scheduleUnrefDeadline(() => drain(), LATE_CPR_DRAIN_MS);
       },
       Math.max(1, timeoutMs),
     );

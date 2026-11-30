@@ -22,7 +22,8 @@ runtime，storage/remote/mobile 无法使用；若新建共享包，会增加发
    - 数学型策略计算（`computeBackoffDelay({ attempt, baseMs, maxMs, factor, jitterRatio })`，
      只计算延迟，不负责 sleep/取消）；
    - 字符串/显示无关工具（`truncateCodePoints`、`formatBytes`，小数位由调用方决定）；
-   - deadline/async 原语（`waitForDelay`、`raceWithDeadline`，由 GOV-08 落地）。
+   - deadline/async 原语（`waitForDelay`、`waitForAbortableDelay`、`scheduleDeadline`、
+     `raceWithDeadline`、`raceWithDeadlineReject`；GOV-08 已落地到 `packages/core/src/async.ts`）。
 2. 原语不得包含：I/O、持久化、产品配置、凭证、UI 文案、Provider SDK、平台路径探测。
    Node 专属能力（`unref` 定时器、fs）留在 runtime/runtime-host。
 3. 同一语义只允许 core 一份实现；各包删除本地定义。语义不同（如按显示宽度截断）

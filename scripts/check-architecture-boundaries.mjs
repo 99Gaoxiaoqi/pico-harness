@@ -18,7 +18,7 @@ const DYNAMIC_IMPORT = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
  *
  * 语义：同文件同时出现 `new Promise` 构造与 `setTimeout` 调用，即手写
  * "Promise + 定时器"原语（race-with-deadline 的雏形），应统一收敛到
- * packages/runtime/src/deadline.ts。规则只拦截新增文件/新增共现，既有平台、
+ * `@pico/core/async`（Node 专属 unref 定时器在 `@pico/runtime-host/deadline`）。规则只拦截新增文件/新增共现，既有平台、
  * 传输与移动端定时器显式豁免（收敛迁移候选）。
  *
  * 白名单是不可腐化的：扫描启动时逐条 `existsSync`，缺失即
@@ -26,17 +26,8 @@ const DYNAMIC_IMPORT = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
  * 不能停留在已不存在的 `src/*` 旧路径上（GOV-01 已删除 22 条死条目）。
  */
 const HANDWRITTEN_TIMEOUT_WHITELIST = new Map([
-  // canonical：统一超时/排空原语本体。
-  ["packages/runtime/src/deadline.ts", "canonical 原语本体"],
-  ["packages/pico-host/src/background-autonomous-policy.ts", "迁移：hook 超时 fail-closed"],
-  ["packages/storage/src/file-history-mutation-lease.ts", "迁移：CAS 变更租约冲突重试退避"],
-  ["packages/storage/src/local-file-storage.ts", "迁移：文件锁冲突重试与本地队列截止"],
-  ["packages/storage/src/race-with-deadline.ts", "迁移：文件锁本地队列截止原语"],
-  ["packages/storage/src/owner-lease.ts", "迁移：租约所有权确认重试退避"],
-  ["packages/cli/src/terminal-grid.ts", "迁移：CLI grid 读取超时"],
   // runtime-host 骨架移植（阶段 3-A）：连接机制层的退避/握手超时/idle drain，
-  // 移植自 runtime-host 模式，非业务超时原语，不收敛到 race-with-deadline。
-  ["packages/runtime-host/src/client/connect-or-spawn.ts", "骨架：选举退避 sleep（backoff 抖动）"],
+  // 移植自 runtime-host 模式，非业务超时原语，不收敛到 core async。
   ["packages/runtime-host/src/client/connection.ts", "骨架：握手/连接/request 超时"],
   ["packages/runtime-host/src/control/artifact-writer-bootstrap-lock.ts", "骨架：flock 自旋 sleep"],
   ["packages/runtime-host/src/server/host-kernel.ts", "骨架：idle drain / shutdown grace 定时器"],
@@ -954,8 +945,13 @@ export function scanHandwrittenTimeoutPrimitives({
  * `import { raceWithDeadline }` 不算违规。
  */
 const CANONICAL_PRIMITIVES = new Map([
-  ["raceWithDeadline", "packages/runtime/src/deadline.ts"],
-  ["raceWithDeadlineReject", "packages/runtime/src/deadline.ts"],
+  // GOV-08：async/deadline 原语统一在 @pico/core 定义；Node unref 版本在 runtime-host。
+  ["waitForDelay", "packages/core/src/async.ts"],
+  ["waitForAbortableDelay", "packages/core/src/async.ts"],
+  ["scheduleDeadline", "packages/core/src/async.ts"],
+  ["raceWithDeadline", "packages/core/src/async.ts"],
+  ["raceWithDeadlineReject", "packages/core/src/async.ts"],
+  ["scheduleUnrefDeadline", "packages/runtime-host/src/deadline.ts"],
   // GOV-06：格式化/稳定序列化纯原语统一到 @pico/core。
   ["formatBytes", "packages/core/src/text.ts"],
   ["stableStringify", "packages/core/src/json.ts"],

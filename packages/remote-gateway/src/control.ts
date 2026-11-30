@@ -1,4 +1,4 @@
-import { scheduleUnrefDeadline } from "@pico/runtime/deadline";
+import { scheduleUnrefDeadline } from "@pico/runtime-host/deadline";
 import { createServer, createConnection, type Server, type Socket } from "node:net";
 import { createHash } from "node:crypto";
 import { join } from "node:path";

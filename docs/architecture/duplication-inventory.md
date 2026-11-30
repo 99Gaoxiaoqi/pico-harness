@@ -165,6 +165,13 @@ storage 改从 core 导入并删除 `race-with-deadline.ts`；mobile/relay 也�
 **防回归**：门禁 `CANONICAL_PRIMITIVE_FILE` 改为 `packages/core/src/async.ts`；
 `scanHandwrittenTimeoutPrimitives` 白名单只允许平台/传输层，且必须逐条有当前路径。
 
+**状态（GOV-08 已完成）**：`@pico/core/async` 为唯一跨平台实现；`runtime/deadline.ts` 与
+`storage/race-with-deadline.ts` 已删除；`scheduleUnrefDeadline` 移入
+`@pico/runtime-host/deadline`。storage/local-file-storage、pico-host、runtime-host、
+remote-gateway、cli、desktop-main 全部改从 core/runtime-host 导入；本地 `delay`/`sleep`
+包装（headless-one-shot-runner、connect-or-spawn）删除；可迁移白名单条目清零，保留项
+仅剩 runtime-host 骨架、mobile、remote-client/remote-relay 平台传输定时器。
+
 ---
 
 ## D5. 指数退避/重试

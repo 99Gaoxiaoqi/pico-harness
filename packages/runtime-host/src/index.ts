@@ -77,6 +77,9 @@ export type {
 } from "./server/workbar-terminal-authority.js";
 export { parseRuntimeHostCandidateArguments } from "./candidate-cli.js";
 
+// Node-only timing（跨平台原语在 @pico/core/async）
+export { scheduleUnrefDeadline, type ScheduledDeadline } from "./deadline.js";
+
 // client
 export {
   connectExistingRuntimeHost,

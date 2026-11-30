@@ -15,7 +15,7 @@ import {
   classifyProviderError,
   type ProviderFailureStatus,
 } from "./provider-failure-classification.js";
-import { waitForAbortableDelay, waitForDelay } from "./deadline.js";
+import { waitForAbortableDelay, waitForDelay } from "@pico/core/async";
 
 export const DEFAULT_MAX_RETRY_ATTEMPTS = 10;
 const RETRY_MIN_TIMEOUT_MS = 1_000;

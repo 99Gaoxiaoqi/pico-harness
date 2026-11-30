@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime/deadline";
+import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
 import { join } from "node:path";
 import { logger } from "./logger.js";
 import { resolvePicoHome, resolvePicoPaths } from "./pico-paths.js";

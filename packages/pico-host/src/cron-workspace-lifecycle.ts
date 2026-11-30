@@ -1,4 +1,4 @@
-import { raceWithDeadline } from "@pico/runtime/deadline";
+import { raceWithDeadline } from "@pico/core/async";
 
 export interface CronWorkspaceServicePort<Run> {
   recoverInterruptedRuns(reason?: string): readonly Run[];

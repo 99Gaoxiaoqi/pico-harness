@@ -1,4 +1,4 @@
-import { scheduleDeadline, type ScheduledDeadline } from "@pico/runtime/deadline";
+import { scheduleDeadline, type ScheduledDeadline } from "@pico/core/async";
 
 export interface ApprovalResult {
   allowed: boolean;

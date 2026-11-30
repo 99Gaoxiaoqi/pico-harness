@@ -11,7 +11,7 @@ import type {
   WorktreeTaskRunner,
   WorktreeTaskSnapshot,
 } from "./worktree-supervisor.js";
-import { raceWithDeadline } from "@pico/runtime/deadline";
+import { raceWithDeadline } from "@pico/core/async";
 
 export const WORKSPACE_RUN_STATUSES = [
   "running",

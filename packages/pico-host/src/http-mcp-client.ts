@@ -11,11 +11,7 @@
 //
 // 接口与 StdioMcpClient 一致(McpClient),让 McpConnectionManager 无感切换。
 
-import {
-  raceWithDeadlineReject,
-  scheduleDeadline,
-  type ScheduledDeadline,
-} from "@pico/runtime/deadline";
+import { raceWithDeadlineReject, scheduleDeadline, type ScheduledDeadline } from "@pico/core/async";
 import { errorMessage } from "@pico/core/errors";
 import type { ToolExecutionContext } from "./tool-registry-contract.js";
 import {

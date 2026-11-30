@@ -33,7 +33,7 @@ import {
 } from "@pico/protocol";
 import { computeBackoffDelay } from "@pico/core";
 import { retireSessionOwnerLeasesForTerminatedProcess } from "@pico/storage";
-import { raceWithDeadlineReject, waitForDelay } from "@pico/runtime";
+import { raceWithDeadlineReject, waitForDelay } from "@pico/core/async";
 import { resolveCanonicalPicoHome } from "./pico-paths.js";
 import {
   ensurePicoRuntimeHostEventOperationsRegistered,

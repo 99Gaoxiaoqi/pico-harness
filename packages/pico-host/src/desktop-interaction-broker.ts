@@ -17,7 +17,7 @@ import type {
 } from "./desktop-interaction-store.js";
 
 import type { PermissionSessionScope } from "@pico/runtime/session-permission-policy";
-import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime/deadline";
+import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
 import { logger } from "./logger.js";
 
 type ApprovalManager = HostApprovalManager<PermissionSessionScope>;

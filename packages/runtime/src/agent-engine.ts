@@ -77,7 +77,7 @@ import {
   snapshotToolDefinitions,
 } from "@pico/runtime/prompt-cache";
 
-import { raceWithDeadline } from "@pico/runtime/deadline";
+import { raceWithDeadline } from "@pico/core/async";
 
 /**
  * 工具批次 settle 兜底超时:仅依赖工具协作收口(settleOnAbort/Promise.allSettled)

@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { app, desktopCapturer, powerMonitor, screen, systemPreferences } from "electron";
-import { scheduleDeadline } from "@pico/runtime/deadline";
+import { scheduleDeadline } from "@pico/core/async";
 import type { JsonObject, RuntimeClientCapabilityCommand } from "@pico/protocol";
 import {
   resolveObservedElement,

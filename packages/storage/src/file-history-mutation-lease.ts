@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { waitForDelay } from "@pico/core/async";
 import { join, resolve } from "node:path";
 import { LeaseConflictError, OwnerLease } from "./owner-lease.js";
 
@@ -86,7 +87,7 @@ async function acquireMutationLease(
       return await OwnerLease.acquire({ leaseDirectory, ownerId, staleAfterMs: 1_000 });
     } catch (error) {
       if (!(error instanceof LeaseConflictError) || !wait || Date.now() >= deadline) throw error;
-      await new Promise<void>((resolveRetry) => setTimeout(resolveRetry, retryIntervalMs));
+      await waitForDelay(retryIntervalMs);
     }
   }
 }
