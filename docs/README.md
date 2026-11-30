@@ -86,3 +86,5 @@
 [Terminal-Bench 交付状态](../.delivery/terminal-bench-failure-recovery/state.json)仍保留发布、观察与接受待项。根目录的[Windows 内网说明](../内网使用说明.txt)与[启动脚本](../启动TUI.bat)保留双击入口。
 
 公开文档配图保留正文使用的图片与可编辑源；本地截图、生成回执和临时报告放在已忽略的 `output/`，不进入仓库导航。
+
+<!-- CI probe: docs-only change, see PR docs verification -->
