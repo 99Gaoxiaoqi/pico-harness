@@ -105,7 +105,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 | CLI 是否允许进程内直接使用 host 纯服务/本地 FileIndex | GOV-17     | 已决策 A（[ADR-0016](../adr/0016-cli-thin-client-boundary.md)）：瘦客户端 + 分类 allowlist | A 保持瘦客户端（全部走 RPC/纯协议）；B 明确允许只读纯服务并门禁 allowlist |
 | Slash Command 实现的归属                              | GOV-16     | 实现位于 `@pico/cli`，Desktop 值依赖                                                       | A 新建 `@pico/commands`；B 契约进 protocol、实现留 CLI 并写 ADR 例外      |
 | 记忆/任务经验/执行学习/反馈是否合并域                 | GOV-34     | 四套契约/五套 schema/20+ host 模块共享 `memory.sqlite`                                     | A 保留四域并建所有权表；B 合并执行学习为经验证据子域                      |
-| 错误 wire 码是否统一到 core                           | GOV-27     | 各协议/远端各持 code                                                                       | A 统一类别 + 各协议投影；B 仅补 finishReason，不动错误码                  |
+| 错误 wire 码是否统一到 core                           | GOV-27     | 各协议/远端各持 code                                                                       | **已拍板 A**：核心类别 + 各协议投影（ADR-0017）                          |
 | `@pico/pico-host` 是否改名/拆包                       | 本池不提议 | 211 exports，25 个 desktop 服务                                                            | 仅记录；除非后续证明有独立部署/版本边界                                   |
 
 ## 4. 任务详情
@@ -489,8 +489,15 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **行为基线**：`provider/{provider-retry-current-errors,model-response-diagnostics,unified-provider-protocols}.test.ts`、`runtime/{recovery,lifecycle-races}.test.ts`、`desktop/{desktop-continuity-approval-race,desktop-error-*}`、`remote/*`。
 - **删除清单**：runtime/host 对 SDK finishReason 字面量的直接比较；重复错误码常量（保留协议前缀）。
 - **防回归**：归一化表驱动测试（SDK 值 → FinishReason）；RPC 错误映射快照；禁止 core 暴露未归一化 string。
-- **风险/规模**：错误码影响客户端分支与重试；M。**待确认**：是否统一错误码（方案 A/B）。
+- **风险/规模**：错误码影响客户端分支与重试；M。**已决策**：方案 A（统一类别 + 各协议投影）。
 - **依赖/并行**：依赖 GOV-02；core-exports 串行（在 GOV-08 后，避免同文件冲突）。
+- **状态**：✅ 已完成（2026-12-01，分支 `gov/w2-error-codes`，ADR-0017）。core 新增
+  `ERROR_CATEGORIES`/`ERROR_CATEGORY_PROFILES` 与归一化 `FinishReason`（`normalizeFinishReason`、
+  `isTruncatedFinishReason`、`isFailedFinishReason`）；daemon/remote/gateway/relay/host
+  client 全部改为 code → core 类别投影，gateway 删除独立状态/重试表，host 删除
+  操作码 switch；Provider 适配器归一化 SDK `finishReason`，runtime/host 不再比较 SDK 字面量。
+  `remote-relay` 新增零依赖 `@pico/core` 声明依赖，镜像同时打包 core。防回归：
+  `tests/integration/engineering/error-category-projection.test.ts` 与 canonical 原语门禁。
 
 ### GOV-28 环境变量 schema 与 allowlist
 

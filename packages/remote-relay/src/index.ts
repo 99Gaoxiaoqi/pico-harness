@@ -8,3 +8,4 @@ export {
 } from "./server.js";
 export type { RelayLimits, RelayServerOptions } from "./server.js";
 export { requestRelayControl } from "./control.js";
+export { RelayError } from "./state.js";

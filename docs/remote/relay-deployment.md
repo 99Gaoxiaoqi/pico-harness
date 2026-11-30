@@ -1,6 +1,7 @@
 # Relay 服务部署
 
-`@pico/remote-relay` 是独立 Node + `ws` 服务。电脑和手机主动连接同一个 WSS 入口；服务按 `gatewayId/channelId` 转发不透明字符串，不解析手机与电脑间的 E2EE 内容，也不访问本机 Runtime。
+`@pico/remote-relay` 是独立 Node 服务，运行期只依赖零依赖的 `@pico/core` 纯契约
+（错误类别/状态画像）与 `ws`。电脑和手机主动连接同一个 WSS 入口；服务按 `gatewayId/channelId` 转发不透明字符串，不解析手机与电脑间的 E2EE 内容，也不访问本机 Runtime。
 
 个人部署在初始化时预先绑定电脑，普通远程设置不需要一次性邀请。服务接入 token 用于证明电脑可占用对应 `gatewayId`，与手机配对的 `deviceToken` 不同。长期接入 token 由电脑生成并先保存；预绑定只提交 SHA-256。不要把 token、配对秘密、E2EE 私钥或旧版邀请写入 URL、部署文件和日志。
 
