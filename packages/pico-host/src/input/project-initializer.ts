@@ -1,4 +1,5 @@
 import { lstat, mkdir, realpath, writeFile } from "node:fs/promises";
+import { isNodeCode } from "@pico/core";
 import { join, relative, resolve, sep } from "node:path";
 
 export type ProjectEntrypointStatus = "created" | "existing";
@@ -85,8 +86,4 @@ async function createFileIfAbsent(path: string, content: string): Promise<Projec
 function isWithin(root: string, target: string): boolean {
   const path = relative(resolve(root), resolve(target));
   return path === "" || (path !== ".." && !path.startsWith(`..${sep}`));
-}
-
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
 }

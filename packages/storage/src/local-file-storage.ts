@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { isNodeCode } from "@pico/core";
 import { randomUUID } from "node:crypto";
 import {
   chmodSync,
@@ -289,8 +290,4 @@ function removeTemporaryFileSync(path: string): void {
   } catch (error) {
     if (!isNodeCode(error, "ENOENT")) throw error;
   }
-}
-
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
 }

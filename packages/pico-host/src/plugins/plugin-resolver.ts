@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { errorMessage, isRecord } from "@pico/core";
 import { createReadStream } from "node:fs";
 import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -945,12 +946,4 @@ function deepFreeze<T>(value: T): T {
   Object.freeze(value);
   for (const item of Object.values(value as Record<string, unknown>)) deepFreeze(item);
   return value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

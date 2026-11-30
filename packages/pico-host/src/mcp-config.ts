@@ -1,4 +1,6 @@
 /** MCP server configuration, independent of transport and tool-registry implementation. */
+import { isRecord } from "@pico/core";
+
 export interface McpServerConfig {
   name: string;
   command?: string;
@@ -134,8 +136,4 @@ function optionalPositiveIntegerProperty(
     throw new Error(`MCP 配置 ${source} 中 server "${server}" 的 ${field} 必须是正整数`);
   }
   return { [field]: raw as number };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

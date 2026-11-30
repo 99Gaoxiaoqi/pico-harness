@@ -1,4 +1,5 @@
 import { lstat, readdir, realpath } from "node:fs/promises";
+import { isRecord } from "@pico/core";
 import { homedir } from "node:os";
 import { isAbsolute, relative, resolve } from "node:path";
 import {
@@ -421,8 +422,4 @@ function asRequestError(error: unknown): BootstrapRequestError {
   return error instanceof BootstrapRequestError
     ? error
     : new BootstrapRequestError("INVALID_REQUEST", "The bootstrap request is invalid.");
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -1,4 +1,5 @@
 import { readGoalEvidenceRunSlice } from "./goal-evidence-query.js";
+import { errorMessage, isRecord } from "@pico/core";
 import type { GoalEvidenceRunSlice } from "../goal-evidence-contracts.js";
 import { projectInlineMessageMedia } from "./markdown-inline-media.js";
 import { projectSessionMedia } from "./sqlite-session-workbar-repository.js";
@@ -4896,14 +4897,6 @@ function requireCatalogBoolean(value: unknown, label: string): boolean {
 
 function optionalCatalogString(value: unknown, key: string): Record<string, string> {
   return typeof value === "string" ? { [key]: value } : {};
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** 读取既有会话的完整投影；存储根缺失时不创建并返回 undefined。 */

@@ -4,6 +4,7 @@ import {
   type SessionUsageSnapshot,
   type Usage,
 } from "@pico/core";
+import { isRecord } from "@pico/core";
 import { createHash, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { resolve } from "node:path";
@@ -2779,10 +2780,6 @@ function compact<T extends object>(value: T): T {
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>).filter(([, current]) => current !== undefined),
   ) as T;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function corrupt(field: string): Error {

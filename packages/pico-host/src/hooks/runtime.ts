@@ -5,6 +5,7 @@ import {
   type LoadHookSnapshotResult,
   type HookConfigSourceSpec,
 } from "./config.js";
+import { errorMessage } from "@pico/core";
 import { HookConfigReloader } from "./config/reloader.js";
 import {
   configureHookExecutorLogger,
@@ -357,10 +358,6 @@ async function safeLoadHookifyRules(
     logger.warn({ error: errorMessage(error) }, "[Hook] Hookify 规则加载失败，本轮不启用");
     return [];
   }
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export type HookRuntimeBinding = Partial<

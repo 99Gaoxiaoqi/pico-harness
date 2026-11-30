@@ -1,4 +1,5 @@
 import { optionalTextColor } from "./text-style.js";
+import { errorMessage } from "@pico/core";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Text, useInput } from "ink";
 import type { TranscriptToolCallProjection as TuiToolCallProjection } from "@pico/pico-host/transcript-event-store";
@@ -368,10 +369,6 @@ function invokeDialogAction(
   void Promise.resolve()
     .then(action)
     .catch((error: unknown) => reportError(errorMessage(error)));
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function normalizeOffset(value: number | undefined): number {

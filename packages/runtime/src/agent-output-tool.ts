@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isRecord } from "@pico/core";
 import type {
   AgentOutputCommitPort,
   AgentOutputEventPayload,
@@ -276,8 +277,4 @@ function stableJson(value: unknown): string {
       .join(",")}}`;
   }
   return JSON.stringify(value);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -3,6 +3,7 @@ import type {
   ScheduleDraftOutcome,
   ScheduleTaskProposal,
 } from "@pico/core/cron-draft-contract";
+import { isRecord } from "@pico/core";
 import type { ToolDefinition } from "@pico/core";
 import { ToolAccesses, type ToolAccesses as ToolAccessSet } from "./tool-access.js";
 
@@ -129,8 +130,4 @@ function requiredText(value: unknown, field: string): string {
 function optionalText(value: unknown, field: string): string | undefined {
   if (value === undefined) return undefined;
   return requiredText(value, field);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

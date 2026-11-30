@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isRecord } from "@pico/core";
 import { FULL_COMPACTION_SUMMARY_MARKER } from "@pico/core";
 import type { PreparedProviderRequest } from "@pico/core";
 import {
@@ -687,10 +688,6 @@ function serialize(value: unknown): string {
 
 function hash(value: string): string {
   return createHash("sha256").update(value).digest("hex");
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isNonNegativeInteger(value: unknown): value is number {

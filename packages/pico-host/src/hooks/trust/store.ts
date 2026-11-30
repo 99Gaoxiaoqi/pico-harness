@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isRecord } from "@pico/core";
 import { lstat, readFile, realpath } from "node:fs/promises";
 import { dirname, join, normalize, resolve } from "node:path";
 import { resolvePicoHome } from "../../pico-paths.js";
@@ -248,10 +249,6 @@ function sort(input: unknown): unknown {
       .sort()
       .map((key) => [key, sort(input[key])]),
   );
-}
-
-function isRecord(input: unknown): input is Record<string, unknown> {
-  return typeof input === "object" && input !== null && !Array.isArray(input);
 }
 
 function hasOnlyKeys(input: Record<string, unknown>, allowed: readonly string[]): boolean {

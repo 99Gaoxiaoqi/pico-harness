@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { isRecord } from "@pico/core";
 import { waitForDelay } from "@pico/runtime/deadline";
 import {
   chmod,
@@ -731,10 +732,6 @@ function isUnsupportedDirectorySync(error: unknown): boolean {
 
 function configError(configPath: string, field: string, detail: string): Error {
   return new Error(`${configPath}: ${field} ${detail}`);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isErrnoCode(error: unknown, code: string): boolean {

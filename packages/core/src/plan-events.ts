@@ -1,3 +1,4 @@
+import { isRecord } from "./json.js";
 import {
   PLAN_EVENT_MAX_BYTES,
   PLAN_MAX_STEPS,
@@ -131,7 +132,4 @@ function assertPositiveInteger(value: unknown, name: string): void {
 function assertId(value: unknown, name: string): void {
   if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u.test(value))
     throw new Error(`${name} is invalid`);
-}
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { isRecord } from "@pico/core";
 import { waitForDelay } from "@pico/runtime/deadline";
 import { chmod, link, lstat, mkdir, open, rename, unlink, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
@@ -838,10 +839,6 @@ function sha256(value: string): string {
 
 function journalError(path: string, detail: string): Error {
   return new Error(`${path}: ${detail}`);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isErrnoCode(error: unknown, code: string): boolean {

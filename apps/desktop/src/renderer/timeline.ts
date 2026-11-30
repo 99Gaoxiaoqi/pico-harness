@@ -1,12 +1,9 @@
 import type { RuntimeNotification } from "@pico/protocol";
-import type { JsonRecord, TimelineItem } from "./model.js";
+import { isRecord } from "@pico/core";
+import type { TimelineItem } from "./model.js";
 import { subagentProgressState } from "./conversation/subagent-state.js";
 
 export const MAX_RENDERER_TIMELINE_ITEMS = 2_000;
-
-function isRecord(value: unknown): value is JsonRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function stringValue(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;

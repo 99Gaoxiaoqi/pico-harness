@@ -1,10 +1,8 @@
+import { isRecord } from "@pico/core";
+
 export function timestampText(value: number): string {
   const date = new Date(value);
   return Number.isFinite(date.getTime()) ? date.toISOString() : String(value);
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export function recordField(value: unknown, key: string): Record<string, unknown> {

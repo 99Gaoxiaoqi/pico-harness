@@ -1,4 +1,5 @@
 import { StdioLspClient, type LspDiagnosticLogger } from "./lsp-client.js";
+import { errorMessage } from "@pico/core";
 import {
   discoverLspServer,
   type LspServerConfig,
@@ -279,8 +280,4 @@ export class CodeIntelligenceManager {
     }
     return this.currentService;
   }
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

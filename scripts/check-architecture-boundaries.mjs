@@ -853,6 +853,7 @@ function findCyclePath(component, adjacency) {
 /**
  * 横切原语唯一性：超时/排空原语应统一用 packages/runtime/src/deadline.ts 的
  * raceWithDeadline / raceWithDeadlineReject，不得在别处重新定义本地副本。
+ * 纯原语（GOV-05）统一由 @pico/core 定义；canonical 文件见下方映射。
  * 新增本地定义即违规（baseline 容纳过渡期存量，收敛后清空）。
  */
 const CROSS_CUTTING_PRIMITIVES = [
@@ -860,7 +861,17 @@ const CROSS_CUTTING_PRIMITIVES = [
   "settlesWithin",
   "settleWithin",
   "withTimeout",
+  "isRecord",
+  "errorMessage",
+  "isNodeCode",
 ];
+
+/** 纯原语名 → 唯一允许的定义文件（GOV-05）；未登记的名字没有 canonical 文件。 */
+const CROSS_CUTTING_PRIMITIVE_CANONICAL_FILES = new Map([
+  ["isRecord", "packages/core/src/json.ts"],
+  ["errorMessage", "packages/core/src/errors.ts"],
+  ["isNodeCode", "packages/core/src/errors.ts"],
+]);
 
 export function scanCrossCuttingDefinitions({ repositoryRoot = REPOSITORY_ROOT } = {}) {
   const sourceFiles = SOURCE_ROOTS.flatMap((root) =>
@@ -868,14 +879,16 @@ export function scanCrossCuttingDefinitions({ repositoryRoot = REPOSITORY_ROOT }
   );
   const violations = [];
   for (const file of sourceFiles) {
+    const relative = normalizeRelativePath(file, repositoryRoot);
     const source = stripComments(readFileSync(file, "utf8"));
     for (const name of CROSS_CUTTING_PRIMITIVES) {
+      if (CROSS_CUTTING_PRIMITIVE_CANONICAL_FILES.get(name) === relative) continue;
       const pattern = new RegExp(`\\b(?:async\\s+)?function\\s+${name}\\b`, "g");
       const occurrenceCount = [...source.matchAll(pattern)].length;
       for (let occurrence = 0; occurrence < occurrenceCount; occurrence += 1) {
         violations.push({
           rule: "cross-cutting-duplicate-definition",
-          source: normalizeRelativePath(file, repositoryRoot),
+          source: relative,
           target: name,
         });
       }

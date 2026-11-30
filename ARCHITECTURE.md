@@ -134,7 +134,9 @@ pico-harness/
   `text`（`truncateCodePoints`/`formatBytes`）
 
 `core` 不依赖其他 workspace 包，是依赖图的基础层。纯原语只允许无 I/O、无平台 API 的
-纯函数（ADR-0012）；业务策略、UI 文案与显示宽度逻辑不得下沉到 core。
+纯函数（ADR-0012）；业务策略、UI 文案与显示宽度逻辑不得下沉到 core。各层调用方直接
+从 `@pico/core` 导入这些原语；架构门禁禁止在 core 之外重新定义 `isRecord` /
+`errorMessage` / `isNodeCode`（canonical 文件为 `json.ts` / `errors.ts`）。
 
 ### 4.2 `packages/protocol`：通信协议层
 

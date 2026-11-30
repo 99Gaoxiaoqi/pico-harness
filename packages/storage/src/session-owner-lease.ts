@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isNodeCode } from "@pico/core";
 import { lstat, readdir } from "node:fs/promises";
 import { hostname } from "node:os";
 import { join } from "node:path";
@@ -68,8 +69,4 @@ async function readDirectories(path: string): Promise<string[]> {
     if (isNodeCode(error, "ENOENT")) return [];
     throw error;
   }
-}
-
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
 }

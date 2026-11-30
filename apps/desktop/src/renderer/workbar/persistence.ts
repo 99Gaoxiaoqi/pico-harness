@@ -1,4 +1,5 @@
 import { isStaticWorkbarToolTab } from "./registry.js";
+import { isRecord } from "@pico/core";
 import { createWorkbarState } from "./state.js";
 import {
   isPersistedWorkbarTabKind,
@@ -137,8 +138,4 @@ function isPersistedWorkbarTab(value: unknown): value is PersistedWorkbarTab {
     typeof value.label === "string" &&
     value.label.length > 0
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

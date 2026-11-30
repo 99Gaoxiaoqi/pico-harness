@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { isNodeCode, isRecord } from "@pico/core";
 import { lstat, mkdir, readFile, rename, rm } from "node:fs/promises";
 import { hostname } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -485,10 +486,6 @@ function isProcessAlive(pid: number): boolean {
   }
 }
 
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
-}
-
 async function pathExists(path: string): Promise<boolean> {
   try {
     await lstat(path);
@@ -497,8 +494,4 @@ async function pathExists(path: string): Promise<boolean> {
     if (isNodeCode(error, "ENOENT")) return false;
     throw error;
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { errorMessage } from "@pico/core";
 
 import type {
   AgentGraphRootWakePort,
@@ -233,8 +234,4 @@ function stableRootWakeIdentity(input: RootSupervisorRunIdentity): string {
 function isPermissionBoundaryError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   return /permission|approval|审批|权限/i.test(`${error.name}: ${error.message}`);
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

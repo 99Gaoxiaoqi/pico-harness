@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { errorMessage } from "@pico/core";
 import {
   copyFile,
   mkdir,
@@ -263,10 +264,6 @@ export function fileHistoryJournalCoversPath(
   filePath: string,
 ): boolean {
   return fileChangeJournalCoversPath(journal, filePath);
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export async function createBackup(

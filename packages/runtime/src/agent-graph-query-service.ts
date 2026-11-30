@@ -1,4 +1,5 @@
 import { deterministicFingerprint } from "@pico/core/agent-graph-identities";
+import { isRecord } from "@pico/core";
 import type { AgentGraphRecord } from "@pico/core/agent-graph-store-contracts";
 import type { AgentGraphRuntimeEventEnvelope } from "@pico/core/agent-graph-runtime-event-contracts";
 import { SqliteAgentGraphControlStore } from "@pico/storage/sqlite/agent-graph-control-store";
@@ -492,8 +493,4 @@ function requireIdentity(value: string, name: string): void {
   if (!value || value.trim() !== value || /\p{Cc}/u.test(value)) {
     throw new Error(`${name} must be an exact non-empty identity`);
   }
-}
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

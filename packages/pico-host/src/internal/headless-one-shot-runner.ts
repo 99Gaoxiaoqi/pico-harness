@@ -4,6 +4,7 @@ import {
   waitForDelay,
   type ScheduledDeadline,
 } from "@pico/runtime/deadline";
+import { isRecord } from "@pico/core";
 import { createHash } from "node:crypto";
 import { constants as fsConstants, type BigIntStats } from "node:fs";
 import {
@@ -1928,10 +1929,6 @@ function sanitizeTraceNode(value: unknown, insideAttributes = false): unknown {
       sanitizeTraceNode(item, insideAttributes || key === "attributes"),
     ]),
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isErrnoCode(error: unknown, code: string): boolean {

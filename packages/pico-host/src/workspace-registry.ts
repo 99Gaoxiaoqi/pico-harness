@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { isNodeCode } from "@pico/core";
 import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
 import { isPicoIsolatedTemporaryWorkspace } from "./pico-paths.js";
@@ -156,10 +157,6 @@ export class WorkspaceRuntimeRegistry<T extends WorkspaceRuntime> {
       throw new Error("Workspace Runtime registry 正在关闭");
     }
   }
-}
-
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
 }
 
 export async function canonicalizeWorkspacePath(

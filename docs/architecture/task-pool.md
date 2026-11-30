@@ -169,6 +169,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：`CROSS_CUTTING_PRIMITIVES` 增加 `isRecord`、`errorMessage`、`isNodeCode`、`isOneOf`；canonical 文件白名单仅为 core；新定义在 CI 失败。
 - **风险/规模**：触及文件多但机械；`errorMessage` 的 fallback 文案不同（如 `UNKNOWN_ERROR_MESSAGE`）需保留为包装。M。
 - **依赖/并行**：依赖 GOV-02；helpers 组，可与 GOV-06 并行（文件不重叠）。
+- **状态**：✅ 已完成（2026-11-30，分支 `gov/w1-helpers`）。删除 120 个本地定义（`isRecord` 73、`errorMessage` 36、`isNodeCode` 11），全仓调用方改为从 `@pico/core` 导入；语义不同的包装重命名保留（`providerFailureErrorMessage`、`externalImportErrorMessage`、`friendlyErrorMessage`、`isPlainRecord`）。`isOneOf` 无 core 实现，未纳入本次收敛。
 
 ### GOV-06 收敛格式化/截断/哈希工具
 - **涉及**：`cli/tui/{image-attachments,system-actions,rewind-selector,session-presentation,rewind-presentation}.ts`、`desktop/workbar-panels/FilesWorkbarPanel.tsx`、`pico-host/{skill-catalog,web-tools}.ts`、`runtime/{context-evidence,trace,active-tool-result-working-set}.ts`、`pico-host/hooks/config.ts`、`hooks/trust/store.ts`、storage 三个 hash 实现。

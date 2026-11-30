@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { errorMessage } from "@pico/core";
 import {
   parseApprovalRequestedPayload,
   type RuntimeMethod,
@@ -1181,8 +1182,4 @@ function draftFromPendingInput(input: RuntimeUserInput): PendingSendDraft {
     return { text: `/skill ${input.name}${input.args ? ` ${input.args}` : ""}` };
   }
   return { text: `/agent ${input.name} ${input.task}` };
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { isRecord } from "@pico/core";
 import {
   isPlanStepStatus,
   normalizePlanProposalInput,
@@ -335,8 +336,4 @@ function proposalInput(input: SubmitPlanArgs): Omit<PlanProposalInput, "planId">
     })),
     ...(input.risks?.length ? { risks: input.risks } : {}),
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

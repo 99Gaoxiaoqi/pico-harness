@@ -1,4 +1,5 @@
-import { isRecord, recordArray, stringValue } from "../runtime-projections/values.js";
+import { recordArray, stringValue } from "../runtime-projections/values.js";
+import { isRecord } from "@pico/core";
 import type { WebSearchRecordView } from "./types.js";
 
 export function parseWebSearchRecord(value: unknown): WebSearchRecordView | undefined {

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isRecord } from "@pico/core";
 import type { Message, ToolDefinition } from "@pico/core";
 import { normalizePromptCacheEndpoint } from "./provider-endpoint.js";
 
@@ -129,8 +130,4 @@ export function promptCacheConversationShardSeed(messages: readonly Message[]): 
 
 function hash(value: string): string {
   return createHash("sha256").update(value).digest("hex");
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

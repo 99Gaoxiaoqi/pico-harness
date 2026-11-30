@@ -4,6 +4,7 @@ import type {
   Message,
   PreparedProviderRequest,
 } from "@pico/core";
+import { isRecord } from "@pico/core";
 import { memoryRecallTextHash, MEMORY_RECALL_TRACE_MAX_BYTES } from "./memory-recall-trace.js";
 
 export interface RecordedMemoryRecall {
@@ -319,8 +320,4 @@ function requestTextStrings(request: PreparedProviderRequest): string[] {
   collect(request.body["instructions"]);
   collect(request.provider === "responses" ? request.body["input"] : request.body["messages"]);
   return texts;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }

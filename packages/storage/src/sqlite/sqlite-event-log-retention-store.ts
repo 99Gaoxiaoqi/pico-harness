@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { errorMessage, isRecord } from "@pico/core";
 import {
   DEFAULT_EVENT_LOG_RETENTION_POLICY,
   allowsEventLogWrite,
@@ -1325,12 +1326,4 @@ function safeAdd(left: number, right: number, field: string): number {
   const sum = left + right;
   if (!Number.isSafeInteger(sum)) throw new RangeError(`${field} exceeds safe integer range`);
   return sum;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

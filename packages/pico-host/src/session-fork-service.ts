@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { errorMessage, isNodeCode, isRecord } from "@pico/core";
 import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { resolvePicoHome, resolvePicoPaths, type PicoWorkspacePaths } from "./pico-paths.js";
@@ -1588,10 +1589,6 @@ async function assertTargetNotPublished(
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function assertExactKeys(value: Record<string, unknown>, allowed: readonly string[]): void {
   const allowedKeys = new Set(allowed);
   const unexpected = Object.keys(value).find((key) => !allowedKeys.has(key));
@@ -1602,12 +1599,4 @@ function assertExactKeys(value: Record<string, unknown>, allowed: readonly strin
 
 function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

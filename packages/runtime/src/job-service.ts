@@ -1,4 +1,5 @@
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
+import { isNodeCode } from "@pico/core";
 import {
   RuntimeConflictError,
   SqliteRuntimeControlStore,
@@ -457,10 +458,6 @@ function readFileTail(path: string, maxChars: number): string {
   } finally {
     if (descriptor !== undefined) closeSync(descriptor);
   }
-}
-
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
 }
 
 export { RuntimeConflictError };

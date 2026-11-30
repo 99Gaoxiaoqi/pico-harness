@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { errorMessage, isRecord } from "@pico/core";
 import { readFile, realpath } from "node:fs/promises";
 import { dirname, join, normalize, resolve } from "node:path";
 import { resolvePicoHome } from "../pico-paths.js";
@@ -569,20 +570,12 @@ function optionalStringRecord(
   return Object.freeze({ ...input } as Record<string, string>);
 }
 
-function isRecord(input: unknown): input is Record<string, unknown> {
-  return typeof input === "object" && input !== null && !Array.isArray(input);
-}
-
 function isScalar(input: unknown): input is string | number | boolean | null {
   return input === null || ["string", "number", "boolean"].includes(typeof input);
 }
 
 function isErrno(error: unknown, code: string): boolean {
   return isRecord(error) && error.code === code;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 async function canonicalPath(path: string): Promise<string> {

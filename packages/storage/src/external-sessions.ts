@@ -1,4 +1,5 @@
 import type { Message } from "@pico/core";
+import { isRecord } from "@pico/core";
 
 export const EXTERNAL_SESSION_ADAPTER_IDS = ["codex", "claude-code", "opencode"] as const;
 export type ExternalSessionAdapterId = (typeof EXTERNAL_SESSION_ADAPTER_IDS)[number];
@@ -100,10 +101,6 @@ export function textFromContent(value: unknown): string {
     })
     .join("\n")
     .trim();
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export async function paginateExternalSessions(

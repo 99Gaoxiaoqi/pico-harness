@@ -44,7 +44,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { parseModelRoutes } from "../runtime-projections/configuration.js";
-import { isRecord } from "../runtime-projections/values.js";
+import { isRecord } from "@pico/core";
 import { SelectField, TextField } from "../ui-controls.js";
 import { ComposerModelPicker } from "../ComposerModelPicker.js";
 import { Button, InlineNotice, PreviewBadge, StatusPill } from "../components.js";

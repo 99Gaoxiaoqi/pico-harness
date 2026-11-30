@@ -1,4 +1,5 @@
 import type { BackgroundAutonomousPolicySnapshotData } from "@pico/core/background-autonomous-policy-schema";
+import { isRecord } from "@pico/core";
 import type {
   CredentialRef,
   ProviderCallPurpose,
@@ -500,10 +501,6 @@ function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): 
 function hasOnlyKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
   const allowed = new Set(keys);
   return Object.keys(value).every((key) => allowed.has(key));
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Revision snapshots are replacement facts; identity and pricing never follow the current session. */
