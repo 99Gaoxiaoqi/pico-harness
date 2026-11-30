@@ -143,8 +143,7 @@ function readInlineImage(content: string, bang: number): InlineImageToken | unde
   const mimeEnd = content.indexOf(";", hrefStart + 11);
   if (mimeEnd < 0 || mimeEnd - hrefStart > 64) return undefined;
   const mimeType = content.slice(hrefStart + 11, mimeEnd);
-  if (!INLINE_IMAGE_MIMES[mimeType] || !content.startsWith(";base64,", mimeEnd))
-    return undefined;
+  if (!INLINE_IMAGE_MIMES[mimeType] || !content.startsWith(";base64,", mimeEnd)) return undefined;
   index = mimeEnd + 8;
   while (index < content.length && isBase64(content[index]!)) index += 1;
   const hrefEnd = index;
