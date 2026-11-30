@@ -1,8 +1,5 @@
 import { scheduleDeadline, waitForDelay } from "@pico/core/async";
-import {
-  scheduleUnrefDeadline,
-  type ScheduledDeadline,
-} from "@pico/runtime-host/deadline";
+import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
 import { isRecord } from "@pico/core/json";
 import { createHash } from "node:crypto";
 import { constants as fsConstants, type BigIntStats } from "node:fs";

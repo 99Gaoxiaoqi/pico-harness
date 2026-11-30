@@ -7,10 +7,7 @@ import type { ScheduledDeadline } from "@pico/core/async";
  * `@pico/core/async`；`unref` 依赖 Node timer 句柄，故保留在 runtime-host，
  * 不进入 core。
  */
-export function scheduleUnrefDeadline(
-  callback: () => void,
-  delayMs: number,
-): ScheduledDeadline {
+export function scheduleUnrefDeadline(callback: () => void, delayMs: number): ScheduledDeadline {
   const timer = setTimeout(callback, delayMs);
   timer.unref();
   return {

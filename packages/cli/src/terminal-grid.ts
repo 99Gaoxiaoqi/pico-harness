@@ -1,9 +1,6 @@
 import { EventEmitter } from "node:events";
 import { scheduleDeadline } from "@pico/core/async";
-import {
-  scheduleUnrefDeadline,
-  type ScheduledDeadline,
-} from "@pico/runtime-host/deadline";
+import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
 
 const CPR_QUERY = "\u001b[?1049h\u001b[?6l\u001b[r\u001b[999;999H\u001b[6n";
 const CPR_QUERY_CLEANUP = "\u001b[?1049l";
@@ -241,13 +238,16 @@ function createResizeAwareSession(
     };
 
     liveProbe = { buffered: Buffer.alloc(0), drained, finish };
-    const timeout = scheduleDeadline(() => {
-      // Publish a conservative fallback promptly, but keep consuming one late
-      // CPR for a bounded window so it cannot become keyboard input or leak to
-      // the shell during teardown.
-      settleResult(null);
-      quarantine = scheduleUnrefDeadline(() => drain(), LATE_CPR_DRAIN_MS);
-    }, Math.max(1, timeoutMs));
+    const timeout = scheduleDeadline(
+      () => {
+        // Publish a conservative fallback promptly, but keep consuming one late
+        // CPR for a bounded window so it cannot become keyboard input or leak to
+        // the shell during teardown.
+        settleResult(null);
+        quarantine = scheduleUnrefDeadline(() => drain(), LATE_CPR_DRAIN_MS);
+      },
+      Math.max(1, timeoutMs),
+    );
     try {
       // Save and restore the cursor in the same write. Unlike the startup
       // probe this never enters or exits the alternate screen.
