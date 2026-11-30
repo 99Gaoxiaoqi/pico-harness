@@ -1,6 +1,5 @@
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { writeJsonAtomic } from "@pico/storage";
+import { VersionedJsonStore } from "@pico/storage";
 import { screen, type Rectangle } from "electron";
 
 const DEFAULT_BOUNDS = { width: 1280, height: 820 } as const;
@@ -14,28 +13,29 @@ interface StoredWindowState {
 }
 
 export class WindowStateStore {
-  private readonly path: string;
+  private readonly store: VersionedJsonStore<StoredWindowState>;
 
   constructor(userDataPath: string) {
-    this.path = join(userDataPath, "window-state.json");
+    this.store = new VersionedJsonStore({
+      filePath: join(userDataPath, "window-state.json"),
+      decode: (value) => {
+        if (!isStoredWindowState(value) || !isVisibleOnAnyDisplay(value.bounds)) {
+          throw new Error("窗口状态无效");
+        }
+        return value;
+      },
+      empty: () => ({ version: 1, bounds: { x: 0, y: 0, ...DEFAULT_BOUNDS }, maximized: false }),
+      // Missing and malformed state both fall back to a safe centered window.
+      onInvalid: "fallback",
+    });
   }
 
   async read(): Promise<StoredWindowState> {
-    try {
-      const parsed: unknown = JSON.parse(await readFile(this.path, "utf8"));
-      if (isStoredWindowState(parsed) && isVisibleOnAnyDisplay(parsed.bounds)) return parsed;
-    } catch {
-      // Missing and malformed state both fall back to a safe centered window.
-    }
-    return {
-      version: 1,
-      bounds: { x: 0, y: 0, ...DEFAULT_BOUNDS },
-      maximized: false,
-    };
+    return (await this.store.read()).value;
   }
 
   async write(state: StoredWindowState): Promise<void> {
-    await writeJsonAtomic(this.path, state);
+    await this.store.write(state);
   }
 }
 

@@ -1,11 +1,12 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { constants } from "node:fs";
-import { chmod, lstat, mkdir, open, readFile, realpath, rename, unlink } from "node:fs/promises";
+import { chmod, lstat, mkdir, open, readFile, realpath, unlink } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { parseRelayEndpoint } from "@pico/protocol/relay";
+import { writeFileAtomic } from "@pico/storage";
 import type { RemotePermission } from "@pico/protocol/remote";
 
 export interface GatewayWorkspace {
@@ -145,24 +146,15 @@ export async function readPrivateJson<T>(path: string): Promise<T | undefined> {
 }
 export async function writePrivateJson(path: string, value: unknown): Promise<void> {
   await assertSafePath(path);
-  const temporary = join(dirname(path), `.state-${randomUUID()}.tmp`);
-  const handle = await open(temporary, "wx", 0o600);
-  try {
-    await handle.writeFile(`${JSON.stringify(value, null, 2)}\n`);
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-  try {
-    if (process.platform === "win32") await protectWindowsPath(temporary, false);
-    await assertSafePath(path);
-    await rename(temporary, path);
-    if (process.platform !== "win32") await chmod(path, 0o600);
-  } finally {
-    await unlink(temporary).catch((error: unknown) => {
-      if (!isErrno(error, "ENOENT")) throw error;
-    });
-  }
+  // 敏感目录/DACL 语义保留在本模块；发布与清理统一走 canonical commit。
+  await writeFileAtomic(path, `${JSON.stringify(value, null, 2)}\n`, {
+    fileMode: 0o600,
+    manageDirectory: false,
+    beforeRename: async (temporaryPath) => {
+      if (process.platform === "win32") await protectWindowsPath(temporaryPath, false);
+      await assertSafePath(path);
+    },
+  });
 }
 export function validateGatewayConfig(value: GatewayConfig): GatewayConfig {
   if (value.version !== 1 || !Number.isInteger(value.port) || value.port < 1 || value.port > 65535)

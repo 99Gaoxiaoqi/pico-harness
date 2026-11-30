@@ -1,6 +1,5 @@
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { writeJsonAtomic } from "@pico/storage";
+import { VersionedJsonStore } from "@pico/storage";
 
 export interface DesktopPreferences {
   readonly version: 1;
@@ -13,24 +12,27 @@ const DEFAULT_PREFERENCES: DesktopPreferences = {
 };
 
 export class DesktopPreferencesStore {
-  private readonly path: string;
+  private readonly store: VersionedJsonStore<DesktopPreferences>;
 
   constructor(userDataPath: string) {
-    this.path = join(userDataPath, "preferences.json");
+    this.store = new VersionedJsonStore({
+      filePath: join(userDataPath, "preferences.json"),
+      decode: (value) => {
+        if (!isDesktopPreferences(value)) throw new Error("桌面偏好格式无效");
+        return value;
+      },
+      empty: () => DEFAULT_PREFERENCES,
+      // Missing and malformed preferences both use the safe foreground-only default.
+      onInvalid: "fallback",
+    });
   }
 
   async read(): Promise<DesktopPreferences> {
-    try {
-      const parsed: unknown = JSON.parse(await readFile(this.path, "utf8"));
-      if (isDesktopPreferences(parsed)) return parsed;
-    } catch {
-      // Missing and malformed preferences both use the safe foreground-only default.
-    }
-    return DEFAULT_PREFERENCES;
+    return (await this.store.read()).value;
   }
 
   async write(preferences: DesktopPreferences): Promise<void> {
-    await writeJsonAtomic(this.path, preferences);
+    await this.store.write(preferences);
   }
 }
 

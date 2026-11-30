@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { isRecord } from "@pico/core/json";
-import { lstat, readFile, realpath } from "node:fs/promises";
-import { dirname, join, normalize, resolve } from "node:path";
+import { lstat, realpath } from "node:fs/promises";
+import { join, normalize, resolve } from "node:path";
+import { VersionedJsonStore } from "@pico/storage";
 import { resolvePicoHome } from "../../pico-paths.js";
 import { stableStringify } from "@pico/core";
 import {
@@ -10,11 +11,6 @@ import {
   type ResolvedCommandHookInvocation,
 } from "../config/command-shell.js";
 import type { HookHandler, HookSource, ResolvedHookHandler } from "../types.js";
-import {
-  assertRegularNonSymlink,
-  ensurePrivateDirectory,
-  writePrivateFileAtomic,
-} from "@pico/storage/secure-file";
 
 const STORE_VERSION = 2;
 const HOOK_SOURCE_KINDS: ReadonlySet<string> = new Set([
@@ -82,11 +78,17 @@ export interface HookTrustStoreOptions {
 export class HookTrustStore {
   readonly filePath: string;
   private readonly environment: Readonly<NodeJS.ProcessEnv>;
+  private readonly store: VersionedJsonStore<HookTrustFile>;
 
   constructor(options: HookTrustStoreOptions = {}) {
     const picoHome = options.picoHome ?? resolvePicoHome();
     this.filePath = options.filePath ?? join(picoHome, "trusted-hooks.json");
     this.environment = options.env ?? process.env;
+    this.store = new VersionedJsonStore({
+      filePath: this.filePath,
+      decode: (value) => parseTrustFile(value),
+      empty: () => ({ version: STORE_VERSION, records: [] }),
+    });
   }
 
   async status(subject: HookTrustSubject): Promise<HookTrustStatus> {
@@ -172,26 +174,24 @@ export class HookTrustStore {
   }
 
   private async readRecords(): Promise<readonly HookTrustRecord[]> {
-    await ensurePrivateDirectory(dirname(this.filePath));
-    if ((await assertRegularNonSymlink(this.filePath)) === "missing") return [];
-    const parsed: unknown = JSON.parse(await readFile(this.filePath, "utf8"));
-    if (
-      !isRecord(parsed) ||
-      !hasOnlyKeys(parsed, ["version", "records"]) ||
-      parsed.version !== STORE_VERSION ||
-      !Array.isArray(parsed.records)
-    ) {
-      throw new Error(
-        `trusted-hooks.json schema 无效：仅支持 v${STORE_VERSION}，旧格式不会自动迁移`,
-      );
-    }
-    return parsed.records.map(parseRecord);
+    return (await this.store.read()).value.records;
   }
 
   private async writeRecords(records: readonly HookTrustRecord[]): Promise<void> {
-    const body: HookTrustFile = { version: STORE_VERSION, records };
-    await writePrivateFileAtomic(this.filePath, `${JSON.stringify(body, null, 2)}\n`);
+    await this.store.write({ version: STORE_VERSION, records });
   }
+}
+
+function parseTrustFile(input: unknown): HookTrustFile {
+  if (
+    !isRecord(input) ||
+    !hasOnlyKeys(input, ["version", "records"]) ||
+    input.version !== STORE_VERSION ||
+    !Array.isArray(input.records)
+  ) {
+    throw new Error(`trusted-hooks.json schema 无效：仅支持 v${STORE_VERSION}，旧格式不会自动迁移`);
+  }
+  return { version: STORE_VERSION, records: input.records.map(parseRecord) };
 }
 
 function parseRecord(input: unknown): HookTrustRecord {

@@ -262,6 +262,8 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### GOV-11 版本化 JSON 配置 Store primitive
 
+- **状态**：✅ 已完成（`gov/w1-versioned-store`）。新增 `storage/versioned-json-store.ts`（read/write/update/quarantine + 可配置 decode/empty/encode/revision/onInvalid/mode）；Desktop 偏好、workspace trust、hook/plugin trust、用户 MCP 全部迁移；remote-gateway 保留 DACL/权限包装、底层 commit 统一 canonical；user-config 保留 revision/CAS 与 Windows 逐次重试，仅复用 canonical 目录 fsync；新增 primitive 冲突/quarantine/原子性测试与 Store 结构门禁。
+
 - **涉及**：`packages/storage/src/atomic-json.ts` 或新增 `versioned-json-store.ts`；`pico-host/src/input/user-config-store.ts`、`user-mcp-config-store.ts`、`hooks/trust/store.ts`、`plugins/plugin-trust.ts`；`storage/workspace-trust-store.ts`；`apps/desktop/src/main/{preferences,window-state}.ts`；`remote-gateway/{state,relay-config}.ts`。
 - **原则**：P1、P2。
 - **现状**：8 个 Store（D9，2,695 行）各自实现版本、解析、锁、revision、原子写；Desktop 两文件已完成 GOV-09 的底层替换。

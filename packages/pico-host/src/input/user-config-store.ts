@@ -16,7 +16,7 @@ import {
   normalizePicoSubagentSettings,
   type PicoSubagentSettings,
 } from "@pico/protocol/subagent-settings";
-import { renameWithTransientRetry } from "@pico/storage";
+import { renameWithTransientRetry, syncDirectory } from "@pico/storage";
 import { resolvePicoHome } from "../pico-paths.js";
 import type { ModelProviderConfig } from "../provider/model-router.js";
 import { parseModelProviderConfigs, parseModelRouteId } from "./pico-config.js";
@@ -692,28 +692,6 @@ function isProcessAlive(pid: number): boolean {
   } catch (error) {
     return !isErrnoCode(error, "ESRCH");
   }
-}
-
-async function syncDirectory(directoryPath: string): Promise<void> {
-  let handle: FileHandle | undefined;
-  try {
-    handle = await open(directoryPath, "r");
-    await handle.sync();
-  } catch (error) {
-    if (!isUnsupportedDirectorySync(error)) throw error;
-  } finally {
-    await handle?.close().catch(() => undefined);
-  }
-}
-
-function isUnsupportedDirectorySync(error: unknown): boolean {
-  return (
-    isErrnoCode(error, "EACCES") ||
-    isErrnoCode(error, "EINVAL") ||
-    isErrnoCode(error, "EISDIR") ||
-    isErrnoCode(error, "ENOTSUP") ||
-    isErrnoCode(error, "EPERM")
-  );
 }
 
 function configError(configPath: string, field: string, detail: string): Error {
