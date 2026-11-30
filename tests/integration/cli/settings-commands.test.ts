@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { RuntimeUserDefaults } from "@pico/protocol";
-import { createSettingsCommands, type SettingsCommandRuntime } from "@pico/commands/settings-commands";
+import {
+  createSettingsCommands,
+  type SettingsCommandRuntime,
+} from "@pico/commands/settings-commands";
 import * as helpers from "@pico/commands/command-helpers";
 
 test("设置命令通过窄 runtime 端口设置新会话并发送 Swarm 任务", async () => {

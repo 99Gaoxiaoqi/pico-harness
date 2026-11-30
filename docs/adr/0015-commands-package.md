@@ -28,7 +28,7 @@ Desktop 的值依赖方向是 `apps/desktop → packages/cli`：
    `command-contracts`、`command-availability`、`command-registry`、
    `command-helpers`、`builtin-commands`、`process-user-input`、`client-commands`、
    `rpc-command-runtime`、`model/settings/session/workspace/resources/automation/
-   hook-management` 命令、`memory-undo-token`、`rewind-snapshots`、
+hook-management` 命令、`memory-undo-token`、`rewind-snapshots`、
    `rewind-presentation`，以及从 TUI 抽取的 `automation-services`、
    `automation-credential-proposal` 与 `pending-send` 契约类型。
 2. 包依赖限定为 `@pico/core`、`@pico/protocol`、`@pico/runtime`、`@pico/pico-host`；

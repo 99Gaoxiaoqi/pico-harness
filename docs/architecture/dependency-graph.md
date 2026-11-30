@@ -60,7 +60,7 @@
 | cli                | commands                                           |                   7 | 命令契约 / 重写投影                            |
 | cli                | core / protocol / runtime / storage / runtime-host | 18 / 13 / 7 / 2 / 1 | 客户端契约                                     |
 | cli                | remote-gateway / transcript-replica                |               1 / 1 | 远程子命令 / 副本                              |
-| commands           | core / protocol / runtime / pico-host              |     7 / 8 / 3 / 3   | 命令契约与 UI-free 实现                        |
+| commands           | core / protocol / runtime / pico-host              |       7 / 8 / 3 / 3 | 命令契约与 UI-free 实现                        |
 | remote-gateway     | protocol                                           |                  16 | 远程/Relay 协议                                |
 | remote-gateway     | pico-host                                          |                   6 | `LocalRuntimeClient`、workspace 注册/信任/路径 |
 | remote-gateway     | runtime / storage                                  |               2 / 1 | deadline / local-file-storage                  |
