@@ -853,7 +853,7 @@ function findCyclePath(component, adjacency) {
 /**
  * 横切原语唯一性：超时/排空原语应统一用 packages/runtime/src/deadline.ts 的
  * raceWithDeadline / raceWithDeadlineReject，不得在别处重新定义本地副本。
- * 纯原语（GOV-05）统一由 @pico/core 定义；canonical 文件见下方映射。
+ * 纯原语（GOV-05/06）的唯一性由下方 CANONICAL_PRIMITIVES 统一约束。
  * 新增本地定义即违规（baseline 容纳过渡期存量，收敛后清空）。
  */
 const CROSS_CUTTING_PRIMITIVES = [
@@ -861,17 +861,7 @@ const CROSS_CUTTING_PRIMITIVES = [
   "settlesWithin",
   "settleWithin",
   "withTimeout",
-  "isRecord",
-  "errorMessage",
-  "isNodeCode",
 ];
-
-/** 纯原语名 → 唯一允许的定义文件（GOV-05）；未登记的名字没有 canonical 文件。 */
-const CROSS_CUTTING_PRIMITIVE_CANONICAL_FILES = new Map([
-  ["isRecord", "packages/core/src/json.ts"],
-  ["errorMessage", "packages/core/src/errors.ts"],
-  ["isNodeCode", "packages/core/src/errors.ts"],
-]);
 
 export function scanCrossCuttingDefinitions({ repositoryRoot = REPOSITORY_ROOT } = {}) {
   const sourceFiles = SOURCE_ROOTS.flatMap((root) =>
@@ -879,16 +869,14 @@ export function scanCrossCuttingDefinitions({ repositoryRoot = REPOSITORY_ROOT }
   );
   const violations = [];
   for (const file of sourceFiles) {
-    const relative = normalizeRelativePath(file, repositoryRoot);
     const source = stripComments(readFileSync(file, "utf8"));
     for (const name of CROSS_CUTTING_PRIMITIVES) {
-      if (CROSS_CUTTING_PRIMITIVE_CANONICAL_FILES.get(name) === relative) continue;
       const pattern = new RegExp(`\\b(?:async\\s+)?function\\s+${name}\\b`, "g");
       const occurrenceCount = [...source.matchAll(pattern)].length;
       for (let occurrence = 0; occurrence < occurrenceCount; occurrence += 1) {
         violations.push({
           rule: "cross-cutting-duplicate-definition",
-          source: relative,
+          source: normalizeRelativePath(file, repositoryRoot),
           target: name,
         });
       }
@@ -960,13 +948,22 @@ export function scanHandwrittenTimeoutPrimitives({
 }
 
 /**
- * canonical 原语名唯一性：raceWithDeadline / raceWithDeadlineReject 只允许在
- * packages/runtime/src/deadline.ts 内被定义。只匹配"定义形态"（function 声明 /
- * const|let 赋值），import 与调用形态天然不匹配（import 后无 `=`，调用形态
- * 前无 function/const/let 关键字），因此 import { raceWithDeadline } 不算违规。
+ * canonical 原语名唯一性：每个名字只允许在其 canonical 文件内被定义。
+ * 只匹配"定义形态"（function 声明 / const|let 赋值），import 与调用形态天然不匹配
+ * （import 后无 `=`，调用形态前无 function/const/let 关键字），因此
+ * `import { raceWithDeadline }` 不算违规。
  */
-const CANONICAL_PRIMITIVE_FILE = "packages/runtime/src/deadline.ts";
-const CANONICAL_PRIMITIVES = ["raceWithDeadline", "raceWithDeadlineReject"];
+const CANONICAL_PRIMITIVES = new Map([
+  ["raceWithDeadline", "packages/runtime/src/deadline.ts"],
+  ["raceWithDeadlineReject", "packages/runtime/src/deadline.ts"],
+  // GOV-06：格式化/稳定序列化纯原语统一到 @pico/core。
+  ["formatBytes", "packages/core/src/text.ts"],
+  ["stableStringify", "packages/core/src/json.ts"],
+  // GOV-05：JSON/错误纯原语统一到 @pico/core。
+  ["isRecord", "packages/core/src/json.ts"],
+  ["errorMessage", "packages/core/src/errors.ts"],
+  ["isNodeCode", "packages/core/src/errors.ts"],
+]);
 
 export function scanCanonicalPrimitiveRedefinitions({ repositoryRoot = REPOSITORY_ROOT } = {}) {
   const sourceFiles = SOURCE_ROOTS.flatMap((root) =>
@@ -975,9 +972,9 @@ export function scanCanonicalPrimitiveRedefinitions({ repositoryRoot = REPOSITOR
   const violations = [];
   for (const file of sourceFiles) {
     const relative = normalizeRelativePath(file, repositoryRoot);
-    if (relative === CANONICAL_PRIMITIVE_FILE) continue;
     const source = stripComments(readFileSync(file, "utf8"));
-    for (const name of CANONICAL_PRIMITIVES) {
+    for (const [name, canonicalFile] of CANONICAL_PRIMITIVES) {
+      if (relative === canonicalFile) continue;
       const definitionPattern = new RegExp(
         `function\\s+${name}\\b|\\b(?:const|let)\\s+${name}\\s*=`,
       );

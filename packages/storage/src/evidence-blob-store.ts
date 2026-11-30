@@ -4,6 +4,7 @@ import { isRecord } from "@pico/core/json";
 import { constants, type BigIntStats } from "node:fs";
 import { link, lstat, mkdir, open, unlink, type FileHandle } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { sha256Hex } from "./hash.js";
 
 const SHA256_DIGEST_RE = /^[a-f0-9]{64}$/u;
 const READ_CHUNK_BYTES = 64 * 1024;
@@ -260,7 +261,7 @@ export class EvidenceBlobStore {
     const bytes = Buffer.from(content, "utf8");
     const ref: EvidenceBlobRef = {
       algorithm: "sha256",
-      digest: sha256(bytes),
+      digest: sha256Hex(bytes),
       sizeBytes: bytes.byteLength,
       encoding: "utf8",
     };
@@ -425,7 +426,7 @@ export class EvidenceBlobStore {
           `expected ${ref.sizeBytes} bytes, found ${bytes.byteLength}`,
         );
       }
-      const actualDigest = sha256(bytes);
+      const actualDigest = sha256Hex(bytes);
       if (actualDigest !== ref.digest) {
         throw this.integrityError(ref, directory, `expected ${ref.digest}, found ${actualDigest}`);
       }
@@ -710,10 +711,6 @@ function noFollowFlag(): number {
   return process.platform !== "win32" && typeof constants.O_NOFOLLOW === "number"
     ? constants.O_NOFOLLOW
     : 0;
-}
-
-function sha256(bytes: Uint8Array): string {
-  return createHash("sha256").update(bytes).digest("hex");
 }
 
 function fileVersionKey(stats: BigIntStats): string {

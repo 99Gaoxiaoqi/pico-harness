@@ -348,17 +348,17 @@ test("architecture gate allows canonical core primitives and flags local copies"
     "utf8",
   );
 
-  const violations = scanCrossCuttingDefinitions({ repositoryRoot: fixtureRoot });
+  const violations = scanCanonicalPrimitiveRedefinitions({ repositoryRoot: fixtureRoot });
   assert.deepEqual(
     violations.map(({ rule, source, target }) => ({ rule, source, target })),
     [
       {
-        rule: "cross-cutting-duplicate-definition",
+        rule: "canonical-primitive-redefinition",
         source: "packages/storage/src/copy.ts",
         target: "errorMessage",
       },
       {
-        rule: "cross-cutting-duplicate-definition",
+        rule: "canonical-primitive-redefinition",
         source: "packages/storage/src/copy.ts",
         target: "isRecord",
       },
@@ -547,6 +547,47 @@ test("architecture gate flags canonical primitive redefinition outside the canon
       rule: "canonical-primitive-redefinition",
       source: "src/util/custom.ts",
       target: "raceWithDeadline",
+    },
+  ]);
+});
+
+test("architecture gate flags formatBytes/stableStringify redefinitions outside core", async (context) => {
+  // GOV-06：格式化/稳定序列化原语只在 @pico/core 定义；其他位置的同名定义即违规。
+  const fixtureRoot = await mkdtemp(join(tmpdir(), "pico-core-canonical-"));
+  context.after(() => rm(fixtureRoot, { recursive: true, force: true }));
+  await Promise.all(
+    ["src/util", "apps", "packages/core/src"].map((path) =>
+      mkdir(join(fixtureRoot, path), { recursive: true }),
+    ),
+  );
+  await writeFile(
+    join(fixtureRoot, "src/util/format.ts"),
+    "function formatBytes(bytes: number): string { return String(bytes); }\n" +
+      "function stableStringify(value: unknown): string { return JSON.stringify(value); }\n",
+    "utf8",
+  );
+  await writeFile(
+    join(fixtureRoot, "packages/core/src/text.ts"),
+    "export function formatBytes(bytes: number): string { return String(bytes); }\n",
+    "utf8",
+  );
+  await writeFile(
+    join(fixtureRoot, "packages/core/src/json.ts"),
+    "export function stableStringify(value: unknown): string { return JSON.stringify(value); }\n",
+    "utf8",
+  );
+
+  const violations = scanCanonicalPrimitiveRedefinitions({ repositoryRoot: fixtureRoot });
+  assert.deepEqual(violations, [
+    {
+      rule: "canonical-primitive-redefinition",
+      source: "src/util/format.ts",
+      target: "formatBytes",
+    },
+    {
+      rule: "canonical-primitive-redefinition",
+      source: "src/util/format.ts",
+      target: "stableStringify",
     },
   ]);
 });

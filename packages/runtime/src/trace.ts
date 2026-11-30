@@ -178,11 +178,6 @@ export class Tracer {
   }
 }
 
-/** Keep high-cardinality fields small in trace attributes. */
-export function truncate(s: string, max: number): string {
-  return s.length > max ? s.slice(0, max) + "..." : s;
-}
-
 function metadataOnlyAttribute(value: unknown): unknown {
   if (typeof value === "string") return "[REDACTED]";
   if (Array.isArray(value)) return value.map(metadataOnlyAttribute);

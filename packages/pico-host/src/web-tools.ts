@@ -13,7 +13,7 @@ import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { BlockList, isIP, type LookupFunction } from "node:net";
 import { Readable } from "node:stream";
-import type { ToolDefinition } from "@pico/core";
+import { truncateCodePoints, type ToolDefinition } from "@pico/core";
 import type { BaseTool } from "./tool-registry-contract.js";
 import { ToolAccesses } from "@pico/runtime/tool-access";
 
@@ -362,15 +362,6 @@ export function stripHtml(html: string): string {
   return text;
 }
 
-/**
- * 把抓取/搜索到的内容截断到 maxChars。
- * 超出则截断并追加 "... (已截断)"。
- */
-function truncate(text: string, maxChars: number): string {
-  if (text.length <= maxChars) return text;
-  return `${text.slice(0, maxChars)}... (已截断)`;
-}
-
 // ==========================================
 // 内置工具:FetchURLTool
 // 抓取指定 URL 的网页内容,返回纯文本(去 HTML 标签)。
@@ -471,7 +462,7 @@ export class FetchURLTool implements BaseTool {
     }
 
     // 5. 截断
-    const truncated = truncate(body, maxChars);
+    const truncated = truncateCodePoints(body, maxChars, "... (已截断)");
 
     const byteLimitNotice = streamed.byteLimitReached
       ? `;响应超过 ${MAX_RESPONSE_BYTES} 字节,已停止读取`

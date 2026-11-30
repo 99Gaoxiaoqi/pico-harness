@@ -3,6 +3,7 @@ import { isRecord } from "@pico/core/json";
 import { lstat, readFile, realpath } from "node:fs/promises";
 import { dirname, join, normalize, resolve } from "node:path";
 import { resolvePicoHome } from "../../pico-paths.js";
+import { stableStringify } from "@pico/core";
 import {
   resolveCommandHookExecution,
   type HookShell,
@@ -235,20 +236,6 @@ function hash(input: string | Uint8Array): string {
 function trustedDefinition(handler: HookHandler): unknown {
   const { enabled: _localState, ...definition } = handler;
   return definition;
-}
-
-function stableStringify(input: unknown): string {
-  return JSON.stringify(sort(input));
-}
-
-function sort(input: unknown): unknown {
-  if (Array.isArray(input)) return input.map(sort);
-  if (!isRecord(input)) return input;
-  return Object.fromEntries(
-    Object.keys(input)
-      .sort()
-      .map((key) => [key, sort(input[key])]),
-  );
 }
 
 function hasOnlyKeys(input: Record<string, unknown>, allowed: readonly string[]): boolean {

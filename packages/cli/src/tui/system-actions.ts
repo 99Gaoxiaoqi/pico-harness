@@ -4,7 +4,7 @@ import { mkdtemp, readFile, realpath, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ImagePart } from "@pico/core";
+import { formatBytes, type ImagePart } from "@pico/core";
 
 const ACTION_TIMEOUT_MS = 5_000;
 const MAX_CLIPBOARD_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -313,10 +313,6 @@ function imagePartFromBuffer(data: Buffer, source: string): Base64ImagePart {
     throw new ClipboardImageError(`${source}不是受支持的图片格式；仅支持 PNG、JPEG、GIF 和 WebP。`);
   }
   return { type: "image_base64", mimeType, data: data.toString("base64") };
-}
-
-function formatBytes(bytes: number): string {
-  return `${Math.ceil(bytes / 1024 / 1024)} MB`;
 }
 
 function runProcessOutput(command: string, args: readonly string[]): Promise<Buffer> {

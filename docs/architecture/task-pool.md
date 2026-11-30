@@ -178,6 +178,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### GOV-06 收敛格式化/截断/哈希工具
 
+- **状态**：✅ 已完成（`gov/w1-format-hash`）。core `truncateCodePoints`/`formatBytes`/`stableStringify` 成为唯一实现；CLI 相对时间收敛到 `session-presentation.ts`；storage 新增私有 `hash.ts`（`sha256Hex`）替换 3 处本地副本；门禁 canonical 名单登记 `formatBytes`/`stableStringify`。
 - **涉及**：`cli/tui/{image-attachments,system-actions,rewind-selector,session-presentation,rewind-presentation}.ts`、`desktop/workbar-panels/FilesWorkbarPanel.tsx`、`pico-host/{skill-catalog,web-tools}.ts`、`runtime/{context-evidence,trace,active-tool-result-working-set}.ts`、`pico-host/hooks/config.ts`、`hooks/trust/store.ts`、storage 三个 hash 实现。
 - **原则**：P1、P2、P6。
 - **现状**：D2 表；`formatRelativeTime` 在 CLI 同包重复；`sha256` 7 份；`stableStringify` 3 份；`truncate` 5 份且语义不同。
