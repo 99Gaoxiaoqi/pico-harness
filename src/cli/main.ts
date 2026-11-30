@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// CI probe: verify the full matrix still runs for code changes.
 import "@pico/cli/tui/preload-env";
 import { runCliEntrypoint } from "@pico/cli/main";
 
