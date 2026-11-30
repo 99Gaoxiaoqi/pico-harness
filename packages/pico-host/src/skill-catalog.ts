@@ -16,6 +16,7 @@ import {
   canonicalResourceName,
   mapClaudeToolNames,
   resolveResourceCatalog,
+  truncateCodePoints,
   type ExternalResourceCatalogSource,
   type ResourceCatalogCandidate,
   type ResourceCatalogFormat,
@@ -751,7 +752,7 @@ export function parseSkillMD<TrustAuthority = unknown>(
   const rawName = fm["name"];
   const name =
     typeof rawName === "string" && rawName.trim()
-      ? truncate(rawName.trim(), MAX_NAME_LENGTH)
+      ? truncateCodePoints(rawName.trim(), MAX_NAME_LENGTH, "")
       : fallbackName;
 
   return {
@@ -808,11 +809,6 @@ function parseSimpleFrontmatter(text: string): Record<string, unknown> {
     if (key) fm[key] = value;
   }
   return fm;
-}
-
-/** 按 agentskills.io 规范截断 name */
-function truncate(s: string, max: number): string {
-  return s.length <= max ? s : s.slice(0, max);
 }
 
 /**

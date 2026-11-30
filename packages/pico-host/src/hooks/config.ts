@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, realpath } from "node:fs/promises";
 import { dirname, join, normalize, resolve } from "node:path";
+import { stableStringify } from "@pico/core";
 import { resolvePicoHome } from "../pico-paths.js";
 import { emptyHookSnapshot } from "./service.js";
 import { HookLocalStateStore } from "./management/state.js";
@@ -592,20 +593,6 @@ async function canonicalPath(path: string): Promise<string> {
   } catch {
     return normalize(absolute);
   }
-}
-
-export function stableStringify(input: unknown): string {
-  return JSON.stringify(sortValue(input));
-}
-
-function sortValue(input: unknown): unknown {
-  if (Array.isArray(input)) return input.map(sortValue);
-  if (!isRecord(input)) return input;
-  return Object.fromEntries(
-    Object.keys(input)
-      .sort()
-      .map((key) => [key, sortValue(input[key])]),
-  );
 }
 
 function deepFreeze<T>(input: T): T {

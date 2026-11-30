@@ -11,6 +11,7 @@ import {
   type FileHandle,
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { sha256Hex } from "./hash.js";
 import {
   isFileHistoryMutationLeaseHeld,
   withFileHistoryMutationLease,
@@ -73,7 +74,7 @@ export class FileHistoryBlobStore {
   async put(contents: string | Uint8Array): Promise<FileHistoryBlobWriteResult> {
     const bytes =
       typeof contents === "string" ? Buffer.from(contents, "utf8") : Buffer.from(contents);
-    const digest = sha256(bytes);
+    const digest = sha256Hex(bytes);
     const temporary = await this.createTemporaryBlob();
     let temporaryOpen = true;
 
@@ -197,10 +198,6 @@ function assertSha256Digest(digest: string): void {
   }
 }
 
-function sha256(bytes: Uint8Array): string {
-  return createHash("sha256").update(bytes).digest("hex");
-}
-
 async function readBlobFile(path: string, digest: string): Promise<Buffer> {
   const metadata = await lstat(path);
   if (!metadata.isFile() || metadata.isSymbolicLink()) {
@@ -222,7 +219,7 @@ function assertBlobIntegrity(
       `expected ${expectedSize} bytes, found ${bytes.byteLength}`,
     );
   }
-  const actualDigest = sha256(bytes);
+  const actualDigest = sha256Hex(bytes);
   if (actualDigest !== digest) {
     throw new FileHistoryBlobIntegrityError(digest, path, `found digest ${actualDigest}`);
   }

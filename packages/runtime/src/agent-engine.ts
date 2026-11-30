@@ -65,8 +65,8 @@ import {
 import type { GoalManager } from "@pico/runtime/goal-manager";
 import type { AgentRunOutcome, AgentRunStopReason } from "./runtime-contract.js";
 export type { AgentRunOutcome, AgentRunStopReason } from "./runtime-contract.js";
-import { Tracer, truncate, type Span } from "./trace.js";
-import { createToolResultEnvelope, type ToolResultEnvelope } from "@pico/core";
+import { Tracer, type Span } from "./trace.js";
+import { createToolResultEnvelope, truncateCodePoints, type ToolResultEnvelope } from "@pico/core";
 import type { CanonicalTranscriptToolStart } from "@pico/core/transcript-tool-start";
 import { PlanHandoffController } from "@pico/runtime/plan-handoff";
 
@@ -249,7 +249,7 @@ function toolProtocolFailureFrom(error: unknown, signal?: AbortSignal): ToolProt
   const detail = error instanceof Error ? error.message : String(error);
   return {
     status: "interrupted",
-    reason: `工具批次异常中止: ${truncate(detail, 500)}`,
+    reason: `工具批次异常中止: ${truncateCodePoints(detail, 500)}`,
   };
 }
 
@@ -2189,9 +2189,9 @@ export class AgentEngine {
       try {
         toolSpan?.addAttributes({
           isError: result.isError,
-          outputPreview: truncate(message.content, 500),
+          outputPreview: truncateCodePoints(message.content, 500),
           rawOutputPreview:
-            finalOutput === result.output ? undefined : truncate(result.output, 500),
+            finalOutput === result.output ? undefined : truncateCodePoints(result.output, 500),
         });
       } catch (error) {
         this.diagnostics.warn(
@@ -2437,7 +2437,7 @@ function recordLlmResponse(span: Span | undefined, response: Message): void {
 function recordTraceError(span: Span | undefined, error: unknown): void {
   span?.addAttributes({
     isError: true,
-    outputPreview: truncate(error instanceof Error ? error.message : String(error), 500),
+    outputPreview: truncateCodePoints(error instanceof Error ? error.message : String(error), 500),
   });
 }
 

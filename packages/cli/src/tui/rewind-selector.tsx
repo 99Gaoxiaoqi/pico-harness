@@ -2,6 +2,7 @@ import React from "react";
 import { Box, Text } from "ink";
 import type { FileHistorySnapshotSummary, RewindMode } from "@pico/pico-host/file-history";
 import type { FileHistoryDiffStat } from "@pico/pico-host/file-history-runtime";
+import { formatRelativeTime } from "./session-presentation.js";
 
 export interface RewindSelectorProps {
   sessionId: string;
@@ -328,17 +329,6 @@ function formatSnapshotChange(snapshot: FileHistorySnapshotSummary): string {
       ? name
       : `${name} +${snapshot.addedLines} -${snapshot.removedLines}`;
   return snapshot.incomplete ? `${stat} · Partial restore` : stat;
-}
-
-function formatRelativeTime(date: Date, now = new Date()): string {
-  const seconds = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 1000));
-  if (seconds < 10) return "just now";
-  if (seconds < 60) return `${seconds}s ago`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
 }
 
 function moveIndex(index: number, itemCount: number, direction: "up" | "down"): number {

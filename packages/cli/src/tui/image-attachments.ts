@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, isAbsolute } from "node:path";
-import type { ImagePart } from "@pico/core";
+import { formatBytes, type ImagePart } from "@pico/core";
 import { readClipboardImage } from "./system-actions.js";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -175,8 +175,4 @@ function isPortableAbsolutePath(value: string): boolean {
 
 function isDroppedImagePath(value: string): boolean {
   return isPortableAbsolutePath(value) && /\.(?:png|jpe?g|gif|webp)$/iu.test(value);
-}
-
-function formatBytes(bytes: number): string {
-  return `${Math.ceil(bytes / 1024 / 1024)} MB`;
 }
