@@ -1,0 +1,51 @@
+name: Docs CI
+
+# Docs-only changes skip the full CI matrix in ci.yml, so this lightweight
+# workflow keeps the gates that still matter for them: the generated-artifact
+# freshness gate (GOV-31) and the Prettier formatting check.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "**/*.md"
+      - ".prettierignore"
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "**/*.md"
+      - ".prettierignore"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs-check:
+    name: Docs freshness and formatting
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify generated artifacts are fresh
+        run: npm run check:freshness
+
+      - name: Check formatting
+        run: npm run format
