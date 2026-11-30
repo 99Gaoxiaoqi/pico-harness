@@ -239,7 +239,7 @@ function planAtomicWrite(path: string, options: AtomicJsonWriteOptions): AtomicW
   };
 }
 
-async function syncDirectory(directory: string): Promise<void> {
+export async function syncDirectory(directory: string): Promise<void> {
   let handle: FileHandle | undefined;
   try {
     handle = await open(directory, "r");

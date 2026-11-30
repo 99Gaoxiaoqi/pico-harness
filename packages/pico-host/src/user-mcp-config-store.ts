@@ -2,11 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { isRecord } from "@pico/core/json";
 import { lstat, open, unlink, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
-import {
-  assertRegularNonSymlink,
-  ensurePrivateDirectory,
-  writePrivateFileAtomic,
-} from "@pico/storage/secure-file";
+import { VersionedJsonStore } from "@pico/storage";
+import { ensurePrivateDirectory } from "@pico/storage/secure-file";
 import { waitForDelay } from "@pico/core/async";
 import {
   publicProviderEndpoint,
@@ -84,6 +81,11 @@ interface StoredOperation {
   readonly resultRevision: string;
 }
 
+interface StoredMcpConfig {
+  readonly config: McpConfig;
+  readonly operations: readonly StoredOperation[];
+}
+
 interface LockLease {
   readonly handle: FileHandle;
   readonly dev: number;
@@ -101,6 +103,7 @@ export class UserMcpConfigStore {
   readonly lockPath: string;
   private readonly lockTimeoutMs: number;
   private readonly staleLockMs: number;
+  private readonly store: VersionedJsonStore<StoredMcpConfig>;
 
   constructor(options: UserMcpConfigStoreOptions = {}) {
     this.directoryPath = options.picoHome ?? resolvePicoHome();
@@ -108,6 +111,16 @@ export class UserMcpConfigStore {
     this.lockPath = join(this.directoryPath, ".mcp.json.lock");
     this.lockTimeoutMs = options.lockTimeoutMs ?? DEFAULT_LOCK_TIMEOUT_MS;
     this.staleLockMs = options.staleLockMs ?? DEFAULT_STALE_LOCK_MS;
+    this.store = new VersionedJsonStore({
+      filePath: this.filePath,
+      decode: (value) => ({
+        config: parseMcpConfig(value, this.filePath),
+        operations: parseOperations(value),
+      }),
+      encode: (value) => ({ ...value.config, _pico: { operations: value.operations } }),
+      revision: (value) => configRevision(value.config),
+      empty: () => ({ config: { mcpServers: {} }, operations: [] }),
+    });
   }
 
   async read(): Promise<UserMcpConfigSnapshot> {
@@ -196,9 +209,11 @@ export class UserMcpConfigStore {
         ...current.operations.slice(-(MAX_IDEMPOTENCY_RECORDS - 1)),
         { keyHash, requestHash, resultRevision },
       ];
-      const content = `${JSON.stringify({ ...nextConfig, _pico: { operations } }, null, 2)}\n`;
       await this.assertOwnedLock(lease);
-      await writePrivateFileAtomic(this.filePath, content);
+      await this.store.write(
+        { config: nextConfig, operations },
+        { beforeWrite: async () => this.assertOwnedLock(lease) },
+      );
       return {
         snapshot: { config: nextConfig, revision: resultRevision },
         resultRevision,
@@ -211,35 +226,11 @@ export class UserMcpConfigStore {
     readonly snapshot: UserMcpConfigSnapshot;
     readonly operations: readonly StoredOperation[];
   }> {
-    if ((await assertRegularNonSymlink(this.filePath)) === "missing") {
-      return {
-        snapshot: { config: { mcpServers: {} }, revision: EMPTY_USER_MCP_REVISION },
-        operations: [],
-      };
-    }
-    const handle = await open(this.filePath, "r");
-    try {
-      const before = await lstat(this.filePath);
-      const opened = await handle.stat();
-      if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino) {
-        throw new Error(`读取用户 MCP 配置时文件已被替换: ${this.filePath}`);
-      }
-      await handle.chmod(0o600);
-      const raw = await handle.readFile("utf8");
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(raw) as unknown;
-      } catch (error) {
-        throw new Error(`用户 MCP 配置 JSON 已损坏: ${this.filePath}`, { cause: error });
-      }
-      const config = parseMcpConfig(parsed, this.filePath);
-      return {
-        snapshot: { config, revision: configRevision(config) },
-        operations: parseOperations(parsed),
-      };
-    } finally {
-      await handle.close();
-    }
+    const { value } = await this.store.read();
+    return {
+      snapshot: { config: value.config, revision: configRevision(value.config) },
+      operations: value.operations,
+    };
   }
 
   private async withLock<T>(operation: (lease: LockLease) => Promise<T>): Promise<T> {

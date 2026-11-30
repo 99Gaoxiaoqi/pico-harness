@@ -1,12 +1,8 @@
 import { createHash } from "node:crypto";
 import { isRecord } from "@pico/core/json";
-import { readFile, realpath } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import {
-  assertRegularNonSymlink,
-  ensurePrivateDirectory,
-  writePrivateFileAtomic,
-} from "@pico/storage/secure-file";
+import { realpath } from "node:fs/promises";
+import { join } from "node:path";
+import { VersionedJsonStore } from "@pico/storage";
 import { resolvePicoPaths, type WorkspaceId } from "../pico-paths.js";
 import type { InstalledPlugin } from "./plugin-manager.js";
 import type { PluginScope } from "./plugin-types.js";
@@ -47,12 +43,18 @@ export class PluginTrustStore {
   readonly filePath: string;
   private readonly workDir: string;
   private readonly workspaceId: WorkspaceId;
+  private readonly store: VersionedJsonStore<PluginTrustFile>;
 
   constructor(options: PluginTrustStoreOptions) {
     const paths = resolvePicoPaths(options.workDir, options);
     this.workDir = paths.canonicalWorkDir;
     this.workspaceId = paths.workspace.id;
     this.filePath = options.filePath ?? join(paths.home.root, "trusted-plugins.json");
+    this.store = new VersionedJsonStore({
+      filePath: this.filePath,
+      decode: (value) => parseTrustFile(value),
+      empty: () => ({ version: TRUST_STORE_VERSION, records: [] }),
+    });
   }
 
   async prepare(plugin: InstalledPlugin): Promise<PluginTrustProposal> {
@@ -96,22 +98,11 @@ export class PluginTrustStore {
   }
 
   private async readRecords(): Promise<readonly PluginTrustRecord[]> {
-    await ensurePrivateDirectory(dirname(this.filePath));
-    if ((await assertRegularNonSymlink(this.filePath)) === "missing") return [];
-    const parsed: unknown = JSON.parse(await readFile(this.filePath, "utf8"));
-    if (
-      !isRecord(parsed) ||
-      parsed.version !== TRUST_STORE_VERSION ||
-      !Array.isArray(parsed.records)
-    ) {
-      throw new Error("trusted-plugins.json schema 无效");
-    }
-    return parsed.records.map(parseRecord);
+    return (await this.store.read()).value.records;
   }
 
   private async writeRecords(records: readonly PluginTrustRecord[]): Promise<void> {
-    const file = { version: TRUST_STORE_VERSION, records } satisfies PluginTrustFile;
-    await writePrivateFileAtomic(this.filePath, `${JSON.stringify(file, null, 2)}\n`);
+    await this.store.write({ version: TRUST_STORE_VERSION, records });
   }
 }
 
@@ -128,6 +119,13 @@ function proposalId(proposal: Omit<PluginTrustProposal, "id"> | PluginTrustPropo
       }),
     )
     .digest("hex");
+}
+
+function parseTrustFile(value: unknown): PluginTrustFile {
+  if (!isRecord(value) || value.version !== TRUST_STORE_VERSION || !Array.isArray(value.records)) {
+    throw new Error("trusted-plugins.json schema 无效");
+  }
+  return { version: TRUST_STORE_VERSION, records: value.records.map(parseRecord) };
 }
 
 function parseRecord(value: unknown): PluginTrustRecord {

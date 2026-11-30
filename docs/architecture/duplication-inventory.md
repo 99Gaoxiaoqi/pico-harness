@@ -334,24 +334,27 @@ host 异步版**改名** `resolveWorkspaceTopLevel(workspacePath, picoHome?)`（
 
 **实现**：
 
-| Store                | 位置                                          | 行数 | 自有机制                                         |
-| -------------------- | --------------------------------------------- | ---: | ------------------------------------------------ |
-| 用户配置             | `pico-host/input/user-config-store.ts`        |  747 | 锁、revision、临时名、Windows rename 重试、chmod |
-| 用户 MCP 配置        | `pico-host/user-mcp-config-store.ts`          |  410 | 复用 `secure-file`，自身解析/版本                |
-| Hook trust           | `pico-host/hooks/trust/store.ts`              |  267 | 版本 2、`secure-file`                            |
-| Plugin trust         | `pico-host/plugins/plugin-trust.ts`           |  155 | 自身记录/校验                                    |
-| Workspace trust      | `storage/workspace-trust-store.ts`            |  181 | 版本 1、解析/空文件                              |
-| Desktop preferences  | `apps/desktop/src/main/preferences.ts`        |   49 | 自写 temp+rename                                 |
-| Desktop window state | `apps/desktop/src/main/window-state.ts`       |   86 | 自写 temp+rename                                 |
-| Gateway state/config | `remote-gateway/state.ts` + `relay-config.ts` |  580 | 自身版本/权限/锁                                 |
+| Store                | 位置                                          | 行数 | 自有机制                                                                   |
+| -------------------- | --------------------------------------------- | ---: | -------------------------------------------------------------------------- |
+| 用户配置             | `pico-host/input/user-config-store.ts`        |  747 | 锁、revision/CAS、Windows 逐次重试（GOV-11 仅复用 canonical commit/fsync） |
+| 用户 MCP 配置        | `pico-host/user-mcp-config-store.ts`          |  410 | `VersionedJsonStore` + 锁/幂等/CAS                                         |
+| Hook trust           | `pico-host/hooks/trust/store.ts`              |  267 | 版本 2、`VersionedJsonStore`                                               |
+| Plugin trust         | `pico-host/plugins/plugin-trust.ts`           |  155 | `VersionedJsonStore`                                                       |
+| Workspace trust      | `storage/workspace-trust-store.ts`            |  181 | 版本 1、`VersionedJsonStore`                                               |
+| Desktop preferences  | `apps/desktop/src/main/preferences.ts`        |   49 | `VersionedJsonStore`（fallback）                                           |
+| Desktop window state | `apps/desktop/src/main/window-state.ts`       |   86 | `VersionedJsonStore`（fallback）                                           |
+| Gateway state/config | `remote-gateway/state.ts` + `relay-config.ts` |  580 | 保留 DACL/权限/锁包装，写经 canonical commit                               |
 
-**建议保留**：`storage/atomic-json.ts` 扩展为 `VersionedJsonStore`（或新增
-`storage/versioned-json-store.ts`）：`read(decoder)`、`write(value)`、`update(fn)`（带锁/重试）、
-`quarantine`、版本字段。各 Store 只提供 schema 与迁移函数。Desktop 偏好/窗口状态直接使用；
-remote-gateway 的 `relay-identity` 有独特敏感语义，可保留包装。
+**建议保留**：`storage/versioned-json-store.ts` 的 `VersionedJsonStore<T>`：`read`/`write`/
+`update(expectedRevision)`/`quarantine`，decode 负责 schema 与迁移；锁与 revision 语义按 Store 配置。
+Desktop 偏好/窗口状态、workspace/hook/plugin trust、用户 MCP 已迁移；user-config 保留锁/CAS 与
+Windows 逐次重试；remote-gateway 的 DACL/权限包装保留，底层 commit 统一。
 
-**迁移与删除**：先迁移 Desktop 两个简单文件，再迁移 workspace trust 与 hook/plugin trust，
-最后 user-config（锁/revision 最复杂，需真实并发测试）。删除重复 temp/rename/权限代码。
+**状态（GOV-11）**：Desktop 偏好/窗口状态、workspace trust、hook/plugin trust、用户 MCP 已迁移到
+`VersionedJsonStore`，删除各自的 temp+rename/chmod/JSON 解析/空文件处理；user-config 保留
+revision/CAS 与 Windows 逐次重试（拒绝降低并发保证），仅复用 canonical fsync；remote-gateway
+保留 DACL/权限/锁包装，`writePrivateJson` 底层改用 canonical commit。新增 primitive 冲突/
+quarantine/原子性测试与 engineering 结构门禁（Store 内禁止自写 `rename(`）。
 
 **基线**：`tests/integration/provider/{user-config-api-key,config-api-key-security}.test.ts`、
 `tests/integration/tools/mcp-user-scope.test.ts`、

@@ -1,4 +1,5 @@
 export * from "./atomic-json.js";
+export * from "./versioned-json-store.js";
 export * from "./event-log-retention-policy.js";
 export * from "./evidence-blob-store.js";
 export * from "./event-log-hard-cut-coordinator.js";

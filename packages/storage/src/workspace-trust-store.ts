@@ -1,20 +1,9 @@
-import { randomUUID } from "node:crypto";
 import { isRecord } from "@pico/core/json";
-import {
-  chmod,
-  lstat,
-  mkdir,
-  readFile,
-  realpath,
-  rename,
-  unlink,
-  writeFile,
-} from "node:fs/promises";
+import { realpath } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
+import { VersionedJsonStore } from "./versioned-json-store.js";
 
 const TRUST_STORE_VERSION = 1 as const;
-const TRUST_DIRECTORY_MODE = 0o700;
-const TRUST_FILE_MODE = 0o600;
 
 export interface WorkspaceTrustStoreOptions {
   /** Host-owned user state directory; Storage never resolves a product home itself. */
@@ -41,12 +30,17 @@ export class WorkspaceTrustStore {
   readonly directoryPath: string;
   readonly filePath: string;
   private readonly now: () => Date;
-  private mutationQueue: Promise<void> = Promise.resolve();
+  private readonly store: VersionedJsonStore<WorkspaceTrustFile>;
 
   constructor(options: WorkspaceTrustStoreOptions) {
     this.directoryPath = options.userStateDirectory;
     this.filePath = join(this.directoryPath, "trusted-workspaces.json");
     this.now = options.now ?? (() => new Date());
+    this.store = new VersionedJsonStore({
+      filePath: this.filePath,
+      decode: (value) => parseTrustFile(value, this.filePath),
+      empty: emptyTrustFile,
+    });
   }
 
   canonicalize(workspacePath: string): Promise<string> {
@@ -54,7 +48,7 @@ export class WorkspaceTrustStore {
   }
 
   async isTrusted(canonicalWorkspacePath: string): Promise<boolean> {
-    const state = await this.read();
+    const state = (await this.store.read()).value;
     return state.workspaces.some((record) => record.path === canonicalWorkspacePath);
   }
 
@@ -66,81 +60,17 @@ export class WorkspaceTrustStore {
     if (!isAbsolute(canonicalWorkspacePath)) {
       throw new Error(`工作区信任记录必须使用绝对真实路径: ${canonicalWorkspacePath}`);
     }
-    const operation = async () => {
-      const state = await this.read();
+    await this.store.update((state) => {
       const exists = state.workspaces.some((record) => record.path === canonicalWorkspacePath);
-      if (exists === trusted) return;
-
+      if (exists === trusted) return state;
       const workspaces = trusted
         ? [
             ...state.workspaces,
             { path: canonicalWorkspacePath, trustedAt: this.now().toISOString() },
           ]
         : state.workspaces.filter((record) => record.path !== canonicalWorkspacePath);
-      await this.write({ version: TRUST_STORE_VERSION, workspaces });
-    };
-    const queued = this.mutationQueue.then(operation, operation);
-    this.mutationQueue = queued.then(
-      () => undefined,
-      () => undefined,
-    );
-    await queued;
-  }
-
-  private async read(): Promise<WorkspaceTrustFile> {
-    await this.secureDirectory();
-    let info;
-    try {
-      info = await lstat(this.filePath);
-    } catch (error) {
-      if (isErrnoCode(error, "ENOENT")) return emptyTrustFile();
-      throw error;
-    }
-    if (info.isSymbolicLink() || !info.isFile()) {
-      throw new Error(`工作区信任库必须是普通文件，不能是符号链接: ${this.filePath}`);
-    }
-    await chmod(this.filePath, TRUST_FILE_MODE);
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(await readFile(this.filePath, "utf8")) as unknown;
-    } catch (error) {
-      throw new Error(`无法读取工作区信任库 ${this.filePath}；为避免误信任已停止启动`, {
-        cause: error,
-      });
-    }
-    return parseTrustFile(parsed, this.filePath);
-  }
-
-  private async write(state: WorkspaceTrustFile): Promise<void> {
-    await this.secureDirectory();
-    const temporaryPath = join(
-      this.directoryPath,
-      `.trusted-workspaces.${process.pid}.${randomUUID()}.tmp`,
-    );
-    try {
-      await writeFile(temporaryPath, `${JSON.stringify(state, null, 2)}\n`, {
-        encoding: "utf8",
-        flag: "wx",
-        mode: TRUST_FILE_MODE,
-      });
-      await chmod(temporaryPath, TRUST_FILE_MODE);
-      await rename(temporaryPath, this.filePath);
-      await chmod(this.filePath, TRUST_FILE_MODE);
-    } finally {
-      await unlink(temporaryPath).catch((error: unknown) => {
-        if (!isErrnoCode(error, "ENOENT")) throw error;
-      });
-    }
-  }
-
-  private async secureDirectory(): Promise<void> {
-    await mkdir(this.directoryPath, { recursive: true, mode: TRUST_DIRECTORY_MODE });
-    const info = await lstat(this.directoryPath);
-    if (info.isSymbolicLink() || !info.isDirectory()) {
-      throw new Error(`工作区信任状态目录必须是普通目录，不能是符号链接: ${this.directoryPath}`);
-    }
-    await chmod(this.directoryPath, TRUST_DIRECTORY_MODE);
+      return { version: TRUST_STORE_VERSION, workspaces };
+    });
   }
 }
 
@@ -171,8 +101,4 @@ function parseTrustFile(value: unknown, filePath: string): WorkspaceTrustFile {
     records.push({ path: entry["path"], trustedAt: entry["trustedAt"] });
   }
   return { version: TRUST_STORE_VERSION, workspaces: records };
-}
-
-function isErrnoCode(error: unknown, code: string): boolean {
-  return isRecord(error) && error["code"] === code;
 }
