@@ -49,6 +49,9 @@ jobs:
           fi
           unshare --user --map-root-user true
 
+      - name: Verify generated artifacts are fresh
+        run: npm run check:freshness
+
       - name: Audit full dependency tree
         run: npm run audit:check
 
