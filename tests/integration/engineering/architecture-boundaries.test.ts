@@ -6,11 +6,14 @@ import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { join, resolve } from "node:path";
 import {
+  resolveWorkspaceSpecifier,
   scanArchitectureBoundaries,
+  scanBoundaryExceptionIntegrity,
   scanCanonicalPrimitiveRedefinitions,
   scanCrossCuttingDefinitions,
   scanHandwrittenTimeoutPrimitives,
   scanTypeScriptValueImportCycles,
+  scanValueCycleExceptionIntegrity,
   scanWorkspacePackageBoundaries,
 } from "../../../scripts/check-architecture-boundaries.mjs";
 
@@ -44,7 +47,7 @@ test("workspace package gate checks bare, erased, dynamic and source-escape depe
   assert.deepEqual(scanWorkspacePackageBoundaries({ repositoryRoot }), []);
 });
 
-test("architecture boundary gate passes only with no current violations", async () => {
+test("architecture boundary gate passes only with no current violations and prints exception owners", async () => {
   const result = await execFileAsync(process.execPath, [checker], {
     cwd: repositoryRoot,
     encoding: "utf8",
@@ -52,6 +55,9 @@ test("architecture boundary gate passes only with no current violations", async 
 
   assert.match(result.stdout, /没有逆依赖/);
   assert.match(result.stdout, /发现 0 条受控边界记录/);
+  assert.match(result.stdout, /GOV-16/);
+  assert.match(result.stdout, /GOV-17/);
+  assert.match(result.stdout, /GOV-03/);
   assert.doesNotMatch(
     result.stderr,
     /src\/engine\/loop\.ts -> src\/runtime\/runtime-run\.ts/,
@@ -70,6 +76,39 @@ test("architecture cycle gate rejects direct TypeScript value import cycles", as
       rule: "typescript-value-import-cycle",
       source: "src/engine/a.ts",
       target: "src/engine/a.ts -> src/engine/b.ts -> src/engine/a.ts",
+    },
+  ]);
+});
+
+test("architecture cycle gate resolves package self-references through exports", async (context) => {
+  // 同包 `@pico/cli` 自引用必须解析到 packages/cli/src/index.ts 并进入 SCC；
+  // 旧实现只解析相对说明符，因此这个环完全不可见。
+  const fixtureRoot = await createArchitectureFixture(context, "pico-value-cycle-self-", {
+    "packages/widget/package.json": JSON.stringify({
+      name: "@pico/widget",
+      exports: {
+        ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
+        "./session-args": {
+          types: "./dist/session-args.d.ts",
+          import: "./dist/session-args.js",
+        },
+      },
+    }),
+    "packages/widget/src/session-args.ts":
+      'import { parse } from "@pico/widget"; export const parseWidgetArguments = parse;\n',
+    "packages/widget/src/index.ts": 'export * from "./session-args.js";\n',
+  });
+
+  assert.equal(
+    resolveWorkspaceSpecifier("@pico/widget", { repositoryRoot: fixtureRoot }),
+    join(fixtureRoot, "packages/widget/src/index.ts"),
+  );
+  assert.deepEqual(scanTypeScriptValueImportCycles({ repositoryRoot: fixtureRoot }), [
+    {
+      rule: "typescript-value-import-cycle",
+      source: "packages/widget/src/index.ts",
+      target:
+        "packages/widget/src/index.ts -> packages/widget/src/session-args.ts -> packages/widget/src/index.ts",
     },
   ]);
 });
@@ -93,18 +132,30 @@ test("architecture cycle gate ignores erased TypeScript type edges", async (cont
   assert.deepEqual(scanTypeScriptValueImportCycles({ repositoryRoot: fixtureRoot }), []);
 });
 
-test("architecture cycle gate finds no TypeScript value import cycle in this repository", () => {
+test("architecture cycle gate finds no unexcepted TypeScript value import cycle in this repository", () => {
   assert.deepEqual(scanTypeScriptValueImportCycles({ repositoryRoot }), []);
+});
+
+test("architecture cycle exceptions cannot outlive their cycle", () => {
+  assert.deepEqual(
+    scanValueCycleExceptionIntegrity({
+      cycleExceptions: [{ taskId: "GOV-03", reason: "fixed", members: ["a.ts", "b.ts"] }],
+      matchedExceptions: [],
+    }).map(({ rule, source }) => ({ rule, source })),
+    [{ rule: "stale-value-cycle-exception", source: "a.ts -> b.ts" }],
+  );
 });
 
 test("architecture boundary gate resolves source files before matching directories and follows directory barrels", async (context) => {
   const fixtureRoot = await createArchitectureFixture(context, "pico-directory-boundary-", {
-    "src/engine/consumer.ts": 'import { value } from "../contracts"; export { value };\n',
-    "src/contracts.tsx": 'export { value } from "./runtime/private.js";\n',
-    "src/contracts/index.ts": "export const value = 0;\n",
-    "src/engine/directory.ts": 'import { value } from "../directory"; export { value };\n',
-    "src/directory/index.ts": 'export { value } from "../runtime/private.js";\n',
-    "src/runtime/private.ts": "export const value = 1;\n",
+    "packages/storage/src/consumer.ts": 'import { value } from "../contracts"; export { value };\n',
+    "packages/storage/contracts.tsx": 'export { value } from "../runtime/src/private.js";\n',
+    "packages/storage/contracts/index.ts": "export const value = 0;\n",
+    "packages/storage/src/directory.ts":
+      'import { value } from "../directory"; export { value };\n',
+    "packages/storage/directory/index.ts":
+      'export { value } from "../../runtime/src/private.js";\n',
+    "packages/runtime/src/private.ts": "export const value = 1;\n",
   });
 
   assert.deepEqual(
@@ -113,27 +164,27 @@ test("architecture boundary gate resolves source files before matching directori
       target,
     })),
     [
-      { rule: "engine-to-runtime-implementation", target: "src/contracts.tsx" },
-      { rule: "engine-to-runtime-implementation", target: "src/directory/index.ts" },
+      { rule: "storage-to-implementation", target: "packages/storage/contracts.tsx" },
+      { rule: "storage-to-implementation", target: "packages/storage/directory/index.ts" },
     ],
   );
 });
 
-test("architecture boundary gate rejects Engine type-only imports from Runtime", async (context) => {
+test("architecture boundary gate rejects Storage type-only imports from Runtime", async (context) => {
   const fixtureRoot = await mkdtemp(join(tmpdir(), "pico-architecture-type-edge-"));
   context.after(() => rm(fixtureRoot, { recursive: true, force: true }));
   await Promise.all(
-    ["src/engine", "src/runtime", "apps", "packages"].map((path) =>
+    ["src", "apps", "packages/storage/src", "packages/runtime/src"].map((path) =>
       mkdir(join(fixtureRoot, path), { recursive: true }),
     ),
   );
   await writeFile(
-    join(fixtureRoot, "src/engine/consumer.ts"),
-    'import type { RuntimePrivateType } from "../runtime/private.js";\n',
+    join(fixtureRoot, "packages/storage/src/consumer.ts"),
+    'import type { RuntimePrivateType } from "../../runtime/src/private.js";\n',
     "utf8",
   );
   await writeFile(
-    join(fixtureRoot, "src/runtime/private.ts"),
+    join(fixtureRoot, "packages/runtime/src/private.ts"),
     "export interface RuntimePrivateType { readonly value: string }\n",
     "utf8",
   );
@@ -143,8 +194,8 @@ test("architecture boundary gate rejects Engine type-only imports from Runtime",
     violations.map(({ rule, specifier }) => ({ rule, specifier })),
     [
       {
-        rule: "engine-to-runtime-implementation",
-        specifier: "../runtime/private.js",
+        rule: "storage-to-implementation",
+        specifier: "../../runtime/src/private.js",
       },
     ],
   );
@@ -153,8 +204,8 @@ test("architecture boundary gate rejects Engine type-only imports from Runtime",
 test("architecture boundary gate rejects Core imports from implementation areas", async (context) => {
   const fixtureRoot = await createArchitectureFixture(context, "pico-core-boundary-", {
     "packages/core/src/contract.ts":
-      'import { runtimeValue } from "../../../src/runtime/private.js"; export const contract = runtimeValue;\n',
-    "src/runtime/private.ts": "export const runtimeValue = 1;\n",
+      'import { runtimeValue } from "../../runtime/src/private.js"; export const contract = runtimeValue;\n',
+    "packages/runtime/src/private.ts": "export const runtimeValue = 1;\n",
   });
 
   assert.deepEqual(
@@ -167,7 +218,7 @@ test("architecture boundary gate rejects Core imports from implementation areas"
       {
         rule: "core-to-implementation",
         source: "packages/core/src/contract.ts",
-        target: "src/runtime/private.ts",
+        target: "packages/runtime/src/private.ts",
       },
     ],
   );
@@ -176,8 +227,8 @@ test("architecture boundary gate rejects Core imports from implementation areas"
 test("architecture boundary gate rejects Storage imports from Runtime", async (context) => {
   const fixtureRoot = await createArchitectureFixture(context, "pico-storage-boundary-", {
     "packages/storage/src/store.ts":
-      'import { runtimeValue } from "../../../src/runtime/private.js"; export const stored = runtimeValue;\n',
-    "src/runtime/private.ts": "export const runtimeValue = 1;\n",
+      'import { runtimeValue } from "../../runtime/src/private.js"; export const stored = runtimeValue;\n',
+    "packages/runtime/src/private.ts": "export const runtimeValue = 1;\n",
   });
 
   assert.deepEqual(
@@ -190,22 +241,18 @@ test("architecture boundary gate rejects Storage imports from Runtime", async (c
       {
         rule: "storage-to-implementation",
         source: "packages/storage/src/store.ts",
-        target: "src/runtime/private.ts",
+        target: "packages/runtime/src/private.ts",
       },
     ],
   );
 });
 
-test("architecture boundary gate keeps Graph and Runtime independent from daemon composition", async (context) => {
-  const fixtureRoot = await createArchitectureFixture(context, "pico-graph-daemon-boundary-", {
-    "src/agent-graph/service.ts":
-      'import { host } from "../daemon/private.js"; export const graph = host;\n',
-    "src/runtime/consumer.ts":
-      'import type { HostContract } from "../daemon/contracts.js"; export type RuntimeHost = HostContract;\n',
-    "src/daemon/private.ts": "export const host = 1;\n",
-    "src/daemon/contracts.ts": "export interface HostContract { readonly id: string }\n",
-    "src/daemon/composition.ts":
-      'import { graph } from "../agent-graph/service.js"; import type { RuntimeHost } from "../runtime/consumer.js"; export { graph }; export type { RuntimeHost };\n',
+test("architecture boundary gate keeps Runtime independent from daemon composition", async (context) => {
+  const fixtureRoot = await createArchitectureFixture(context, "pico-runtime-daemon-boundary-", {
+    "packages/runtime/src/consumer.ts":
+      'import type { HostContract } from "../../pico-host/src/contracts.js"; export type RuntimeHost = HostContract;\n',
+    "packages/pico-host/src/contracts.ts":
+      "export interface HostContract { readonly id: string }\n",
   });
 
   assert.deepEqual(
@@ -216,14 +263,32 @@ test("architecture boundary gate keeps Graph and Runtime independent from daemon
     })),
     [
       {
-        rule: "agent-graph-to-daemon",
-        source: "src/agent-graph/service.ts",
-        target: "src/daemon/private.ts",
-      },
-      {
         rule: "runtime-to-daemon",
-        source: "src/runtime/consumer.ts",
-        target: "src/daemon/contracts.ts",
+        source: "packages/runtime/src/consumer.ts",
+        target: "packages/pico-host/src/contracts.ts",
+      },
+    ],
+  );
+});
+
+test("architecture boundary gate blocks Desktop renderer imports from Main implementation", async (context) => {
+  const fixtureRoot = await createArchitectureFixture(context, "pico-desktop-area-boundary-", {
+    "apps/desktop/src/renderer/consumer.ts":
+      'import { privileged } from "../main/private.js"; export const value = privileged;\n',
+    "apps/desktop/src/main/private.ts": "export const privileged = 1;\n",
+  });
+
+  assert.deepEqual(
+    scanArchitectureBoundaries({ repositoryRoot: fixtureRoot }).map(({ rule, source, target }) => ({
+      rule,
+      source,
+      target,
+    })),
+    [
+      {
+        rule: "desktop-renderer-to-main",
+        source: "apps/desktop/src/renderer/consumer.ts",
+        target: "apps/desktop/src/main/private.ts",
       },
     ],
   );
@@ -257,23 +322,23 @@ test("architecture gate flags locally-defined cross-cutting primitives", async (
   );
 });
 
-test("architecture gate flags dynamic import() of Runtime from Engine", async (context) => {
-  // 动态 import() 与静态 import 同权：engine 不得在运行时加载 runtime 实现。
+test("architecture gate flags dynamic import() of Runtime from Storage", async (context) => {
+  // 动态 import() 与静态 import 同权：storage 不得在运行时加载 runtime 实现。
   const fixtureRoot = await mkdtemp(join(tmpdir(), "pico-architecture-dynamic-"));
   context.after(() => rm(fixtureRoot, { recursive: true, force: true }));
   await Promise.all(
-    ["src/engine", "src/runtime", "apps", "packages"].map((path) =>
+    ["src", "apps", "packages/storage/src", "packages/runtime/src"].map((path) =>
       mkdir(join(fixtureRoot, path), { recursive: true }),
     ),
   );
   await writeFile(
-    join(fixtureRoot, "src/runtime/private.ts"),
+    join(fixtureRoot, "packages/runtime/src/private.ts"),
     "export const secret = 42;\n",
     "utf8",
   );
   await writeFile(
-    join(fixtureRoot, "src/engine/consumer.ts"),
-    'async function go() { await import("../runtime/private.js"); }\n',
+    join(fixtureRoot, "packages/storage/src/consumer.ts"),
+    'async function go() { await import("../../runtime/src/private.js"); }\n',
     "utf8",
   );
 
@@ -282,34 +347,35 @@ test("architecture gate flags dynamic import() of Runtime from Engine", async (c
     violations.map(({ rule, specifier }) => ({ rule, specifier })),
     [
       {
-        rule: "engine-to-runtime-implementation",
-        specifier: "../runtime/private.js",
+        rule: "storage-to-implementation",
+        specifier: "../../runtime/src/private.js",
       },
     ],
   );
 });
 
 test("architecture gate sees through neutral-zone re-export bridges", async (context) => {
-  // src/util/bridge.ts re-export runtime 内容后，engine import bridge 等价于直连 runtime。
+  // packages/storage/util/bridge.ts re-export runtime 内容后，storage import bridge
+  // 等价于直连 runtime。
   const fixtureRoot = await mkdtemp(join(tmpdir(), "pico-architecture-bridge-"));
   context.after(() => rm(fixtureRoot, { recursive: true, force: true }));
   await Promise.all(
-    ["src/engine", "src/runtime", "src/util", "apps", "packages"].map((path) =>
-      mkdir(join(fixtureRoot, path), { recursive: true }),
+    ["src", "apps", "packages/storage/src", "packages/storage/util", "packages/runtime/src"].map(
+      (path) => mkdir(join(fixtureRoot, path), { recursive: true }),
     ),
   );
   await writeFile(
-    join(fixtureRoot, "src/runtime/private.ts"),
+    join(fixtureRoot, "packages/runtime/src/private.ts"),
     "export const secret = 42;\n",
     "utf8",
   );
   await writeFile(
-    join(fixtureRoot, "src/util/bridge.ts"),
-    'export * from "../runtime/private.js";\n',
+    join(fixtureRoot, "packages/storage/util/bridge.ts"),
+    'export * from "../../runtime/src/private.js";\n',
     "utf8",
   );
   await writeFile(
-    join(fixtureRoot, "src/engine/consumer.ts"),
+    join(fixtureRoot, "packages/storage/src/consumer.ts"),
     'import { secret } from "../util/bridge.js";\n',
     "utf8",
   );
@@ -319,7 +385,7 @@ test("architecture gate sees through neutral-zone re-export bridges", async (con
     violations.map(({ rule, specifier }) => ({ rule, specifier })),
     [
       {
-        rule: "engine-to-runtime-implementation",
+        rule: "storage-to-implementation",
         specifier: "../util/bridge.js",
       },
     ],
@@ -327,22 +393,22 @@ test("architecture gate sees through neutral-zone re-export bridges", async (con
 });
 
 test("architecture gate does not mistake string literals for imports", async (context) => {
-  // `export const notes = "../runtime/private.js"` 是字符串字面量，不是 import。
+  // `export const notes = "../../runtime/private.js"` 是字符串字面量，不是 import。
   const fixtureRoot = await mkdtemp(join(tmpdir(), "pico-architecture-literal-"));
   context.after(() => rm(fixtureRoot, { recursive: true, force: true }));
   await Promise.all(
-    ["src/engine", "src/runtime", "apps", "packages"].map((path) =>
+    ["src", "apps", "packages/storage/src", "packages/runtime/src"].map((path) =>
       mkdir(join(fixtureRoot, path), { recursive: true }),
     ),
   );
   await writeFile(
-    join(fixtureRoot, "src/runtime/private.ts"),
+    join(fixtureRoot, "packages/runtime/src/private.ts"),
     "export const secret = 42;\n",
     "utf8",
   );
   await writeFile(
-    join(fixtureRoot, "src/engine/consumer.ts"),
-    'export const notes = "../runtime/private.js";\n',
+    join(fixtureRoot, "packages/storage/src/consumer.ts"),
+    'export const notes = "../../runtime/src/private.js";\n',
     "utf8",
   );
 
@@ -352,25 +418,56 @@ test("architecture gate does not mistake string literals for imports", async (co
 
 test("architecture gate flags handwritten new Promise + setTimeout primitives", async (context) => {
   // 语义化横切原语规则：同文件 new Promise + setTimeout 共现 = 手写超时原语。
-  // canonical 文件（packages/runtime/src/deadline.ts）白名单豁免。
+  // canonical 文件（packages/runtime/src/deadline.ts）白名单豁免；生成物跳过。
   const fixtureRoot = await mkdtemp(join(tmpdir(), "pico-timeout-primitive-"));
   context.after(() => rm(fixtureRoot, { recursive: true, force: true }));
   await Promise.all(
-    ["src/engine", "src/util", "apps", "packages/runtime/src"].map((path) =>
+    ["src/util", "apps", "packages/runtime/src"].map((path) =>
       mkdir(join(fixtureRoot, path), { recursive: true }),
     ),
   );
   const primitive = "const p = new Promise((r) => setTimeout(r, 100));\n";
-  await writeFile(join(fixtureRoot, "src/engine/custom.ts"), primitive, "utf8");
+  await writeFile(join(fixtureRoot, "src/util/custom.ts"), primitive, "utf8");
   await writeFile(join(fixtureRoot, "packages/runtime/src/deadline.ts"), primitive, "utf8");
+  await writeFile(join(fixtureRoot, "src/util/bundle.generated.ts"), primitive, "utf8");
 
-  const violations = scanHandwrittenTimeoutPrimitives({ repositoryRoot: fixtureRoot });
+  const violations = scanHandwrittenTimeoutPrimitives({
+    repositoryRoot: fixtureRoot,
+    whitelist: new Map([["packages/runtime/src/deadline.ts", "canonical"]]),
+  });
   assert.deepEqual(violations, [
     {
       rule: "handwritten-timeout-primitive",
-      source: "src/engine/custom.ts",
+      source: "src/util/custom.ts",
       target: "new Promise + setTimeout",
     },
+  ]);
+});
+
+test("architecture gate fails when a timeout whitelist entry no longer exists", async (context) => {
+  // 白名单不可腐化：路径消失即 stale 违规，新增违规无法借历史路径豁免。
+  const fixtureRoot = await mkdtemp(join(tmpdir(), "pico-timeout-whitelist-"));
+  context.after(() => rm(fixtureRoot, { recursive: true, force: true }));
+  await Promise.all(
+    ["src/util", "apps", "packages"].map((path) =>
+      mkdir(join(fixtureRoot, path), { recursive: true }),
+    ),
+  );
+  await writeFile(
+    join(fixtureRoot, "src/util/primitive.ts"),
+    "const p = new Promise((r) => setTimeout(r, 100));\n",
+    "utf8",
+  );
+
+  const violations = scanHandwrittenTimeoutPrimitives({
+    repositoryRoot: fixtureRoot,
+    whitelist: new Map([
+      ["src/util/primitive.ts", "既有原语"],
+      ["src/gone.ts", "已删除文件"],
+    ]),
+  });
+  assert.deepEqual(violations, [
+    { rule: "stale-timeout-whitelist-entry", source: "src/gone.ts", target: "已删除文件" },
   ]);
 });
 
@@ -380,17 +477,17 @@ test("architecture gate flags canonical primitive redefinition outside the canon
   const fixtureRoot = await mkdtemp(join(tmpdir(), "pico-canonical-redefinition-"));
   context.after(() => rm(fixtureRoot, { recursive: true, force: true }));
   await Promise.all(
-    ["src/engine", "src/util", "apps", "packages/runtime/src"].map((path) =>
+    ["src/util", "apps", "packages/runtime/src"].map((path) =>
       mkdir(join(fixtureRoot, path), { recursive: true }),
     ),
   );
   await writeFile(
-    join(fixtureRoot, "src/engine/custom.ts"),
+    join(fixtureRoot, "src/util/custom.ts"),
     "function raceWithDeadline(p: Promise<unknown>, ms: number) { return p; }\n",
     "utf8",
   );
   await writeFile(
-    join(fixtureRoot, "src/engine/consumer.ts"),
+    join(fixtureRoot, "src/util/consumer.ts"),
     'import { raceWithDeadline } from "../util/race-with-deadline.js";\n',
     "utf8",
   );
@@ -404,10 +501,123 @@ test("architecture gate flags canonical primitive redefinition outside the canon
   assert.deepEqual(violations, [
     {
       rule: "canonical-primitive-redefinition",
-      source: "src/engine/custom.ts",
+      source: "src/util/custom.ts",
       target: "raceWithDeadline",
     },
   ]);
+});
+
+test("architecture gate rejects app reverse dependencies", async (context) => {
+  // apps 加入层表：mobile 只能依赖 protocol/remote-client/transcript-replica。
+  const fixtureRoot = await createArchitectureFixture(context, "pico-app-boundary-", {
+    "apps/mobile/package.json": JSON.stringify({
+      name: "@pico/mobile",
+      dependencies: { "@pico/protocol": "*" },
+    }),
+    "apps/mobile/src/consumer.ts":
+      'import { ask } from "@pico/pico-host/ask-user-tool"; export const value = ask;\n',
+  });
+
+  assert.deepEqual(
+    scanWorkspacePackageBoundaries({ repositoryRoot: fixtureRoot }).map(
+      ({ rule, source, target }) => ({ rule, source, target }),
+    ),
+    [
+      {
+        rule: "workspace-package-reverse-dependency",
+        source: "apps/mobile/src/consumer.ts",
+        target: "@pico/pico-host/ask-user-tool",
+      },
+    ],
+  );
+});
+
+test("architecture gate accepts declared app edges and reports undeclared ones", async (context) => {
+  const fixtureRoot = await createArchitectureFixture(context, "pico-app-declared-", {
+    "apps/mobile/package.json": JSON.stringify({
+      name: "@pico/mobile",
+      dependencies: { "@pico/protocol": "*", "@pico/remote-client": "*" },
+    }),
+    "apps/mobile/src/consumer.ts": [
+      'import { frame } from "@pico/protocol/runtime";',
+      'import { client } from "@pico/remote-client";',
+      'import { replica } from "@pico/transcript-replica";',
+      "export const value = [frame, client, replica];",
+    ].join("\n"),
+    "packages/protocol/package.json": JSON.stringify({
+      name: "@pico/protocol",
+      exports: { "./runtime": { import: "./dist/runtime.js" } },
+    }),
+    "packages/protocol/src/runtime.ts": "export const frame = 1;\n",
+    "packages/remote-client/package.json": JSON.stringify({
+      name: "@pico/remote-client",
+      exports: { ".": { import: "./dist/index.js" } },
+    }),
+    "packages/remote-client/src/index.ts": "export const client = 1;\n",
+    "packages/transcript-replica/package.json": JSON.stringify({
+      name: "@pico/transcript-replica",
+      exports: { ".": { import: "./dist/index.js" } },
+    }),
+    "packages/transcript-replica/src/index.ts": "export const replica = 1;\n",
+  });
+
+  assert.deepEqual(
+    scanWorkspacePackageBoundaries({ repositoryRoot: fixtureRoot }).map(({ rule, target }) => ({
+      rule,
+      target,
+    })),
+    [{ rule: "workspace-package-undeclared-dependency", target: "@pico/transcript-replica" }],
+  );
+});
+
+test("architecture gate rejects stale and unresolvable boundary exceptions", async (context) => {
+  // 例外只能随 owner 任务删除：未再被导入（stale）或说明符已不存在都失败。
+  const fixtureRoot = await createArchitectureFixture(context, "pico-boundary-exceptions-", {
+    "packages/pico-host/package.json": JSON.stringify({
+      name: "@pico/pico-host",
+      exports: { "./ask-user-tool": { import: "./dist/ask-user-tool.js" } },
+    }),
+    "packages/pico-host/src/ask-user-tool.ts": "export const ask = 1;\n",
+  });
+  const exceptions = [
+    {
+      taskId: "GOV-17",
+      from: "cli",
+      to: "pico-host",
+      reason: "fixture",
+      specifiers: ["@pico/pico-host/ask-user-tool", "@pico/pico-host/gone"],
+    },
+  ];
+
+  assert.deepEqual(
+    scanBoundaryExceptionIntegrity({
+      repositoryRoot: fixtureRoot,
+      boundaryExceptions: exceptions,
+      matchedExceptions: [],
+    }).map(({ rule, target }) => ({ rule, target })),
+    [
+      { rule: "stale-boundary-exception", target: "@pico/pico-host/ask-user-tool" },
+      { rule: "stale-boundary-exception", target: "@pico/pico-host/gone" },
+      { rule: "unresolvable-boundary-exception", target: "@pico/pico-host/gone" },
+    ],
+  );
+  assert.deepEqual(
+    scanBoundaryExceptionIntegrity({
+      repositoryRoot: fixtureRoot,
+      boundaryExceptions: exceptions,
+      matchedExceptions: [
+        {
+          ...exceptions[0],
+          source: "packages/cli/src/index.ts",
+          specifier: "@pico/pico-host/ask-user-tool",
+        },
+      ],
+    }).map(({ rule, target }) => ({ rule, target })),
+    [
+      { rule: "stale-boundary-exception", target: "@pico/pico-host/gone" },
+      { rule: "unresolvable-boundary-exception", target: "@pico/pico-host/gone" },
+    ],
+  );
 });
 
 async function createArchitectureFixture(
