@@ -533,6 +533,12 @@ protocol
 7. 跨包导入使用 `@pico/*` 公开 exports。
 8. 根 `src/` 只保留发行入口。
 9. 精确依赖和边界以各包 manifest 及 `npm run check:architecture` 为准。
+10. Apps 按运行面分层：Renderer 只允许 `core/protocol/transcript-replica`，Preload/shared
+    只允许窄契约，Main 允许本机 host 客户端；Renderer 不得相对导入 Main 实现。
+11. Workspace 说明符（含 `@pico/<pkg>` 自引用）经 package exports 解析到 `src` 后参与值循环
+    SCC。跨包例外必须写入 `KNOWN_BOUNDARY_EXCEPTIONS` 并带 owner 任务 ID；未再被导入或无法
+    解析的例外立即失败，只能随 owner 任务删除。
+12. `HANDWRITTEN_TIMEOUT_WHITELIST` 只含当前存在文件；扫描启动逐条校验，缺失即失败。
 
 ## 14. 一句话总结
 

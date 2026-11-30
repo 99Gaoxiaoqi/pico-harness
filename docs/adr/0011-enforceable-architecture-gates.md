@@ -36,4 +36,19 @@
 - 迁移：GOV-01 补齐盲区；GOV-05/07/08 扩展 canonical 原语名单；
   GOV-14 增加导出预算；GOV-31 生成物；GOV-33 状态标记。
 - 验证：`tests/integration/engineering/{architecture-boundaries,architecture-invariants,
-  source-layout-contract,dependency-audit-gate}.test.ts` 与 `.github/workflows/ci.yml`。
+source-layout-contract,dependency-audit-gate}.test.ts` 与 `.github/workflows/ci.yml`。
+
+## GOV-01 落地（2026-11-30）
+
+- `resolveWorkspaceSpecifier` 把 `@pico/<pkg>[/subpath]` 经 package `exports` 的 `import`
+  目标（`dist/x.js`）解析回 `src/x.ts`，wildcard exports 一并支持；值循环 SCC 因此覆盖
+  包索引自引用。
+- Apps 加入层表：`desktop-renderer` / `desktop-preload`（含 `shared`）/ `desktop-main`
+  （含 `platform`）/ `mobile`；Renderer 相对导入 Main 实现、Preload 越界均有独立规则。
+- 既有债务按本 ADR 第 3 条落为带 owner 的例外：`desktop → cli`（GOV-16）、
+  `cli → pico-host` 具体服务（GOV-17）、两个包索引值循环（GOV-03）。例外的
+  specifier 必须仍被导入且可解析，循环成员必须与当前 SCC 一致，否则 `main` 变红。
+- `HANDWRITTEN_TIMEOUT_WHITELIST` 删除 22 条失效 `src/*` 与生成物条目；扫描启动逐条
+  `existsSync`；`*.generated.ts` 作为构建产物跳过。
+- 删除 `sourceArea` 的 legacy `src/*` 分支与 `MODEL_PROCESS_ENTRYPOINTS` legacy 条目；
+  旧 `src/engine|agent-graph` 规则随路径消失移除。
