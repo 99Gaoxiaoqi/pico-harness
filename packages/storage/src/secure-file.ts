@@ -1,6 +1,6 @@
-import { randomBytes } from "node:crypto";
-import { chmod, lstat, mkdir, open, rename, rm } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { chmod, lstat, mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
+import { writeFileAtomic } from "./atomic-json.js";
 
 /** Ensure a private state directory exists without accepting symlink indirection. */
 export async function ensurePrivateDirectory(path: string): Promise<void> {
@@ -30,25 +30,15 @@ export async function assertRegularNonSymlink(path: string): Promise<"present" |
 
 /** Atomically publish private, owner-only state after checking the target is not a symlink. */
 export async function writePrivateFileAtomic(path: string, content: string): Promise<void> {
-  const directory = dirname(path);
-  await ensurePrivateDirectory(directory);
+  await ensurePrivateDirectory(dirname(path));
   await assertRegularNonSymlink(path);
-  const temporary = join(directory, `.${randomBytes(12).toString("hex")}.tmp`);
-  const handle = await open(temporary, "wx", 0o600);
-  try {
-    await handle.writeFile(content, "utf8");
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-  try {
-    await assertRegularNonSymlink(path);
-    await rename(temporary, path);
-    await chmod(path, 0o600);
-  } catch (error) {
-    await rm(temporary, { force: true }).catch(() => undefined);
-    throw error;
-  }
+  await writeFileAtomic(path, content, {
+    fileMode: 0o600,
+    directoryMode: 0o700,
+    beforeRename: async () => {
+      await assertRegularNonSymlink(path);
+    },
+  });
 }
 
 /** Atomically write a workspace-owned file while rejecting a symlinked target. */
@@ -63,21 +53,13 @@ export async function writeWorkspaceFileAtomic(path: string, content: string): P
     await mkdir(directory, { recursive: true });
   }
   await assertRegularNonSymlink(path);
-  const temporary = join(directory, `.${randomBytes(12).toString("hex")}.tmp`);
-  const handle = await open(temporary, "wx", 0o600);
-  try {
-    await handle.writeFile(content, "utf8");
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-  try {
-    await assertRegularNonSymlink(path);
-    await rename(temporary, path);
-  } catch (error) {
-    await rm(temporary, { force: true }).catch(() => undefined);
-    throw error;
-  }
+  await writeFileAtomic(path, content, {
+    fileMode: 0o600,
+    manageDirectory: false,
+    beforeRename: async () => {
+      await assertRegularNonSymlink(path);
+    },
+  });
 }
 
 function isErrno(error: unknown, code: string): boolean {

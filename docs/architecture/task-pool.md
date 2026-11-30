@@ -247,6 +247,8 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### GOV-10 原子写 phase 2：secure/workspace 策略层
 
+- **状态**：✅ 已完成（`gov/w1-policy-layer`）。canonical 新增 `commitAtomicFile`（beforeRename/publish/afterRename/discard 注入）；`secure-file` 内部委托 `writeFileAtomic`；`atomic-workspace-file` 保留路径/审批/元数据逻辑、发布只调用一次 `commitAtomicFile`；Windows DACL/备份作为 publish/discard 策略注入；新增策略层结构断言与 commit 现场语义测试。
+
 - **涉及**：`storage/src/secure-file.ts`、`pico-host/src/atomic-workspace-file.ts`、`windows-atomic-file.ts`、`edit-file-tool.ts`、`file-worker-tool.ts`。
 - **原则**：P1、P2。
 - **现状**：`secure-file` 与 `atomic-workspace-file` 各自负责权限/ACL/元数据，但底层 commit 重复；Windows 分支与 POSIX 分叉。

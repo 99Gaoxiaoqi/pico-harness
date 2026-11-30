@@ -369,6 +369,17 @@ export async function restorePrivateWindowsTemporary(
   await assertWindowsIdentity(temporaryPath, expectedIdentity, "恢复私有 DACL 后");
 }
 
+/**
+ * 发布未发生时清理私有临时文件的唯一入口：先恢复私有 DACL，再按文件身份删除。
+ * commitAtomicFile 的 discard 策略只注入本函数，不复制清理序列。
+ */
+export async function discardWindowsAtomicTemporary(
+  temporaryPath: string,
+  expectedIdentity: WindowsFileIdentity,
+): Promise<void> {
+  await secureAndRemoveWindowsTemporary(temporaryPath, expectedIdentity);
+}
+
 export async function publishWindowsAtomicFile(
   input: WindowsAtomicPublishInput,
 ): Promise<WindowsAtomicPublishResult> {

@@ -21,6 +21,31 @@ export interface AtomicJsonWriteOptions {
   durability?: "none" | "file" | "file-and-directory";
 }
 
+/** 策略层可注入的 commit 阶段；默认发布为瞬态重试 rename。 */
+export interface AtomicCommitStrategy {
+  /** 发布前最后一次策略校验（路径、前置条件、临时文件版本）；抛错视为未发布。 */
+  beforeRename?: () => void | Promise<void>;
+  /** 自定义发布策略（Windows DACL/备份替换）；默认 renameWithTransientRetry。 */
+  publish?: (temporaryPath: string, targetPath: string) => Promise<void>;
+  /** 发布成功后的目标校验/收尾；抛错不回滚已发布文件。 */
+  afterRename?: (targetPath: string) => void | Promise<void>;
+  /** 未发布且不保留现场时的清理；默认 unlink。 */
+  discard?: (temporaryPath: string) => void | Promise<void>;
+}
+
+export interface AtomicFileWriteOptions extends AtomicJsonWriteOptions {
+  /** false 时目录由策略层创建/授权；底层仍负责临时文件与目录 fsync。 */
+  manageDirectory?: boolean;
+  /** 发布前最后一次策略校验；此时临时文件已 fsync 且句柄已关闭。 */
+  beforeRename?: (temporaryPath: string) => void | Promise<void>;
+}
+
+/** 发布策略抛出的现场状态；由 commitAtomicFile 决定是否清理临时文件。 */
+export interface AtomicPublishFailure {
+  readonly published?: boolean;
+  readonly preserveTemporary?: boolean;
+}
+
 export interface QuarantinedJson {
   originalPath: string;
   quarantinePath: string;
@@ -56,29 +81,80 @@ export async function writeJsonAtomic(
 export async function writeFileAtomic(
   path: string,
   content: string | Buffer,
-  options: AtomicJsonWriteOptions = {},
+  options: AtomicFileWriteOptions = {},
 ): Promise<void> {
   const plan = planAtomicWrite(path, options);
-  await mkdir(plan.directory, { recursive: true, mode: plan.directoryMode });
-  await chmod(plan.directory, plan.directoryMode);
+  if (options.manageDirectory !== false) {
+    await mkdir(plan.directory, { recursive: true, mode: plan.directoryMode });
+    await chmod(plan.directory, plan.directoryMode);
+  }
 
   let handle: FileHandle | undefined;
-  let published = false;
   try {
     handle = await openWithTransientRetry(() => open(plan.temporaryPath, "wx", plan.fileMode));
     await handle.writeFile(content);
     if (plan.durability !== "none") await handle.sync();
     await handle.close();
     handle = undefined;
-
-    await renameWithTransientRetry(plan.temporaryPath, plan.target);
-    published = true;
-    await chmod(plan.target, plan.fileMode);
-    if (plan.durability === "file-and-directory") await syncDirectory(plan.directory);
-  } finally {
+  } catch (error) {
     await handle?.close().catch(() => undefined);
-    if (!published) await unlink(plan.temporaryPath).catch(() => undefined);
+    await unlink(plan.temporaryPath).catch(() => undefined);
+    throw error;
   }
+
+  const beforeRename = options.beforeRename;
+  await commitAtomicFile(plan.temporaryPath, plan.target, {
+    ...(beforeRename ? { beforeRename: () => beforeRename(plan.temporaryPath) } : {}),
+    afterRename: async (target) => {
+      await chmod(target, plan.fileMode);
+      if (plan.durability === "file-and-directory") await syncDirectory(plan.directory);
+    },
+  });
+}
+
+/**
+ * 统一发布阶段：策略层准备好临时文件后只调用一次本函数。
+ * 默认 rename；可注入 Windows DACL/备份替换与身份校验清理。
+ */
+export async function commitAtomicFile(
+  temporaryPath: string,
+  targetPath: string,
+  strategy: AtomicCommitStrategy = {},
+): Promise<void> {
+  let published = false;
+  let preserveTemporary = false;
+  try {
+    await strategy.beforeRename?.();
+    await (strategy.publish ?? renameWithTransientRetry)(temporaryPath, targetPath);
+    published = true;
+    await strategy.afterRename?.(targetPath);
+  } catch (error) {
+    if (isAtomicPublishFailure(error)) {
+      published = error.published ?? false;
+      preserveTemporary = error.preserveTemporary ?? false;
+    }
+    throw error;
+  } finally {
+    if (!published && !preserveTemporary) {
+      if (strategy.discard) {
+        try {
+          await strategy.discard(temporaryPath);
+        } catch {
+          // 清理策略失败不覆盖发布阶段的原始错误。
+        }
+      } else {
+        await unlink(temporaryPath).catch(() => undefined);
+      }
+    }
+  }
+}
+
+function isAtomicPublishFailure(error: unknown): error is AtomicPublishFailure {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    ("published" in error || "preserveTemporary" in error)
+  );
 }
 
 export function writeJsonAtomicSync(
