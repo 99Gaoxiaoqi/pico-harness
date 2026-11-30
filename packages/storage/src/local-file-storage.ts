@@ -1,21 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { isNodeCode } from "@pico/core/errors";
-import { randomUUID } from "node:crypto";
 import { raceWithDeadlineReject, waitForDelay } from "@pico/core/async";
-import {
-  chmodSync,
-  closeSync,
-  existsSync,
-  fsyncSync,
-  lstatSync,
-  mkdirSync,
-  openSync,
-  readFileSync,
-  realpathSync,
-  renameSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { LeaseConflictError, OwnerLease, type OwnerLeaseRecord } from "./owner-lease.js";
 
@@ -24,9 +9,9 @@ import { LeaseConflictError, OwnerLease, type OwnerLeaseRecord } from "./owner-l
  *
  * 目录锁仪式(.storage/lock)、commit.json 自研 WAL、JSONL 读写器与能力探针
  * 已整体退役——跨进程互斥由 pico.sqlite 的 BEGIN IMMEDIATE + busy_timeout 接管。
- * 保留的是仍被 sqlite 模块与其他文件面组件使用的原语:私有目录/原子写、
- * 0600 断言、FileStorageIntegrityError,以及低频文件面(agent-recovery
- * launch-intent)所需的异步 OwnerLease 文件锁。
+ * 保留的是仍被 sqlite 模块与其他文件面组件使用的原语:私有目录、0600 断言、
+ * FileStorageIntegrityError,以及低频文件面(agent-recovery launch-intent)
+ * 所需的异步 OwnerLease 文件锁。原子 commit 统一由 ./atomic-json.ts 提供。
  */
 
 const DEFAULT_LOCK_TIMEOUT_MS = 5_000;
@@ -117,36 +102,6 @@ export async function withFileLock<Result>(
   }
 }
 
-export function writeJsonAtomicSync(path: string, value: unknown): void {
-  writeFileAtomicSync(path, Buffer.from(`${JSON.stringify(value, null, 2)}\n`, "utf8"));
-}
-
-export function writeFileAtomicSync(path: string, content: string | Buffer): void {
-  const target = resolve(path);
-  const directory = dirname(target);
-  const temporaryPath = join(
-    directory,
-    `.${basename(target)}.${process.pid}.${Date.now()}.${randomUUID()}.tmp`,
-  );
-  mkdirPrivateSync(directory);
-  let descriptor: number | undefined;
-  let published = false;
-  try {
-    descriptor = openSync(temporaryPath, "wx", 0o600);
-    writeFileSync(descriptor, content);
-    fsyncSync(descriptor);
-    closeSync(descriptor);
-    descriptor = undefined;
-    renameSync(temporaryPath, target);
-    published = true;
-    chmodSync(target, 0o600);
-    syncDirectorySync(directory);
-  } finally {
-    if (descriptor !== undefined) closeSync(descriptor);
-    if (!published) removeTemporaryFileSync(temporaryPath);
-  }
-}
-
 export function readJsonFileSync(path: string): unknown {
   assertPrivateDataFileSync(path);
   return JSON.parse(readFileSync(path, "utf8")) as unknown;
@@ -155,39 +110,6 @@ export function readJsonFileSync(path: string): unknown {
 export function mkdirPrivateSync(path: string): void {
   mkdirSync(path, { recursive: true, mode: 0o700 });
   chmodSync(path, 0o700);
-}
-
-const UNSUPPORTED_DIRECTORY_SYNC_CODES = new Set([
-  "EACCES",
-  "EINVAL",
-  "EISDIR",
-  "ENOTSUP",
-  "EPERM",
-]);
-
-/**
- * 目录 fsync 在部分文件系统（Windows NTFS、网络盘、容器挂载）上不被支持。
- * 与异步 syncDirectory 的既有降级模式一致：这些 errno 视为 best-effort 跳过，
- * 其余错误照常抛出。对齐 atomic-json / blob-store / session 等 8+ 处 async 兄弟实现。
- */
-export function isUnsupportedDirectorySync(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    UNSUPPORTED_DIRECTORY_SYNC_CODES.has(String((error as { code?: unknown }).code))
-  );
-}
-
-export function syncDirectorySync(directory: string): void {
-  const descriptor = openSync(directory, "r");
-  try {
-    fsyncSync(descriptor);
-  } catch (error) {
-    if (!isUnsupportedDirectorySync(error)) throw error;
-  } finally {
-    closeSync(descriptor);
-  }
 }
 
 export function assertPrivateDataFileSync(path: string): void {
@@ -281,12 +203,4 @@ async function waitForLocalLockTurn(
     () =>
       new FileLockTimeoutError(`Timed out waiting for in-process file lock ${lockPath}`, lockPath),
   );
-}
-
-function removeTemporaryFileSync(path: string): void {
-  try {
-    unlinkSync(path);
-  } catch (error) {
-    if (!isNodeCode(error, "ENOENT")) throw error;
-  }
 }

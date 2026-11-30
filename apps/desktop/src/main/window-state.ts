@@ -1,5 +1,6 @@
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { writeJsonAtomic } from "@pico/storage";
 import { screen, type Rectangle } from "electron";
 
 const DEFAULT_BOUNDS = { width: 1280, height: 820 } as const;
@@ -34,9 +35,7 @@ export class WindowStateStore {
   }
 
   async write(state: StoredWindowState): Promise<void> {
-    const temporaryPath = `${this.path}.tmp`;
-    await writeFile(temporaryPath, `${JSON.stringify(state)}\n`, { encoding: "utf8", mode: 0o600 });
-    await rename(temporaryPath, this.path);
+    await writeJsonAtomic(this.path, state);
   }
 }
 

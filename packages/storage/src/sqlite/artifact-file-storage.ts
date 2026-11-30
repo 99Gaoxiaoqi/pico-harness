@@ -16,7 +16,8 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { FileStorageIntegrityError, isUnsupportedDirectorySync } from "../local-file-storage.js";
+import { isUnsupportedDirectorySync } from "../atomic-json.js";
+import { FileStorageIntegrityError } from "../local-file-storage.js";
 
 /** Managed immutable files. SQLite owns identities and references, never file bytes. */
 export function artifactBlobRelativePath(digest: string): string {

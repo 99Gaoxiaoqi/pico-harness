@@ -10,12 +10,12 @@ import {
   type RecoverableTaskAdapter,
   type RecoverableTaskResumeContext,
 } from "@pico/runtime/recoverable-task";
+import { writeJsonAtomicSync } from "@pico/storage";
 import {
   FileStorageIntegrityError,
   mkdirPrivateSync,
   readJsonFileSync,
   withFileLock,
-  writeJsonAtomicSync,
 } from "@pico/storage/local-file-storage";
 import {
   RUNTIME_EVENT_SCHEMA_VERSION,

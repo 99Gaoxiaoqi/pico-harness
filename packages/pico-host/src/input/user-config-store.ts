@@ -8,7 +8,6 @@ import {
   mkdir,
   open,
   readdir,
-  rename,
   unlink,
   type FileHandle,
 } from "node:fs/promises";
@@ -17,6 +16,7 @@ import {
   normalizePicoSubagentSettings,
   type PicoSubagentSettings,
 } from "@pico/protocol/subagent-settings";
+import { renameWithTransientRetry } from "@pico/storage";
 import { resolvePicoHome } from "../pico-paths.js";
 import type { ModelProviderConfig } from "../provider/model-router.js";
 import { parseModelProviderConfigs, parseModelRouteId } from "./pico-config.js";
@@ -27,7 +27,6 @@ const FILE_MODE = 0o600;
 const DEFAULT_LOCK_TIMEOUT_MS = 2_000;
 const DEFAULT_STALE_LOCK_MS = 30_000;
 const LOCK_RETRY_MS = 10;
-const WINDOWS_RENAME_RETRY_DELAYS_MS = [25, 50, 100, 200, 400, 800] as const;
 const USER_CONFIG_TEMPORARY_NAME =
   /^\.config\.json\.[1-9]\d*\.\d+\.[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.tmp$/u;
 
@@ -463,25 +462,12 @@ export class UserConfigStore {
       await handle.close();
       handle = undefined;
 
-      for (let attempt = 0; ; attempt += 1) {
-        // The lock protects cooperating writers; a Windows reader or indexer can
-        // still transiently deny replacement. Recheck the lock and exact revision
-        // after every wait so a retry cannot publish over an external change.
-        await beforePublish();
-        try {
-          await rename(temporaryPath, this.filePath);
-          break;
-        } catch (error) {
-          if (
-            process.platform !== "win32" ||
-            (!isErrnoCode(error, "EPERM") && !isErrnoCode(error, "EACCES")) ||
-            attempt >= WINDOWS_RENAME_RETRY_DELAYS_MS.length
-          ) {
-            throw error;
-          }
-          await waitForDelay(WINDOWS_RENAME_RETRY_DELAYS_MS[attempt]!);
-        }
-      }
+      // The lock protects cooperating writers; a Windows reader or indexer can
+      // still transiently deny replacement. Recheck the lock and exact revision
+      // before every attempt so a retry cannot publish over an external change.
+      await renameWithTransientRetry(temporaryPath, this.filePath, {
+        beforeAttempt: beforePublish,
+      });
       published = true;
       await syncDirectory(this.directoryPath);
     } finally {
