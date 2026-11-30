@@ -11,10 +11,10 @@
 | ------ | ------ | -------------------------------------------------------------------------------------- | ------ | --------------------------- |
 | DEV-01 | 门禁   | 超时白名单 38 条中 22 条指向不存在的 `src/*`                                           | 高     | GOV-01                      |
 | DEV-02 | 门禁   | cycle 检查不解析同包 `@pico/<pkg>` 自引用，隐藏 2 个值循环                             | 高     | GOV-01/GOV-03               |
-| DEV-03 | 门禁   | 包层依赖规则不覆盖 apps；`desktop → cli` 无规则可依                                    | 高     | GOV-01/GOV-16               |
+| DEV-03 | 门禁   | （已治理）apps 已纳入层规则；`desktop → cli` 已消除                                    | 高     | GOV-01/GOV-16               |
 | DEV-04 | 公开面 | pico-host 211 subpath exports / 114 条 `export *`；35 个无外部消费者                   | 高     | GOV-14                      |
 | DEV-05 | 公开面 | CLI 88 subpath exports；43 个无外部消费者                                              | 中     | GOV-14                      |
-| DEV-06 | 边界   | Desktop 向 CLI 反向依赖命令值实现                                                      | 高     | GOV-16                      |
+| DEV-06 | 边界   | （已治理）Desktop 曾向 CLI 反向依赖命令值实现                                          | 高     | GOV-16                      |
 | DEV-07 | 边界   | CLI 直接导入 41 个 host 模块，“瘦客户端”叙述不可验证                                   | 高     | GOV-17                      |
 | DEV-08 | 边界   | 外壳导入执行内核工具（`runtime/deadline` 等）                                          | 中     | GOV-08                      |
 | DEV-09 | 边界   | remote-gateway 直接依赖 host 具体服务而非端口                                          | 中     | GOV-17                      |
@@ -111,6 +111,9 @@ mobile 专用脚本。实际存在 `desktop → cli`（9）、`desktop → runti
 `plugins/*`、`input/*` 通配导出需先确认插件/测试是否依赖。
 
 ### DEV-06 Desktop → CLI 反向依赖（高，P4）
+
+> 已治理（GOV-16）：Slash Command 契约与 UI-free 实现迁入 `@pico/commands`，
+> Desktop 三个运行面禁止导入 `@pico/cli`；见 ADR-0015。
 
 `apps/desktop/src/main/command-service.ts` 值导入 `@pico/cli/client-commands`、
 `command-registry`、`command-availability`；preload/renderer 类型导入

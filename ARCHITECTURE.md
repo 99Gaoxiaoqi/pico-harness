@@ -578,7 +578,6 @@ remote-relay        → （无 @pico/* 依赖）
 
 当前已知例外（已由门禁显式允许，修复任务见 `docs/architecture/task-pool.md`）：
 
-- `apps/desktop → @pico/cli`（9 条，Slash Command 契约；GOV-16 迁出后删除）。
 - `cli → @pico/pico-host`（41 条，除连接外还包含只读纯服务/类型；GOV-17 决定是否保留并
   allowlist）。
 
