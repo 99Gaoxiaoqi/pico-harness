@@ -40,39 +40,39 @@
 
 ## 2. 实际声明边（按源包 → 目标包）
 
-| 源 | 目标 | 声明数 | 说明 |
-| --- | --- | ---: | --- |
-| pico-host | runtime | 342 | 执行内核组合；`runtime/deadline` 单点 31 次 |
-| pico-host | core | 176 | 契约 |
-| pico-host | pico-host | 213 | 自引用（相对 + `@pico/pico-host/*`） |
-| pico-host | storage | 110 | Store/SQLite |
-| pico-host | protocol | 51 | Desktop RPC 参数/结果 |
-| pico-host | runtime-host | 14 | 连接/MCP/终端 |
-| runtime | core | 181 | 契约 |
-| runtime | storage | 53 | EventStore/Control/TaskRun |
-| runtime | runtime | 30 | 包内相对 |
-| storage | core | 35 | 契约 |
-| protocol | core | 10 | 契约 |
-| runtime-host | runtime/core | 1 / 1 | 端口/契约 |
-| cli | pico-host | 41 | 见 §4.1 |
-| cli | cli | 28 | 自引用 subpath |
-| cli | core / protocol / runtime / storage / runtime-host | 18 / 13 / 7 / 2 / 1 | 客户端契约 |
-| cli | remote-gateway / transcript-replica | 1 / 1 | 远程子命令 / 副本 |
-| remote-gateway | protocol | 16 | 远程/Relay 协议 |
-| remote-gateway | pico-host | 6 | `LocalRuntimeClient`、workspace 注册/信任/路径 |
-| remote-gateway | runtime / storage | 2 / 1 | deadline / local-file-storage |
-| remote-client | protocol | 7 | 客户端协议 |
-| transcript-replica | protocol | 1 | 订阅帧类型 |
-| apps/desktop | protocol | 70 | Renderer/Main 共享 wire 契约 |
-| apps/desktop | pico-host | 13 | Main 侧 daemon/MCP/路径 |
-| apps/desktop | cli | 9 | 命令契约/注册表（跨外壳） |
-| apps/desktop | core | 9 | 纯契约/运行时状态 |
-| apps/desktop | runtime | 6 | **主要是 `deadline`（4）** |
-| apps/desktop | remote-gateway | 5 | gateway 子进程/管理 |
-| apps/desktop | transcript-replica / runtime-host / storage | 3 / 2 / 1 | 客户端副本 / 端口 / 浏览器 URL store |
-| apps/mobile | protocol | 39 | 全部走 `@pico/protocol/mobile|remote` |
-| apps/mobile | transcript-replica / remote-client | 4 / 2 | 副本 / 传输 |
-| 根 `src` | pico-host / cli | 3 / 2 | 进程入口 |
+| 源                 | 目标                                               |              声明数 | 说明                                           |
+| ------------------ | -------------------------------------------------- | ------------------: | ---------------------------------------------- | ------- |
+| pico-host          | runtime                                            |                 342 | 执行内核组合；`runtime/deadline` 单点 31 次    |
+| pico-host          | core                                               |                 176 | 契约                                           |
+| pico-host          | pico-host                                          |                 213 | 自引用（相对 + `@pico/pico-host/*`）           |
+| pico-host          | storage                                            |                 110 | Store/SQLite                                   |
+| pico-host          | protocol                                           |                  51 | Desktop RPC 参数/结果                          |
+| pico-host          | runtime-host                                       |                  14 | 连接/MCP/终端                                  |
+| runtime            | core                                               |                 181 | 契约                                           |
+| runtime            | storage                                            |                  53 | EventStore/Control/TaskRun                     |
+| runtime            | runtime                                            |                  30 | 包内相对                                       |
+| storage            | core                                               |                  35 | 契约                                           |
+| protocol           | core                                               |                  10 | 契约                                           |
+| runtime-host       | runtime/core                                       |               1 / 1 | 端口/契约                                      |
+| cli                | pico-host                                          |                  41 | 见 §4.1                                        |
+| cli                | cli                                                |                  28 | 自引用 subpath                                 |
+| cli                | core / protocol / runtime / storage / runtime-host | 18 / 13 / 7 / 2 / 1 | 客户端契约                                     |
+| cli                | remote-gateway / transcript-replica                |               1 / 1 | 远程子命令 / 副本                              |
+| remote-gateway     | protocol                                           |                  16 | 远程/Relay 协议                                |
+| remote-gateway     | pico-host                                          |                   6 | `LocalRuntimeClient`、workspace 注册/信任/路径 |
+| remote-gateway     | runtime / storage                                  |               2 / 1 | deadline / local-file-storage                  |
+| remote-client      | protocol                                           |                   7 | 客户端协议                                     |
+| transcript-replica | protocol                                           |                   1 | 订阅帧类型                                     |
+| apps/desktop       | protocol                                           |                  70 | Renderer/Main 共享 wire 契约                   |
+| apps/desktop       | pico-host                                          |                  13 | Main 侧 daemon/MCP/路径                        |
+| apps/desktop       | cli                                                |                   9 | 命令契约/注册表（跨外壳）                      |
+| apps/desktop       | core                                               |                   9 | 纯契约/运行时状态                              |
+| apps/desktop       | runtime                                            |                   6 | **主要是 `deadline`（4）**                     |
+| apps/desktop       | remote-gateway                                     |                   5 | gateway 子进程/管理                            |
+| apps/desktop       | transcript-replica / runtime-host / storage        |           3 / 2 / 1 | 客户端副本 / 端口 / 浏览器 URL store           |
+| apps/mobile        | protocol                                           |                  39 | 全部走 `@pico/protocol/mobile                  | remote` |
+| apps/mobile        | transcript-replica / remote-client                 |               4 / 2 | 副本 / 传输                                    |
+| 根 `src`           | pico-host / cli                                    |               3 / 2 | 进程入口                                       |
 
 相关 manifest 与门禁：`scripts/check-architecture-boundaries.mjs` 的
 `PACKAGE_DEPENDENCY_LAYERS` 允许上述边（`cli` 显式允许 `pico-host`；
@@ -85,9 +85,9 @@
 `scanTypeScriptValueImportCycles` 只解析**相对** import，对 `@pico/<同包>` 自引用不可见。
 因此门禁报告 0 值循环，但实际存在 2 个：
 
-| 循环 | 边 | 性质 |
-| --- | --- | --- |
-| `packages/cli/src/session-args.ts` ↔ `packages/cli/src/index.ts` | `session-args` 值导入 `@pico/cli`（index）；index `export * from "./session-args.js"` | 包索引自引用 |
+| 循环                                                                                                                                                                                                                                                     | 边                                                                                           | 性质                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------- |
+| `packages/cli/src/session-args.ts` ↔ `packages/cli/src/index.ts`                                                                                                                                                                                         | `session-args` 值导入 `@pico/cli`（index）；index `export * from "./session-args.js"`        | 包索引自引用          |
 | `pico-host` 7 模块环：`atomic-memory-runtime` → `index` → `execution-learning-host` → `atomic-memory-runtime`；`session-permissions` → `index`；`execution-learning-*` → `session-permissions`；`desktop-atomic-memory-service` → `execution-learning-*` | `resolvePicoPaths`、`sessionScopeKey`、`resolvePicoHome` 从 `@pico/pico-host`（index）值导入 | 包索引自引用 + 领域环 |
 
 修复方向：直接导入具体模块（如 `./pico-paths.js`、`./session-scope.js`），并让门禁解析
@@ -111,12 +111,12 @@
 
 ### 4.1 CLI → pico-host（41 条声明）
 
-| 类别 | 例子 | 当前用途 | 风险 |
-| --- | --- | --- | --- |
-| 纯类型 | `file-history`, `file-history-runtime`, `global-approval-manager`, `ask-user-tool`, `transcript-event-store` | TUI 展示/审批/回滚 UI 状态 | 类型定义在 host，CLI 编译依赖 host 公开面 |
-| 纯函数 | `transcript-tool-result-hydration`, `transcript-event-store`（project/hydrate）, `pico-paths`, `session-resolver` | CLI 本地投影/路径/会话解析 | 投影所有权在 host；与 `transcript-replica` 职责重叠 |
-| 有状态本地服务 | `FileIndex`（`client-repl.tsx` 值导入） | `@` 文件补全，本地 `git ls-files` | TUI 进程直接做文件系统工作，不经过 daemon；只读但突破“瘦客户端”叙述 |
-| 连接 | `LocalRuntimeClient`, `pico-paths` | daemon 连接 | 合法 |
+| 类别           | 例子                                                                                                              | 当前用途                          | 风险                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------- |
+| 纯类型         | `file-history`, `file-history-runtime`, `global-approval-manager`, `ask-user-tool`, `transcript-event-store`      | TUI 展示/审批/回滚 UI 状态        | 类型定义在 host，CLI 编译依赖 host 公开面                           |
+| 纯函数         | `transcript-tool-result-hydration`, `transcript-event-store`（project/hydrate）, `pico-paths`, `session-resolver` | CLI 本地投影/路径/会话解析        | 投影所有权在 host；与 `transcript-replica` 职责重叠                 |
+| 有状态本地服务 | `FileIndex`（`client-repl.tsx` 值导入）                                                                           | `@` 文件补全，本地 `git ls-files` | TUI 进程直接做文件系统工作，不经过 daemon；只读但突破“瘦客户端”叙述 |
+| 连接           | `LocalRuntimeClient`, `pico-paths`                                                                                | daemon 连接                       | 合法                                                                |
 
 `ARCHITECTURE.md §2.1` 叙述“TUI 只经 LocalRuntimeClient”，与上述事实不完全一致；
 `architecture-invariants.test.ts` D14 只禁止引擎装配面，不禁止纯 host 服务。见 GOV-17。
@@ -165,25 +165,25 @@
 
 ## 5. 共享可变状态（进程级）
 
-| 位置 | 状态 | 分类 |
-| --- | --- | --- |
-| `runtime/session-manager-state.ts` | `sessionDrains` Map、`sessionManagerOwners` Map | 进程内所有权/排空锁；durable 身份由 storage root+sessionId 构造 |
-| `runtime/runtime-run.ts` | `externalMessageCommitTails`、`forkBootstrapTails` | 进程内串行化尾队列 |
-| `runtime/token-counter.ts` | token 计数缓存 | 纯缓存（可丢失） |
-| `storage/local-file-storage.ts` | `localAsyncLockTails` | 进程内文件锁队列 |
-| `storage/file-history-mutation-lease.ts` | `localMutationTails` | 进程内文件变更租约 |
-| `storage/sqlite/sqlite-database.ts` | `owners`（数据库 owner 状态） | 进程内 DB 生命周期；跨进程由 SQLite/lease 约束 |
-| `storage/sqlite/sqlite-runtime-control-store.ts` | `activeControlWrites` | 活跃事务表 |
-| `pico-host/input/session-settings.ts` | `settingsBySession` | **评审**：内存 session 设置缓存与 durable settings 的一致性 |
-| `pico-host/atomic-memory-runtime.ts` | `pendingAutomaticExtractions`、`pendingExplicitExtractions`、`registeredAutomaticExtractionLifecycles` | daemon 级调度状态；持久 job 存在 DB，进程状态需可重建 |
-| `pico-host/execution-learning-host.ts` / `execution-learning-worker.ts` | `hostConfigurations`、`workers` | 进程注册表；关停/重启需清理 |
-| `pico-host/provider/model-router.ts` | `discoveredCatalogs`（≤64，按连接+凭证作用域） | 设计性缓存，已有注释约束不持久化 |
-| `pico-host/client-capability-grants.ts` | `globalDurableClientCapabilityGrants` 单例 | **评审**：全局授权权威是否只应有一个实例 |
-| `pico-host/desktop-interaction-store.ts` | `fileQueues` | 进程内写队列 |
-| `apps/desktop/src/renderer/conversation/useFileDraft.ts` / `usePersistentDraft.ts` | 模块级 drafts/listeners | UI 草稿，非业务事实；脱离 RuntimeContext |
-| `apps/desktop/src/renderer/workbar-panels/TerminalPanelController.tsx` | `terminalInstances` Map | xterm 生命周期缓存 |
-| `apps/desktop/src/renderer/review-operation-storage.ts` | `memory` Map | UI 操作幂等缓存 |
-| `apps/desktop/src/renderer/SideChatPanelController.tsx` | `deferredCleanup` Map | UI 清理定时器 |
+| 位置                                                                               | 状态                                                                                                   | 分类                                                            |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `runtime/session-manager-state.ts`                                                 | `sessionDrains` Map、`sessionManagerOwners` Map                                                        | 进程内所有权/排空锁；durable 身份由 storage root+sessionId 构造 |
+| `runtime/runtime-run.ts`                                                           | `externalMessageCommitTails`、`forkBootstrapTails`                                                     | 进程内串行化尾队列                                              |
+| `runtime/token-counter.ts`                                                         | token 计数缓存                                                                                         | 纯缓存（可丢失）                                                |
+| `storage/local-file-storage.ts`                                                    | `localAsyncLockTails`                                                                                  | 进程内文件锁队列                                                |
+| `storage/file-history-mutation-lease.ts`                                           | `localMutationTails`                                                                                   | 进程内文件变更租约                                              |
+| `storage/sqlite/sqlite-database.ts`                                                | `owners`（数据库 owner 状态）                                                                          | 进程内 DB 生命周期；跨进程由 SQLite/lease 约束                  |
+| `storage/sqlite/sqlite-runtime-control-store.ts`                                   | `activeControlWrites`                                                                                  | 活跃事务表                                                      |
+| `pico-host/input/session-settings.ts`                                              | `settingsBySession`                                                                                    | **评审**：内存 session 设置缓存与 durable settings 的一致性     |
+| `pico-host/atomic-memory-runtime.ts`                                               | `pendingAutomaticExtractions`、`pendingExplicitExtractions`、`registeredAutomaticExtractionLifecycles` | daemon 级调度状态；持久 job 存在 DB，进程状态需可重建           |
+| `pico-host/execution-learning-host.ts` / `execution-learning-worker.ts`            | `hostConfigurations`、`workers`                                                                        | 进程注册表；关停/重启需清理                                     |
+| `pico-host/provider/model-router.ts`                                               | `discoveredCatalogs`（≤64，按连接+凭证作用域）                                                         | 设计性缓存，已有注释约束不持久化                                |
+| `pico-host/client-capability-grants.ts`                                            | `globalDurableClientCapabilityGrants` 单例                                                             | **评审**：全局授权权威是否只应有一个实例                        |
+| `pico-host/desktop-interaction-store.ts`                                           | `fileQueues`                                                                                           | 进程内写队列                                                    |
+| `apps/desktop/src/renderer/conversation/useFileDraft.ts` / `usePersistentDraft.ts` | 模块级 drafts/listeners                                                                                | UI 草稿，非业务事实；脱离 RuntimeContext                        |
+| `apps/desktop/src/renderer/workbar-panels/TerminalPanelController.tsx`             | `terminalInstances` Map                                                                                | xterm 生命周期缓存                                              |
+| `apps/desktop/src/renderer/review-operation-storage.ts`                            | `memory` Map                                                                                           | UI 操作幂等缓存                                                 |
+| `apps/desktop/src/renderer/SideChatPanelController.tsx`                            | `deferredCleanup` Map                                                                                  | UI 清理定时器                                                   |
 
 判定标准：能否在进程重启后从 durable 源重建；不能且影响业务结果的，应迁移；
 能重建且只影响体验的，可保留但需命名 `@process-local-cache`。
@@ -192,29 +192,29 @@
 
 统计：`apps/desktop/src/renderer` 内相对 import 的入度（13 个自建模块 + 子域）。
 
-| 模块 | 入度 | 事实 |
-| --- | ---: | --- |
-| `components.tsx` | 35 | 通用 Button/IconButton 与产品组件（CapabilityList/WorkspaceModeBadge）混放，10 个导出 |
-| `model.ts` | 31 | `AppData`/View 类型中心（442 行） |
-| `workspace-session.ts` | 24 | 路由/工作区会话 key 与展示名 |
-| `ui-controls.tsx` | 24 | 表单原语（TextField/Select/Switch/Checkbox） |
-| `runtime.ts` | 17（另经 `runtime-context` 15） | 4,749 行单 store：连接/数据/错误/待发送/文件/记忆/经验/用量/终端交互 |
-| `conversation/types.ts` | 15 | 会话视图类型 |
-| `confirm-dialog.tsx` | 12 | 全局确认框（近期已统一） |
-| `workbar-runtime.ts` | 12 | 工作栏 RPC 适配 |
-| `runtime-projections/values.ts` | 10 | `stringValue/numberValue/recordArray` 本地 JSON guard（`isRecord` 已收敛到 core） |
-| `view-format.ts` | 10 | 展示格式化 |
+| 模块                            |                            入度 | 事实                                                                                  |
+| ------------------------------- | ------------------------------: | ------------------------------------------------------------------------------------- |
+| `components.tsx`                |                              35 | 通用 Button/IconButton 与产品组件（CapabilityList/WorkspaceModeBadge）混放，10 个导出 |
+| `model.ts`                      |                              31 | `AppData`/View 类型中心（442 行）                                                     |
+| `workspace-session.ts`          |                              24 | 路由/工作区会话 key 与展示名                                                          |
+| `ui-controls.tsx`               |                              24 | 表单原语（TextField/Select/Switch/Checkbox）                                          |
+| `runtime.ts`                    | 17（另经 `runtime-context` 15） | 4,749 行单 store：连接/数据/错误/待发送/文件/记忆/经验/用量/终端交互                  |
+| `conversation/types.ts`         |                              15 | 会话视图类型                                                                          |
+| `confirm-dialog.tsx`            |                              12 | 全局确认框（近期已统一）                                                              |
+| `workbar-runtime.ts`            |                              12 | 工作栏 RPC 适配                                                                       |
+| `runtime-projections/values.ts` |                              10 | `stringValue/numberValue/recordArray` 本地 JSON guard（`isRecord` 已收敛到 core）     |
+| `view-format.ts`                |                              10 | 展示格式化                                                                            |
 
 God 组件：
 
-| 文件 | 行数 | 观察 |
-| --- | ---: | --- |
-| `renderer/runtime.ts` | 4,749 | 44 个 hooks（useState/useRef/useEffect/useCallback/useMemo），所有 domain actions 与加载代数护栏 |
-| `renderer/pages/ConversationPage.tsx` | 2,134 | 29 个 hooks；提交、模式切换、编辑、审批、工作栏、快捷键、引述、项目选择集中 |
-| `renderer/AppShell.tsx` | 987 | 侧栏/路由/会话动作/通知/布局 |
-| `renderer/conversation/ConversationTranscript.tsx` | 1,225 | 虚拟转录/滚动/折叠/内联媒体 |
-| `renderer/TaskExperiencePanel.tsx` | 1,902 | 经验列表/详情/反馈/验证 |
-| `renderer/MemoryPage.tsx` | 1,814 | 记忆列表/设置/治理 |
+| 文件                                               |  行数 | 观察                                                                                             |
+| -------------------------------------------------- | ----: | ------------------------------------------------------------------------------------------------ |
+| `renderer/runtime.ts`                              | 4,749 | 44 个 hooks（useState/useRef/useEffect/useCallback/useMemo），所有 domain actions 与加载代数护栏 |
+| `renderer/pages/ConversationPage.tsx`              | 2,134 | 29 个 hooks；提交、模式切换、编辑、审批、工作栏、快捷键、引述、项目选择集中                      |
+| `renderer/AppShell.tsx`                            |   987 | 侧栏/路由/会话动作/通知/布局                                                                     |
+| `renderer/conversation/ConversationTranscript.tsx` | 1,225 | 虚拟转录/滚动/折叠/内联媒体                                                                      |
+| `renderer/TaskExperiencePanel.tsx`                 | 1,902 | 经验列表/详情/反馈/验证                                                                          |
+| `renderer/MemoryPage.tsx`                          | 1,814 | 记忆列表/设置/治理                                                                               |
 
 `runtime-projections/values.ts` 与 `workbar-values.ts` 曾各自定义 `isRecord`（GOV-05 已删除，
 改由 `@pico/core` 提供），仍保留 `stringValue/numberValue` 等值转换辅助。

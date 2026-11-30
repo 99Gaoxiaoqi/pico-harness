@@ -10,12 +10,12 @@
 
 ### 0.1 批次
 
-| 批次 | 目标 | 任务 |
-| --- | --- | --- |
-| W0 基础 | 门禁、原语、循环、构建、决策 | GOV-01/02/03/04/32/34 |
-| W1 删除重复 | 每次删除一类平行实现 | GOV-05/06/07/08/09/10/11/12/13/15/23/31/33 |
-| W2 边界重划 | 公开面、外壳/宿主、宿主 god 服务 | GOV-14/16/17/18/19/25/26/27/28/29 |
-| W3 状态与命名 | Renderer 拆分、页面拆分、命名 | GOV-20/21/22/24/30 |
+| 批次          | 目标                             | 任务                                       |
+| ------------- | -------------------------------- | ------------------------------------------ |
+| W0 基础       | 门禁、原语、循环、构建、决策     | GOV-01/02/03/04/32/34                      |
+| W1 删除重复   | 每次删除一类平行实现             | GOV-05/06/07/08/09/10/11/12/13/15/23/31/33 |
+| W2 边界重划   | 公开面、外壳/宿主、宿主 god 服务 | GOV-14/16/17/18/19/25/26/27/28/29          |
+| W3 状态与命名 | Renderer 拆分、页面拆分、命名    | GOV-20/21/22/24/30                         |
 
 ### 0.2 串行/并行规则
 
@@ -48,42 +48,42 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ## 1. 任务索引
 
-| ID | 标题 | 原则 | 规模 | 优先级 | 依赖 | 并行组 |
-| --- | --- | --- | --- | --- | --- | --- |
-| GOV-01 | 门禁硬化：自引用、cycle、apps、死白名单 | P7/P4 | S | P0 | — | gate |
-| GOV-02 | core 纯原语基座（json/errors/backoff/text） | P1/P2 | M | P0 | — | core-exports |
-| GOV-03 | 消除 2 个自引用值循环 | P4/P7 | S | P1 | GOV-01 | gate |
-| GOV-04 | 统一 tsconfig 基座与严格度 | P7 | M | P1 | — | build |
-| GOV-05 | 收敛 `isRecord`/`errorMessage`/`isNodeCode` | P1/P2/P6 | M | P0 | GOV-02 | helpers |
-| GOV-06 | 收敛格式化/截断/哈希工具 | P1/P2/P6 | S | P1 | GOV-02 | helpers |
-| GOV-07 | 退避/重试计算统一 | P1/P2 | S/M | P1 | GOV-02 | core-exports |
-| GOV-08 | deadline/async 下沉 core，删双实现 | P1/P4/P6 | M | P0 | GOV-02 | core-exports |
-| GOV-09 | 原子写 phase 1：storage sync + Desktop 偏好 | P1/P2 | M | P1 | — | storage |
-| GOV-10 | 原子写 phase 2：secure/workspace 策略层 | P1/P2 | M | P2 | GOV-09 | storage |
-| GOV-11 | 版本化 JSON 配置 Store primitive | P1/P2 | M | P1 | GOV-09 | storage |
-| GOV-12 | Media 引用 `registeredMedia` 收敛 | P1/P6 | S | P1 | GOV-02 | media |
-| GOV-13 | Transcript 入口类型单一来源 | P1/P2 | M | P0 | — | transcript |
-| GOV-14 | 公开导出裁剪 + 导出预算测试 | P3/P6 | M | P0 | GOV-01/16 | package-exports |
-| GOV-15 | 删除 `@deprecated` 适配器 | P6 | S | P2 | GOV-14 | package-exports |
-| GOV-16 | 命令契约中立化，消除 desktop→cli | P4/P6 | M | P0 | GOV-01 | package-exports |
-| GOV-17 | CLI↔host 边界决策与 allowlist | P4/P7 | M | P1 | GOV-01 | boundary |
-| GOV-18 | storage 内容语义下沉（Markdown/artifact） | P3/P4 | M | P2 | GOV-12 | storage |
-| GOV-19 | 工作区身份/路径命名收敛 | P1/P5 | S | P2 | — | boundary |
-| GOV-20 | Renderer store phase A：pending-send/文件/Provider | P5/P3 | M | P0 | — | renderer-store |
-| GOV-21 | Renderer store phase B：会话/消息/事件 | P5/P3 | M | P0 | GOV-20 | renderer-store |
-| GOV-22 | Renderer store phase C：记忆/经验/用量 | P5/P3 | M | P0 | GOV-21 | renderer-store |
-| GOV-23 | 设计系统原语拆分 + token 门禁 | P1/P3/P7 | M | P0 | — | renderer-ui |
-| GOV-24 | ConversationPage 拆分 | P5/P3 | M | P1 | GOV-21 | renderer-store |
-| GOV-25 | desktop-runtime-service 拆分 phase 1 | P5/P3 | M | P1 | — | host-services |
-| GOV-26 | agent-runtime 拆分 phase 1 | P5/P3 | M | P1 | — | host-services |
-| GOV-27 | 错误分类/wire 映射 + finishReason | P1/P2 | M | P1 | GOV-02 | core-exports |
-| GOV-28 | 环境变量 schema 与 allowlist | P1/P7 | M | P2 | GOV-02 | host-runtime |
-| GOV-29 | 日志端口与 console 收敛 | P1/P7 | M | P2 | GOV-02 | core-exports |
-| GOV-30 | 命名规则 + 高混淆项重命名 | P5 | S | P2 | — | naming |
-| GOV-31 | 生成物 freshness 门禁 | P1/P7 | S | P2 | — | build |
-| GOV-32 | 架构文档漂移修复 | P1 | S | P1 | — | docs |
-| GOV-33 | 进程级状态标记与评审 | P2/P4 | S/M | P2 | — | state |
-| GOV-34 | 记忆/经验四域所有权 ADR | P1/P4 | S | P1 | — | docs（待确认） |
+| ID     | 标题                                               | 原则     | 规模 | 优先级 | 依赖      | 并行组          |
+| ------ | -------------------------------------------------- | -------- | ---- | ------ | --------- | --------------- |
+| GOV-01 | 门禁硬化：自引用、cycle、apps、死白名单            | P7/P4    | S    | P0     | —         | gate            |
+| GOV-02 | core 纯原语基座（json/errors/backoff/text）        | P1/P2    | M    | P0     | —         | core-exports    |
+| GOV-03 | 消除 2 个自引用值循环                              | P4/P7    | S    | P1     | GOV-01    | gate            |
+| GOV-04 | 统一 tsconfig 基座与严格度                         | P7       | M    | P1     | —         | build           |
+| GOV-05 | 收敛 `isRecord`/`errorMessage`/`isNodeCode`        | P1/P2/P6 | M    | P0     | GOV-02    | helpers         |
+| GOV-06 | 收敛格式化/截断/哈希工具                           | P1/P2/P6 | S    | P1     | GOV-02    | helpers         |
+| GOV-07 | 退避/重试计算统一                                  | P1/P2    | S/M  | P1     | GOV-02    | core-exports    |
+| GOV-08 | deadline/async 下沉 core，删双实现                 | P1/P4/P6 | M    | P0     | GOV-02    | core-exports    |
+| GOV-09 | 原子写 phase 1：storage sync + Desktop 偏好        | P1/P2    | M    | P1     | —         | storage         |
+| GOV-10 | 原子写 phase 2：secure/workspace 策略层            | P1/P2    | M    | P2     | GOV-09    | storage         |
+| GOV-11 | 版本化 JSON 配置 Store primitive                   | P1/P2    | M    | P1     | GOV-09    | storage         |
+| GOV-12 | Media 引用 `registeredMedia` 收敛                  | P1/P6    | S    | P1     | GOV-02    | media           |
+| GOV-13 | Transcript 入口类型单一来源                        | P1/P2    | M    | P0     | —         | transcript      |
+| GOV-14 | 公开导出裁剪 + 导出预算测试                        | P3/P6    | M    | P0     | GOV-01/16 | package-exports |
+| GOV-15 | 删除 `@deprecated` 适配器                          | P6       | S    | P2     | GOV-14    | package-exports |
+| GOV-16 | 命令契约中立化，消除 desktop→cli                   | P4/P6    | M    | P0     | GOV-01    | package-exports |
+| GOV-17 | CLI↔host 边界决策与 allowlist                      | P4/P7    | M    | P1     | GOV-01    | boundary        |
+| GOV-18 | storage 内容语义下沉（Markdown/artifact）          | P3/P4    | M    | P2     | GOV-12    | storage         |
+| GOV-19 | 工作区身份/路径命名收敛                            | P1/P5    | S    | P2     | —         | boundary        |
+| GOV-20 | Renderer store phase A：pending-send/文件/Provider | P5/P3    | M    | P0     | —         | renderer-store  |
+| GOV-21 | Renderer store phase B：会话/消息/事件             | P5/P3    | M    | P0     | GOV-20    | renderer-store  |
+| GOV-22 | Renderer store phase C：记忆/经验/用量             | P5/P3    | M    | P0     | GOV-21    | renderer-store  |
+| GOV-23 | 设计系统原语拆分 + token 门禁                      | P1/P3/P7 | M    | P0     | —         | renderer-ui     |
+| GOV-24 | ConversationPage 拆分                              | P5/P3    | M    | P1     | GOV-21    | renderer-store  |
+| GOV-25 | desktop-runtime-service 拆分 phase 1               | P5/P3    | M    | P1     | —         | host-services   |
+| GOV-26 | agent-runtime 拆分 phase 1                         | P5/P3    | M    | P1     | —         | host-services   |
+| GOV-27 | 错误分类/wire 映射 + finishReason                  | P1/P2    | M    | P1     | GOV-02    | core-exports    |
+| GOV-28 | 环境变量 schema 与 allowlist                       | P1/P7    | M    | P2     | GOV-02    | host-runtime    |
+| GOV-29 | 日志端口与 console 收敛                            | P1/P7    | M    | P2     | GOV-02    | core-exports    |
+| GOV-30 | 命名规则 + 高混淆项重命名                          | P5       | S    | P2     | —         | naming          |
+| GOV-31 | 生成物 freshness 门禁                              | P1/P7    | S    | P2     | —         | build           |
+| GOV-32 | 架构文档漂移修复                                   | P1       | S    | P1     | —         | docs            |
+| GOV-33 | 进程级状态标记与评审                               | P2/P4    | S/M  | P2     | —         | state           |
+| GOV-34 | 记忆/经验四域所有权 ADR                            | P1/P4    | S    | P1     | —         | docs（待确认）  |
 
 ## 2. Top 10 高价值任务（一句话）
 
@@ -100,17 +100,18 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ## 3. 需要产品/架构决策的事项（待确认）
 
-| 决策 | 任务 | 现状 | 选项 |
-| --- | --- | --- | --- |
-| CLI 是否允许进程内直接使用 host 纯服务/本地 FileIndex | GOV-17 | 41 条声明，门禁允许，文档说“经 LocalRuntimeClient” | A 保持瘦客户端（全部走 RPC/纯协议）；B 明确允许只读纯服务并门禁 allowlist |
-| Slash Command 实现的归属 | GOV-16 | 实现位于 `@pico/cli`，Desktop 值依赖 | A 新建 `@pico/commands`；B 契约进 protocol、实现留 CLI 并写 ADR 例外 |
-| 记忆/任务经验/执行学习/反馈是否合并域 | GOV-34 | 四套契约/五套 schema/20+ host 模块共享 `memory.sqlite` | A 保留四域并建所有权表；B 合并执行学习为经验证据子域 |
-| 错误 wire 码是否统一到 core | GOV-27 | 各协议/远端各持 code | A 统一类别 + 各协议投影；B 仅补 finishReason，不动错误码 |
-| `@pico/pico-host` 是否改名/拆包 | 本池不提议 | 211 exports，25 个 desktop 服务 | 仅记录；除非后续证明有独立部署/版本边界 |
+| 决策                                                  | 任务       | 现状                                                   | 选项                                                                      |
+| ----------------------------------------------------- | ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------- |
+| CLI 是否允许进程内直接使用 host 纯服务/本地 FileIndex | GOV-17     | 41 条声明，门禁允许，文档说“经 LocalRuntimeClient”     | A 保持瘦客户端（全部走 RPC/纯协议）；B 明确允许只读纯服务并门禁 allowlist |
+| Slash Command 实现的归属                              | GOV-16     | 实现位于 `@pico/cli`，Desktop 值依赖                   | A 新建 `@pico/commands`；B 契约进 protocol、实现留 CLI 并写 ADR 例外      |
+| 记忆/任务经验/执行学习/反馈是否合并域                 | GOV-34     | 四套契约/五套 schema/20+ host 模块共享 `memory.sqlite` | A 保留四域并建所有权表；B 合并执行学习为经验证据子域                      |
+| 错误 wire 码是否统一到 core                           | GOV-27     | 各协议/远端各持 code                                   | A 统一类别 + 各协议投影；B 仅补 finishReason，不动错误码                  |
+| `@pico/pico-host` 是否改名/拆包                       | 本池不提议 | 211 exports，25 个 desktop 服务                        | 仅记录；除非后续证明有独立部署/版本边界                                   |
 
 ## 4. 任务详情
 
 ### GOV-01 门禁硬化：自引用、cycle、apps、死白名单
+
 - **涉及**：`scripts/check-architecture-boundaries.mjs`、`tests/integration/engineering/architecture-boundaries.test.ts`、`tests/integration/engineering/source-layout-contract.test.ts`。
 - **原则**：P7（可执行约束）、P4。
 - **现状**：cycle 只解析相对 import，同包 `@pico/<pkg>` 自引用边不可见；`HANDWRITTEN_TIMEOUT_WHITELIST` 38 条中 22 条指向不存在的 `src/*`；`sourceArea` 保留 legacy 分支；apps 不在 `PACKAGE_DEPENDENCY_LAYERS`；`MODEL_PROCESS_ENTRYPOINTS` 含 legacy 路径。
@@ -123,6 +124,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无依赖；是 GOV-03/14/16/27 的前置。改门禁文件，独占 gate 串行组。
 
 ### GOV-02 core 纯原语基座
+
 - **涉及**：`packages/core/src/{json,errors,backoff,text}.ts`（新）、`packages/core/src/index.ts`、`packages/core/package.json`、`docs/adr/0012-core-pure-primitives.md`、`tests/integration/engineering/core-primitives.test.ts`。
 - **原则**：P1、P2、P3。
 - **现状**：`core` 是唯一被所有层依赖且零依赖的包；但 `isRecord`/`errorMessage`/退避/截断等通用原语散落各包（D1/D2/D5）。storage 不能依赖 runtime，导致 deadline 在 storage 复制。
@@ -135,6 +137,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无依赖；core-exports 串行组起点。阻塞 GOV-05/06/07/08/27/28/29。
 
 ### GOV-03 消除 2 个自引用值循环
+
 - **涉及**：`packages/pico-host/src/atomic-memory-runtime.ts`、`session-permissions.ts`、`session-runtime.ts`、`packages/cli/src/session-args.ts`、`packages/runtime/src/runtime-run.ts`（动态自引用）。
 - **原则**：P4、P7。
 - **现状**：三处 host 文件从 `@pico/pico-host`（index）值导入 `resolvePicoPaths`/`sessionScopeKey`/`resolvePicoHome`，形成 7 模块环；`cli/session-args.ts` 从 `@pico/cli`（index）导入 `parseCliSessionArguments`，与 index 的 re-export 成环。`runtime-run.ts:1339` 用动态 `import("@pico/runtime/session-runtime-read-model")` 规避环。
@@ -147,6 +150,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-01；gate 串行组。
 
 ### GOV-04 统一 tsconfig 基座与严格度
+
 - **涉及**：根 `tsconfig.json`/`tsconfig.build.json`/`tsconfig.tests.json`、`packages/*/tsconfig.json`、`apps/desktop/tsconfig.base.json` 与三套子配置。
 - **原则**：P7。
 - **现状**：`exactOptionalPropertyTypes` 只在 cli/pico-host 开启；`noUnusedLocals/Parameters` 在 pico-host/cli 未开；root 与 desktop 各有一套 base；无 project references。
@@ -159,6 +163,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无依赖；build 串行组。可与 GOV-02 并行（不同文件）。
 
 ### GOV-05 收敛 `isRecord`/`errorMessage`/`isNodeCode`
+
 - **涉及**：全仓 73/36/11 个本地定义（D1）；`packages/core/src/{json,errors}.ts`（GOV-02 提供）；`scripts/check-architecture-boundaries.mjs`（把名字加入 canonical 名单）。
 - **原则**：P1、P2、P6。
 - **现状**：同一 `unknown → object` 判断有 73 份；错误转字符串 36 份；errno 判断 11 份（含 storage 6 份）。语义一致但可独立漂移。
@@ -172,6 +177,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **状态**：✅ 已完成（2026-11-30，分支 `gov/w1-helpers`）。删除 120 个本地定义（`isRecord` 73、`errorMessage` 36、`isNodeCode` 11），全仓调用方改为从 `@pico/core` 导入；语义不同的包装重命名保留（`providerFailureErrorMessage`、`externalImportErrorMessage`、`friendlyErrorMessage`、`isPlainRecord`）。`isOneOf` 无 core 实现，未纳入本次收敛。
 
 ### GOV-06 收敛格式化/截断/哈希工具
+
 - **涉及**：`cli/tui/{image-attachments,system-actions,rewind-selector,session-presentation,rewind-presentation}.ts`、`desktop/workbar-panels/FilesWorkbarPanel.tsx`、`pico-host/{skill-catalog,web-tools}.ts`、`runtime/{context-evidence,trace,active-tool-result-working-set}.ts`、`pico-host/hooks/config.ts`、`hooks/trust/store.ts`、storage 三个 hash 实现。
 - **原则**：P1、P2、P6。
 - **现状**：D2 表；`formatRelativeTime` 在 CLI 同包重复；`sha256` 7 份；`stableStringify` 3 份；`truncate` 5 份且语义不同。
@@ -184,6 +190,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-02；helpers 组。
 
 ### GOV-07 退避/重试计算统一
+
 - **涉及**：`runtime/{provider-retry,agent-graph-service,agent-graph-supervisor-service}.ts`、`pico-host/{local-runtime-client,goal-continuation-coordinator,internal/headless-one-shot-runner}.ts`、`storage/{workspace-blob-gc,fork-operation-coordinator}.ts`、`runtime-host/client/connect-or-spawn.ts`、`remote-client/index.ts`、`remote-gateway/relay.ts`、`cli/tui/client-session-runtime.ts`、`desktop/{renderer/session-continuity,main/remote-management-service}.ts`。
 - **原则**：P1、P2。
 - **现状**：14 处公式；两处逐字重复（agent graph ×2；CLI/Desktop 250ms×2）；抖动/封顶/单位各写。
@@ -196,6 +203,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-02；core-exports 串行（与 GOV-08 串行）。
 
 ### GOV-08 deadline/async 下沉 core
+
 - **涉及**：`runtime/deadline.ts`、`storage/race-with-deadline.ts`、`storage/local-file-storage.ts`、`pico-host` 31 处、`desktop/main` 4 处、`remote-*`/`mobile` 手写定时器；`packages/core/src/async.ts`（新）。
 - **原则**：P1、P4、P6。
 - **现状**：canonical 在 runtime；storage 因层规则复制一份；外壳直接导入 runtime；白名单 38 条（22 死路径）保留手写 Promise+setTimeout。
@@ -208,6 +216,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-02；core-exports 串行（GOV-07 之后）。与 GOV-05/06 可并行但会改大量 import，建议单独 PR。
 
 ### GOV-09 原子写 phase 1：storage sync + Desktop 偏好
+
 - **涉及**：`packages/storage/src/atomic-json.ts`、`local-file-storage.ts`、`apps/desktop/src/main/preferences.ts`、`window-state.ts`。
 - **原则**：P1、P2。
 - **现状**：async `writeJsonAtomic` 已是 canonical（12 调用方）；sync 版本另写在 `local-file-storage`；Desktop 两个偏好文件自写 temp+rename，无 fsync/mode/quarantine 统一语义。
@@ -220,6 +229,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无前置；storage 组串行（GOV-09→10→11）。
 
 ### GOV-10 原子写 phase 2：secure/workspace 策略层
+
 - **涉及**：`storage/src/secure-file.ts`、`pico-host/src/atomic-workspace-file.ts`、`windows-atomic-file.ts`、`edit-file-tool.ts`、`file-worker-tool.ts`。
 - **原则**：P1、P2。
 - **现状**：`secure-file` 与 `atomic-workspace-file` 各自负责权限/ACL/元数据，但底层 commit 重复；Windows 分支与 POSIX 分叉。
@@ -232,6 +242,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-09；storage 组串行。
 
 ### GOV-11 版本化 JSON 配置 Store primitive
+
 - **涉及**：`packages/storage/src/atomic-json.ts` 或新增 `versioned-json-store.ts`；`pico-host/src/input/user-config-store.ts`、`user-mcp-config-store.ts`、`hooks/trust/store.ts`、`plugins/plugin-trust.ts`；`storage/workspace-trust-store.ts`；`apps/desktop/src/main/{preferences,window-state}.ts`；`remote-gateway/{state,relay-config}.ts`。
 - **原则**：P1、P2。
 - **现状**：8 个 Store（D9，2,695 行）各自实现版本、解析、锁、revision、原子写；Desktop 两文件已完成 GOV-09 的底层替换。
@@ -244,6 +255,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-09；storage 组串行。GOV-18 可并行（不同文件）。
 
 ### GOV-12 Media 引用 `registeredMedia` 收敛
+
 - **涉及**：`apps/desktop/src/renderer/conversation/MarkdownText.tsx`、`apps/mobile/src/markdown.ts`、`packages/protocol/src/media.ts`、`packages/core/src/media.ts`。
 - **原则**：P1、P6。
 - **现状**：`registeredMedia` 两份逐字相同；`referencedMediaIds` 两种实现；`pico://artifact/`、scheme、`file://` 规则若漂移会导致安全差异。
@@ -256,6 +268,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-02（只需 core 不新增依赖）；media 组，可与 GOV-13 并行。
 
 ### GOV-13 Transcript 入口类型单一来源
+
 - **涉及**：`packages/core/src/transcript-entry-contract.ts`、`packages/pico-host/src/transcript-event-store.ts`、`packages/cli/src/tui/{session-hydration,transcript-item-hydration,client-repl}.tsx`、`packages/pico-host/src/transcript-tool-result-hydration.ts`。
 - **原则**：P1、P2。
 - **现状**：host 重新声明 `TranscriptToolCallStatus` 与 `TranscriptEntryData`（2,046 行文件内），只有 `goal` 分支引用 core；两侧可独立漂移，durable 校验与 UI 渲染可能不一致。
@@ -268,6 +281,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无前置；transcript 组，与 GOV-12 并行。
 
 ### GOV-14 公开导出裁剪 + 导出预算测试
+
 - **涉及**：`packages/*/package.json` exports、`packages/*/src/index.ts`、`packages/cli/src/index.ts`、`packages/pico-host/src/index.ts`、engineering 测试。
 - **原则**：P3、P6。
 - **现状**：pico-host 211 exports（35 无外部消费者，含 tests/scripts/src）、cli 88（43）、runtime 123（4）、core 55（4）、storage 26（1）；大量 `export *`。
@@ -280,6 +294,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-01（自引用解析）与 GOV-16（命令契约移动会改 CLI exports）；package-exports 串行（按包）。
 
 ### GOV-15 删除 `@deprecated` 适配器
+
 - **涉及**：32 个含 `@deprecated` 的文件，重点：
   `cli/src/session-resolver.ts`、`cli/src/tui/commands/automation-commands.ts`、
   `pico-host/src/{agent-output-tool,goal-tools,plan-tools,session-task-tools,configured-subagent-output-store,configured-subagent-output-tool}.ts`、
@@ -296,6 +311,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-14（消费者清单）；package-exports 串行。
 
 ### GOV-16 命令契约中立化，消除 desktop→cli
+
 - **涉及**：`packages/cli/src/{command-contracts,command-registry,command-availability,client-commands,builtin-commands,*-commands}.ts`、`packages/protocol/src/`、`apps/desktop/src/{main/command-service,preload/command-contract,renderer/conversation/*,shared/command-policy}.ts`、`packages/cli/package.json`、`apps/desktop/package.json`、ADR。
 - **原则**：P4、P6。
 - **现状**：Desktop 值导入 `@pico/cli/client-commands`，且 `client-commands` 值导入 `cli/tui/commands/automation-commands.js`；契约类型也在 CLI。命令实现 UI-free，但归属错误。
@@ -308,11 +324,12 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-01；package-exports 串行（改 cli/protocol/desktop 三个 manifest）。
 
 ### GOV-17 CLI↔host 边界决策与 allowlist
+
 - **涉及**：`packages/cli/src/**` 41 条 `@pico/pico-host/*` 声明；`packages/pico-host/src/{transcript-event-store,transcript-tool-result-hydration,file-history,file-history-runtime,pico-paths,session-resolver}.ts`；`packages/transcript-replica/src/replica.ts`；`scripts/check-architecture-boundaries.mjs`；`tests/integration/engineering/architecture-invariants.test.ts`。
 - **原则**：P4、P7。
 - **现状**：CLI 直接使用 host 纯类型/纯函数与 `FileIndex`；`ARCHITECTURE §2.1` 说“经 LocalRuntimeClient”；D14 只拦截引擎装配面。
 - **理想态**：先决策，再让门禁与叙述一致：
-  - 方案 A（严格瘦客户端）：CLI 只用 protocol/transcript-replica/core + `LocalRuntimeClient`；投影函数迁 `transcript-replica`；`FileIndex` 改为 daemon RPC 或 CLI 本地 *明确标注* 的只读索引。
+  - 方案 A（严格瘦客户端）：CLI 只用 protocol/transcript-replica/core + `LocalRuntimeClient`；投影函数迁 `transcript-replica`；`FileIndex` 改为 daemon RPC 或 CLI 本地 _明确标注_ 的只读索引。
   - 方案 B（允许只读纯能力）：CLI 可导入 host 的**无状态纯函数/类型**白名单；不允许服务类/文件系统服务；门禁 allowlist 逐项列出。
 - **迁移方案**：先写 ADR 与 allowlist 分类表（类型/纯函数/服务/连接）；按类别迁移。纯投影优先迁到 `transcript-replica`（客户端副本包的本职）；`FileIndex` 若保留，移到 `cli/src/file-index.ts` 或 protocol 纯接口，不留在 host。
 - **行为基线**：`tests/integration/tui/*`（transcript、session、rewind、approval）、`tests/integration/desktop/desktop-conversation-surface.test.ts`；`architecture-invariants.test.ts` D14 扩展为“CLI 不得导入 host 服务类”。
@@ -322,6 +339,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-01；boundary 组，可与 GOV-16 并行（改文件不重叠）。
 
 ### GOV-18 storage 内容语义下沉
+
 - **涉及**：`packages/storage/src/sqlite/markdown-inline-media.ts`、`sqlite-session-workbar-repository.ts`（artifact 发布部分）、`sqlite-runtime-event-store.ts`（调用点）、`packages/storage/package.json`（marked）、`packages/core/src/media.ts`、`packages/pico-host` artifact 发布。
 - **原则**：P3、P4。
 - **现状**：storage 用 `marked` 解析 Markdown，并直接发布 workbar artifact 快照；持久化层吸收内容/UI 语义与 UI 状态命名。
@@ -334,6 +352,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-12（统一 media 匹配）；storage 组可并行（不同文件）。
 
 ### GOV-19 工作区身份/路径命名收敛
+
 - **涉及**：`storage/src/workspace-path.ts`、`pico-host/src/workspace-registry.ts`、`desktop-conversation-state.ts`、`session-manager-state.ts`、`apps/desktop/src/renderer/workspace-session.ts`。
 - **原则**：P1、P5。
 - **现状**：两个同名 `canonicalizeWorkspacePath`（同步 canonical vs 异步 git top-level）；Desktop `normalizeWorkspacePath` 第三种；`sessionEntryKey` 已 `@deprecated`。
@@ -346,6 +365,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无；boundary 组。
 
 ### GOV-20 Renderer store phase A：pending-send/文件/Provider
+
 - **涉及**：`apps/desktop/src/renderer/runtime.ts`、`pending-send.ts`、`conversation/useFileDraft.ts`、`usePersistentDraft.ts`、`file-upload.ts`、`provider-*.ts`、`runtime-context.tsx`。
 - **原则**：P5、P3。
 - **现状**：4,749 行单 hook，44 个 hooks；pending-send 读取 localStorage、文件草稿、Provider 配置加载/重试、错误消息全部内联；模块级草稿 Map 在 store 外。
@@ -358,6 +378,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无前置；renderer-store 串行（20→21→22）。
 
 ### GOV-21 Renderer store phase B：会话/消息/事件
+
 - **涉及**：`runtime.ts`、`session-continuity.ts`、`conversation-load-tracker.ts`、`timeline.ts`、`app/event` 订阅处理、`workspace-session.ts`。
 - **原则**：P5、P3。
 - **现状**：连接相位、工作区加载代数、subscription 事件 fold、会话/运行/时间线/审批/prompt 更新全部在单 hook；`ConversationLoadTracker`、usage tracker 等多个代数 ref 并存。
@@ -370,6 +391,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-20；renderer-store 串行。
 
 ### GOV-22 Renderer store phase C：记忆/经验/用量
+
 - **涉及**：`runtime.ts`、`useTaskExperience.ts`、`useExperienceLedger.ts`、`memory-scope.ts`、`usage/`、`TaskExperiencePanel.tsx`、`MemoryPage.tsx`。
 - **原则**：P5、P3。
 - **现状**：记忆/经验/用量加载、revision、反馈、分页与错误处理在 store 内；面板组件另持本地状态；近期经验采集治理已改变后台续跑语义，UI 仍需跟随。
@@ -382,6 +404,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-21；renderer-store 串行。
 
 ### GOV-23 设计系统原语拆分 + token 门禁
+
 - **涉及**：`apps/desktop/src/renderer/{components.tsx,ui-controls.tsx,astryx-provider.tsx,styles.css,layers.css,motion.css}`、`workbar-panels/ToolPanels.css`、其余 CSS 文件；新增 `renderer/ui/`；`scripts/check-renderer-styles.mjs`（新）或 engineering 测试。
 - **原则**：P1、P3、P7。
 - **现状**：`components.tsx` 入度 35，混放通用 Button/IconButton 与产品 `CapabilityList/WorkspaceModeBadge`；`ui-controls.tsx` 入度 24；622 个硬编码颜色、16 个 `!important`；动效 token 已统一（**不要重做 motion**）。
@@ -394,6 +417,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无前置；renderer-ui 组，可与 GOV-20 并行（不同文件），与 GOV-24 串行（页面依赖原语）。
 
 ### GOV-24 ConversationPage 拆分
+
 - **涉及**：`apps/desktop/src/renderer/pages/ConversationPage.tsx`、`conversation/{ConversationSurface,ConversationComposer,ConversationTranscript,ConversationGoalControls,useDesktopCommands}.tsx`、`workbar-panels/*Controller`。
 - **原则**：P5、P3。
 - **现状**：2,134 行、29 个 hooks；提交/队列/模式/编辑/审批/工作栏/快捷键/引述/项目选择集中；部分逻辑已有子组件。
@@ -406,6 +430,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-21（会话域形状）；renderer-store 串行（在 21 之后可并行于 22？会改页面，不冲突 22 的 runtime.ts；可并行，但需约定接口）。
 
 ### GOV-25 desktop-runtime-service 拆分 phase 1
+
 - **涉及**：`packages/pico-host/src/desktop-runtime-service.ts`(5,942)、`desktop-*-request-handlers.ts`、`runtime-host-*`、`session`/`transcript` RPC 方法。
 - **原则**：P5、P3。
 - **现状**：单类实现大量 RPC 方法；虽然已有 `desktop-session-request-handlers` 等文件，主体仍集中；方法注册、错误映射、资源查找与业务逻辑混合。
@@ -418,6 +443,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无前置；host-services 组，与 GOV-26 文件不重叠可并行。
 
 ### GOV-26 agent-runtime 拆分 phase 1
+
 - **涉及**：`packages/pico-host/src/agent-runtime.ts`(5,260)、`runtime-assembly`/`runtime-hook-assembly`、`atomic-memory-runtime`、`execution-learning-*`、`agent-graph-*`。
 - **原则**：P5、P3。
 - **现状**：AgentRuntime 同时承担 Session/Provider/Tool 装配、Run 启动、Hook/MCP、记忆/经验接线、Graph 执行与错误恢复。
@@ -430,6 +456,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无前置；host-services 组，可与 GOV-25 并行。
 
 ### GOV-27 错误分类/wire 映射 + finishReason
+
 - **涉及**：`packages/core/src/{provider-interface,provider-errors}.ts`、`packages/protocol/src/runtime/{errors,validation}.ts`、`packages/remote-gateway/src/errors.ts`、`pico-host/src/local-runtime-client.ts`、`runtime/provider-failure-classification.ts`、`pico-host/provider/ai-sdk-provider.ts`、`runtime/{agent-engine,full-compactor}.ts`。
 - **原则**：P1、P2。
 - **现状**：`finishReason?: string` 在 core，runtime 比较 `"length"`，host 比较 SDK `"error"|"interrupted"|"other"`；错误类别/码在 protocol/remote/gateway/client 各自维护；2,957 处裸 `throw new Error`。
@@ -442,6 +469,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-02；core-exports 串行（在 GOV-08 后，避免同文件冲突）。
 
 ### GOV-28 环境变量 schema 与 allowlist
+
 - **涉及**：`packages/pico-host/src` 的 104 处 `process.env`；`packages/runtime/src/{host-shell,minimal-child-process-env}.ts`；`apps/desktop/src/main/{gateway-entry,gateway-supervisor,gateway-system-supervision}.ts`；`packages/cli/src/{main,model-commands}.ts`；`packages/remote-relay/src/cli.ts`；`scripts/check-architecture-boundaries.mjs`。
 - **原则**：P1、P7。
 - **现状**：约 45 个键散读；`PICO_HOME` 已收敛（正面）；`LLM_*` 只在 CLI；平台键（SystemRoot/PATH/WINDIR）多处重复。
@@ -454,6 +482,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-02（错误/guard 原语）；host-runtime 组，可与 GOV-29 并行（不同文件）。
 
 ### GOV-29 日志端口与 console 收敛
+
 - **涉及**：`packages/core/src/logging.ts`（新端口）、`pico-host/src/logger.ts`、`packages/cli/src/terminal-reporter.ts`、`apps/desktop/src/main/*.ts`（15 处 console）、`packages/remote-relay/src/cli.ts`、`packages/remote-gateway/src/cli.ts`。
 - **原则**：P1、P7。
 - **现状**：pino 只在 pico-host；Desktop main/relay/gateway 直接 console；CLI terminal-reporter 是产品输出但与其他日志混在一起。
@@ -466,6 +495,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：依赖 GOV-02；core-exports 串行（GOV-27 之后）。
 
 ### GOV-30 命名规则 + 高混淆项重命名
+
 - **涉及**：`pico-host/src/input/`、`types.ts`/`values.ts`、`desktop-*`/`product-*`/`runtime-*` 前缀；新增 `docs/architecture/naming.md` 或 ADR。
 - **原则**：P5。
 - **现状**：见 DEV-13/14/15；`input/` 过载、通用文件名、包名前缀不一致。
@@ -478,6 +508,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：最后做；naming 组，避免与其他大改并行。
 
 ### GOV-31 生成物 freshness 门禁
+
 - **涉及**：`packages/pico-host/src/{model-pricing,model-capabilities}.generated.ts`、`apps/mobile/src/terminal.generated.ts`、`apps/desktop/src/renderer/astryx-theme/pico.css`、`scripts/sync-model-*`、`scripts/build-astryx-theme.mjs`。
 - **原则**：P1、P7。
 - **现状**：14k 行生成数据无 freshness 测试；`.prettierignore` 策略不一致；人工修改可悄悄漂移。
@@ -490,6 +521,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无；build 组，可与 GOV-04 并行。
 
 ### GOV-32 架构文档漂移修复
+
 - **涉及**：`docs/architecture/pico-package-boundaries.architecture.{json,html}`、`docs/architecture/{01-engine,02-tools,04-provider-entry,05-infra-safety,13-progressive-disclosure}.md`、`ARCHITECTURE.md`、`docs/README.md`、`docs/decisions/24a` 等。
 - **原则**：P1。
 - **现状**：边界图仍画 `src/*` 兼容层；至少 12 个文档以旧路径为定位基准；ARCHITECTURE §13 依赖图不完整；本次新增 ADR 目录需加入索引。
@@ -502,6 +534,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无；docs 组，可随时执行（但与 GOV-01/16 的最终边一致后再定稿）。
 
 ### GOV-33 进程级状态标记与评审
+
 - **涉及**：`dependency-graph.md §5` 列出的 17 处；重点 `pico-host/input/session-settings.ts`、`client-capability-grants.ts`、`atomic-memory-runtime.ts`、`execution-learning-*`。
 - **原则**：P2、P4。
 - **现状**：无 `@process-local-cache` 标记；`settingsBySession` 与 durable settings 的关系未说明；全局授权单例无所有权说明。
@@ -514,6 +547,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无；state 组，可在 W1 后段做。
 
 ### GOV-34 记忆/经验四域所有权 ADR
+
 - **涉及**：`core/{atomic-memory-*,task-experience-contracts,execution-learning-contracts,experience-feedback-contracts}.ts`、`storage/sqlite/{atomic-memory-schema,execution-learning-store,experience-feedback-store,task-experience-*}`、`pico-host/{atomic-memory-*,task-experience-*,execution-learning-*,experience-feedback-runtime}.ts`。
 - **原则**：P1、P4。
 - **现状**：四域共享 `memory.sqlite` 与 `MemoryItemSource`；身份/生命周期/删除语义不同但无单一所有权表；存在跨域引用（experience source 可指向 task candidate / execution evidence）。
@@ -529,19 +563,19 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### 5.1 可直接并行的文件集
 
-| 并行组 | 任务 | 互不重叠说明 |
-| --- | --- | --- |
-| gate（串行） | GOV-01 → GOV-03 → GOV-16/14 的规则接入 | 同一脚本/测试 |
-| core-exports（串行） | GOV-02 → GOV-07 → GOV-08 → GOV-27 → GOV-29 | `core/src/index.ts`/package.json |
-| helpers | GOV-05 ∥ GOV-06 | 不同文件；同包但不同模块 |
-| storage（串行） | GOV-09 → GOV-10 → GOV-11；GOV-18 可并行 | 前者同 atomic-json；18 不同文件 |
-| transcript/media | GOV-12 ∥ GOV-13 | 不同包/文件 |
-| renderer-store（串行） | GOV-20 → GOV-21 → GOV-22 → GOV-24 | 同一 runtime.ts/页面 |
-| renderer-ui | GOV-23 ∥ renderer-store 前两阶段 | components/CSS vs runtime.ts；与 GOV-24 串行 |
-| host-services | GOV-25 ∥ GOV-26 | desktop-runtime-service vs agent-runtime |
-| docs | GOV-32 ∥ GOV-34 ∥ GOV-31 | 纯文档/脚本 |
-| boundary | GOV-17 ∥ GOV-19 | 不同文件；17 改门禁需 gate owner |
-| build | GOV-04 ∥ GOV-31 | tsconfig vs 生成脚本 |
+| 并行组                 | 任务                                       | 互不重叠说明                                 |
+| ---------------------- | ------------------------------------------ | -------------------------------------------- |
+| gate（串行）           | GOV-01 → GOV-03 → GOV-16/14 的规则接入     | 同一脚本/测试                                |
+| core-exports（串行）   | GOV-02 → GOV-07 → GOV-08 → GOV-27 → GOV-29 | `core/src/index.ts`/package.json             |
+| helpers                | GOV-05 ∥ GOV-06                            | 不同文件；同包但不同模块                     |
+| storage（串行）        | GOV-09 → GOV-10 → GOV-11；GOV-18 可并行    | 前者同 atomic-json；18 不同文件              |
+| transcript/media       | GOV-12 ∥ GOV-13                            | 不同包/文件                                  |
+| renderer-store（串行） | GOV-20 → GOV-21 → GOV-22 → GOV-24          | 同一 runtime.ts/页面                         |
+| renderer-ui            | GOV-23 ∥ renderer-store 前两阶段           | components/CSS vs runtime.ts；与 GOV-24 串行 |
+| host-services          | GOV-25 ∥ GOV-26                            | desktop-runtime-service vs agent-runtime     |
+| docs                   | GOV-32 ∥ GOV-34 ∥ GOV-31                   | 纯文档/脚本                                  |
+| boundary               | GOV-17 ∥ GOV-19                            | 不同文件；17 改门禁需 gate owner             |
+| build                  | GOV-04 ∥ GOV-31                            | tsconfig vs 生成脚本                         |
 
 ### 5.2 串行链路（先做 → 后做）
 
@@ -576,15 +610,15 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### 6.2 全局风险
 
-| 风险 | 缓解 |
-| --- | --- |
-| 大规模 import 迁移引入循环 | 每批后跑 cycle 门禁（GOV-01 后覆盖自引用） |
-| exactOptional 统一暴露大量错误 | 先记录清单，按包提交；不在同一 PR 混行为改动 |
-| 原子写/配置迁移降低并发保证 | 保留 CAS/租约测试；Windows 专项必须跑 |
-| Renderer 拆分改变加载时序 | 先抽纯函数并重建现有事件序列测试；保持 context 字段 |
-| 公开面裁剪破坏打包/动态引用 | 删除前全仓 `rg` 说明符+字符串；`build:packages` 与桌面冷构建 |
-| 设计 token 迁移造成视觉回归 | baseline 门禁 + 三档宽度/主题截图（遵循 design-qa 方法） |
-| 记忆/经验域误合并 | GOV-34 决策先行；未决策前只做所有权文档，不改数据 |
+| 风险                           | 缓解                                                         |
+| ------------------------------ | ------------------------------------------------------------ |
+| 大规模 import 迁移引入循环     | 每批后跑 cycle 门禁（GOV-01 后覆盖自引用）                   |
+| exactOptional 统一暴露大量错误 | 先记录清单，按包提交；不在同一 PR 混行为改动                 |
+| 原子写/配置迁移降低并发保证    | 保留 CAS/租约测试；Windows 专项必须跑                        |
+| Renderer 拆分改变加载时序      | 先抽纯函数并重建现有事件序列测试；保持 context 字段          |
+| 公开面裁剪破坏打包/动态引用    | 删除前全仓 `rg` 说明符+字符串；`build:packages` 与桌面冷构建 |
+| 设计 token 迁移造成视觉回归    | baseline 门禁 + 三档宽度/主题截图（遵循 design-qa 方法）     |
+| 记忆/经验域误合并              | GOV-34 决策先行；未决策前只做所有权文档，不改数据            |
 
 ### 6.3 不应在本池中出现的工作（已治理或明确不做）
 
@@ -593,4 +627,3 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - 不新建 `PLAN.md`/`TODO.md`；不默认提交/推送；不启动 `desktop:dev`。
 - 不为“形式统一”合并语义不同的概念（如不同截断单位、不同 ViewModel、不同协议错误码）；
   先写 ADR 再改。
-

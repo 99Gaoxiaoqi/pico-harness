@@ -6,22 +6,22 @@
 
 ## 汇总
 
-| ID | 语义 | 实现数 | 建议 | 规模 |
-| --- | --- | ---: | --- | --- |
-| D1 | JSON 守卫与错误消息 | 73 / 36 / 11 | 收敛到 core 单一原语 | M |
-| D2 | 文本格式化/哈希工具 | 3 / 2 / 5 / 3 / 7 | 按层收敛，禁止跨层复制 | S/M |
-| D3 | 原子持久写 | 6 类 | storage 提供唯一底层原语 | M |
-| D4 | 超时/deadline | 2 套 + 11 处手写 delay | core 唯一原语，runtime re-export 删除 | M |
-| D5 | 指数退避/重试 | 14 处公式 | core 提供计算函数 | S/M |
-| D6 | Transcript 入口类型 | 2 套 | core 唯一类型，host 显式扩展 | M |
-| D7 | Media 引用/Markdown 模型 | 2 / 3 | 先收敛 `registeredMedia`，模型统一待决策 | M |
-| D8 | 工作区身份/路径 | 3 套 | storage 唯一 canonical，host 异步版改名 | S |
-| D9 | 版本化 JSON 配置存储 | 8 个 Store | storage 提供通用 primitive | M |
-| D10 | SQLite 行解码 helper | 11 处 | storage 内部单模块 | S |
-| D11 | Ajv 校验器构造 | 2 处 | 可选收敛 | S |
-| D12 | 公开导出/转发路径 | 211/88/123/… | 裁剪并设预算 | M |
-| D13 | `@deprecated` 适配器 | 32 文件 | 迁移后删除 | S |
-| D14 | 记忆/经验/执行学习四域 | 4 域 | 先决策所有权，不盲目合并 | S（决策） |
+| ID  | 语义                     |                 实现数 | 建议                                     | 规模      |
+| --- | ------------------------ | ---------------------: | ---------------------------------------- | --------- |
+| D1  | JSON 守卫与错误消息      |           73 / 36 / 11 | 收敛到 core 单一原语                     | M         |
+| D2  | 文本格式化/哈希工具      |      3 / 2 / 5 / 3 / 7 | 按层收敛，禁止跨层复制                   | S/M       |
+| D3  | 原子持久写               |                   6 类 | storage 提供唯一底层原语                 | M         |
+| D4  | 超时/deadline            | 2 套 + 11 处手写 delay | core 唯一原语，runtime re-export 删除    | M         |
+| D5  | 指数退避/重试            |              14 处公式 | core 提供计算函数                        | S/M       |
+| D6  | Transcript 入口类型      |                   2 套 | core 唯一类型，host 显式扩展             | M         |
+| D7  | Media 引用/Markdown 模型 |                  2 / 3 | 先收敛 `registeredMedia`，模型统一待决策 | M         |
+| D8  | 工作区身份/路径          |                   3 套 | storage 唯一 canonical，host 异步版改名  | S         |
+| D9  | 版本化 JSON 配置存储     |             8 个 Store | storage 提供通用 primitive               | M         |
+| D10 | SQLite 行解码 helper     |                  11 处 | storage 内部单模块                       | S         |
+| D11 | Ajv 校验器构造           |                   2 处 | 可选收敛                                 | S         |
+| D12 | 公开导出/转发路径        |           211/88/123/… | 裁剪并设预算                             | M         |
+| D13 | `@deprecated` 适配器     |                32 文件 | 迁移后删除                               | S         |
+| D14 | 记忆/经验/执行学习四域   |                   4 域 | 先决策所有权，不盲目合并                 | S（决策） |
 
 ---
 
@@ -32,15 +32,15 @@
 
 **实现位置（定义数）**：
 
-| 名称 | 定义数 | 代表位置 |
-| --- | ---: | --- |
-| `isRecord` | 73 | core 7、pico-host ≥20、storage、runtime、desktop、mobile 各自本地 |
-| `errorMessage` | 36 | `pico-host/desktop-protocol-values.ts`（导出）、`cli/tui/*` 4、`pico-host/*` 20+ |
-| `isNodeCode` | 11 | `pico-host/desktop-protocol-values.ts`、`storage/{local-file-storage,owner-lease,session-owner-lease,fork-operation-coordinator}.ts`、`pico-host/{project-initializer,mcp-config-path,session-fork-service,storage-doctor,workspace-registry}.ts` |
-| `isOneOf` | 3 | `pico-host/desktop-protocol-values.ts`、`desktop-transcript-persistence.ts`、`hooks/hookify/rules.ts` |
-| `requireString` | 5 | `file-history-runtime.ts`、`runtime-host/protocol/codec.ts`、`storage/sqlite/*` 3 |
-| `stringValue` / `numberValue` | 4 / 2 | desktop `runtime-projections/values.ts`、`timeline.ts`、`workbar-values.ts`、host/storage 各一 |
-| `toJsonValue` | 2 | `desktop-protocol-values.ts`、`desktop-catalog-request-handlers.ts` |
+| 名称                          | 定义数 | 代表位置                                                                                                                                                                                                                                          |
+| ----------------------------- | -----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isRecord`                    |     73 | core 7、pico-host ≥20、storage、runtime、desktop、mobile 各自本地                                                                                                                                                                                 |
+| `errorMessage`                |     36 | `pico-host/desktop-protocol-values.ts`（导出）、`cli/tui/*` 4、`pico-host/*` 20+                                                                                                                                                                  |
+| `isNodeCode`                  |     11 | `pico-host/desktop-protocol-values.ts`、`storage/{local-file-storage,owner-lease,session-owner-lease,fork-operation-coordinator}.ts`、`pico-host/{project-initializer,mcp-config-path,session-fork-service,storage-doctor,workspace-registry}.ts` |
+| `isOneOf`                     |      3 | `pico-host/desktop-protocol-values.ts`、`desktop-transcript-persistence.ts`、`hooks/hookify/rules.ts`                                                                                                                                             |
+| `requireString`               |      5 | `file-history-runtime.ts`、`runtime-host/protocol/codec.ts`、`storage/sqlite/*` 3                                                                                                                                                                 |
+| `stringValue` / `numberValue` |  4 / 2 | desktop `runtime-projections/values.ts`、`timeline.ts`、`workbar-values.ts`、host/storage 各一                                                                                                                                                    |
+| `toJsonValue`                 |      2 | `desktop-protocol-values.ts`、`desktop-catalog-request-handlers.ts`                                                                                                                                                                               |
 
 **调用方数量**：`isRecord` 全仓 500+ 调用点；`errorMessage` 200+；`isNodeCode` 40+。
 这些是最高频的正交原语，却无单一来源。
@@ -51,6 +51,7 @@
 `runtime-host/protocol/codec.ts`；其余 storage 内部版本收敛到 storage 私有模块。
 
 **迁移与删除计划**：
+
 1. 新增 core 导出与单元等价测试（`isRecord([]) === false`、`null`、`Error` 等）；
 2. 按包分批替换本地定义与调用（先 core/storage/runtime，再 pico-host，再 apps）；
 3. 删除所有本地 `function isRecord/errorMessage/isNodeCode`，仅保留语义不同的包装
@@ -65,18 +66,19 @@
 
 ## D2. 文本格式化、截断与哈希工具
 
-| 名称 | 定义数 | 位置 | 语义差异 |
-| --- | ---: | --- | --- |
-| `formatBytes` | 3 | `cli/tui/image-attachments.ts`、`cli/tui/system-actions.ts`、`desktop/workbar-panels/FilesWorkbarPanel.tsx` | 单位/小数位可能不同 |
-| `formatRelativeTime` | 2 | `cli/tui/rewind-selector.tsx`、`cli/tui/session-presentation.ts` | 同包重复 |
-| `truncate` | 5 | `cli/rewind-presentation.ts`、`pico-host/{skill-catalog,web-tools}.ts`、`runtime/{context-evidence,trace}.ts` | 按 code unit、code point 或字符宽度不同 |
-| `stableStringify` | 3 | `pico-host/hooks/config.ts`（导出）、`hooks/trust/store.ts`、`runtime/active-tool-result-working-set.ts` | 是否排序、是否处理 undefined |
-| `sha256` | 7 | storage 3（evidence/blob/fork）、pico-host 3（user-config/provider journal/mcp config）、runtime 1 读取 | Node `createHash` vs 字节输入 |
+| 名称                 | 定义数 | 位置                                                                                                          | 语义差异                                |
+| -------------------- | -----: | ------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `formatBytes`        |      3 | `cli/tui/image-attachments.ts`、`cli/tui/system-actions.ts`、`desktop/workbar-panels/FilesWorkbarPanel.tsx`   | 单位/小数位可能不同                     |
+| `formatRelativeTime` |      2 | `cli/tui/rewind-selector.tsx`、`cli/tui/session-presentation.ts`                                              | 同包重复                                |
+| `truncate`           |      5 | `cli/rewind-presentation.ts`、`pico-host/{skill-catalog,web-tools}.ts`、`runtime/{context-evidence,trace}.ts` | 按 code unit、code point 或字符宽度不同 |
+| `stableStringify`    |      3 | `pico-host/hooks/config.ts`（导出）、`hooks/trust/store.ts`、`runtime/active-tool-result-working-set.ts`      | 是否排序、是否处理 undefined            |
+| `sha256`             |      7 | storage 3（evidence/blob/fork）、pico-host 3（user-config/provider journal/mcp config）、runtime 1 读取       | Node `createHash` vs 字节输入           |
 
 **调用方数量**：`formatBytes` 3 个文件内部调用；`truncate` 十余处；`sha256` 40+；
 `stableStringify` 10+。
 
 **建议保留**：
+
 - `truncate`：core 中只保留**一个按 Unicode code point + 上限**的实现；UI 需要“显示宽度”
   的（如 wrap/终端）使用各自 `string-width` 逻辑，不强并。
 - `formatBytes`：core 纯函数（无 locale），CLI/Desktop 各自决定小数位文案；删除两处 CLI 副本。
@@ -98,15 +100,15 @@
 
 **实现**：
 
-| 实现 | 位置 | 保证 |
-| --- | --- | --- |
-| `writeJsonAtomic` / `readVersionedJson` | `storage/atomic-json.ts`（canonical，12 个调用方） | 目录/文件 mode、durability、quarantine、transient fs 重试 |
-| `writeFileAtomicSync` / `writeJsonAtomicSync` | `storage/local-file-storage.ts` | 同步、PID+时间戳临时名，无 fsync 目录保证 |
-| `writePrivateFileAtomic` / `writeWorkspaceFileAtomic` | `storage/secure-file.ts`（6 处 host 调用） | 私有目录/符号链接/权限 |
-| `writeAtomicWorkspaceFile` | `pico-host/atomic-workspace-file.ts`（1,221 行；edit/file-worker 等 6 处） | 工作区路径边界、元数据探针、审批快照 |
-| Windows 变体 | `pico-host/windows-atomic-file.ts`（仅 atomic-workspace-file 使用） | Windows DACL/备份/替换 |
-| Desktop 本地 | `apps/desktop/src/main/preferences.ts`、`window-state.ts` | 自己 write temp+rename，无 fsync/mode 变体 |
-| Gateway 安装 | `apps/desktop/src/main/gateway-system-supervision.ts` | 可执行位 + `wx` |
+| 实现                                                  | 位置                                                                       | 保证                                                      |
+| ----------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `writeJsonAtomic` / `readVersionedJson`               | `storage/atomic-json.ts`（canonical，12 个调用方）                         | 目录/文件 mode、durability、quarantine、transient fs 重试 |
+| `writeFileAtomicSync` / `writeJsonAtomicSync`         | `storage/local-file-storage.ts`                                            | 同步、PID+时间戳临时名，无 fsync 目录保证                 |
+| `writePrivateFileAtomic` / `writeWorkspaceFileAtomic` | `storage/secure-file.ts`（6 处 host 调用）                                 | 私有目录/符号链接/权限                                    |
+| `writeAtomicWorkspaceFile`                            | `pico-host/atomic-workspace-file.ts`（1,221 行；edit/file-worker 等 6 处） | 工作区路径边界、元数据探针、审批快照                      |
+| Windows 变体                                          | `pico-host/windows-atomic-file.ts`（仅 atomic-workspace-file 使用）        | Windows DACL/备份/替换                                    |
+| Desktop 本地                                          | `apps/desktop/src/main/preferences.ts`、`window-state.ts`                  | 自己 write temp+rename，无 fsync/mode 变体                |
+| Gateway 安装                                          | `apps/desktop/src/main/gateway-system-supervision.ts`                      | 可执行位 + `wx`                                           |
 
 **结论**：底层 async JSON 已有 canonical，但 sync、私有文件、工作区文件、Desktop 偏好
 各自复制了 commit 序列；失败语义（fsync 目录、Windows 替换、租约）并不一致。
@@ -117,6 +119,7 @@
 Desktop `preferences/window-state` 改用 storage 原语（它们已在 desktop 依赖中）。
 
 **迁移与删除**：
+
 1. 在 `atomic-json.ts` 增加 sync 与“保留 mode/ownership”选项；
 2. `local-file-storage.writeFileAtomicSync` 委托并保留旧导出（调用方迁移后再删）；
 3. Desktop 两个文件删除本地 temp+rename；
@@ -137,6 +140,7 @@ Windows 集成测试。
 **语义**：对 Promise 施加 deadline；delay/sleep；定时器清理。
 
 **实现**：
+
 - canonical：`runtime/deadline.ts`（96 行）导出 `waitForDelay`、`scheduleDeadline`、
   `scheduleUnrefDeadline`、`waitForAbortableDelay`、`raceWithDeadline`、
   `raceWithDeadlineReject`；`pico-host` 31 处、desktop main 4 处、其他人消费。
@@ -167,22 +171,22 @@ storage 改从 core 导入并删除 `race-with-deadline.ts`；mobile/relay 也�
 
 **语义**：第 n 次重试等待 `base * 2^n`（带/不带抖动、封顶）。当前 14 处独立公式：
 
-| 位置 | 公式 |
-| --- | --- |
-| `runtime/provider-retry.ts` | `backoffDelays(maxAttempts)` + 正抖动 |
-| `runtime/agent-graph-service.ts` | `min(60_000, 1_000 * 2 ** min(n-1,6))` |
-| `runtime/agent-graph-supervisor-service.ts` | **同上，逐字重复** |
-| `pico-host/local-runtime-client.ts` | `reconnectDelayMs * 2 ** min(attempt++,10)` |
-| `pico-host/internal/headless-one-shot-runner.ts` | `min(1_000, 10 * 2 ** min(attempt,7))` |
-| `pico-host/goal-continuation-coordinator.ts` | `initialWaitMs * 2 ** min(6, ...)` |
-| `stores/workspace-blob-gc.ts` | `min(1h, 1_000 * 2 ** min(12, n-1))` |
-| `storage/fork-operation-coordinator.ts` | lease retry 指数 |
-| `runtime-host/client/connect-or-spawn.ts` | `backoffMs *= 2` 封顶 |
-| `remote-client/index.ts` | `min(30s, 1s*2^n) * jitter(0.9-1.1)` |
-| `remote-gateway/relay.ts` | `min(30s, 500ms*2^n) + 0-250ms` |
-| `cli/tui/client-session-runtime.ts` | `min(250 * 2 ** attempt, 5_000)` |
-| `desktop/renderer/session-continuity.ts` | **同上，逐字重复** |
-| `desktop/main/remote-management-service.ts` | 有界重试，策略在注释/循环内 |
+| 位置                                             | 公式                                        |
+| ------------------------------------------------ | ------------------------------------------- |
+| `runtime/provider-retry.ts`                      | `backoffDelays(maxAttempts)` + 正抖动       |
+| `runtime/agent-graph-service.ts`                 | `min(60_000, 1_000 * 2 ** min(n-1,6))`      |
+| `runtime/agent-graph-supervisor-service.ts`      | **同上，逐字重复**                          |
+| `pico-host/local-runtime-client.ts`              | `reconnectDelayMs * 2 ** min(attempt++,10)` |
+| `pico-host/internal/headless-one-shot-runner.ts` | `min(1_000, 10 * 2 ** min(attempt,7))`      |
+| `pico-host/goal-continuation-coordinator.ts`     | `initialWaitMs * 2 ** min(6, ...)`          |
+| `stores/workspace-blob-gc.ts`                    | `min(1h, 1_000 * 2 ** min(12, n-1))`        |
+| `storage/fork-operation-coordinator.ts`          | lease retry 指数                            |
+| `runtime-host/client/connect-or-spawn.ts`        | `backoffMs *= 2` 封顶                       |
+| `remote-client/index.ts`                         | `min(30s, 1s*2^n) * jitter(0.9-1.1)`        |
+| `remote-gateway/relay.ts`                        | `min(30s, 500ms*2^n) + 0-250ms`             |
+| `cli/tui/client-session-runtime.ts`              | `min(250 * 2 ** attempt, 5_000)`            |
+| `desktop/renderer/session-continuity.ts`         | **同上，逐字重复**                          |
+| `desktop/main/remote-management-service.ts`      | 有界重试，策略在注释/循环内                 |
 
 **建议保留**：`@pico/core/backoff.ts`：
 `computeBackoffDelay({ attempt, baseMs, maxMs, jitter })` 与
@@ -205,6 +209,7 @@ policy，只让它内部调用 core 计算）。
 subagent/thinking…）及工具状态。
 
 **实现**：
+
 - canonical：`core/transcript-entry-contract.ts`——`TranscriptEntryData`、`TranscriptToolCallStatus`；
   `core/durable-transcript-contract.ts`——持久事件校验。
 - 平行：`pico-host/transcript-event-store.ts:13,32` 重新声明 `TranscriptToolCallStatus` 与
@@ -242,6 +247,7 @@ surface adapter，不合并成一套 ViewModel。
 **语义**：只允许已注册的 artifact/来源匹配 Markdown 链接/图片；从文档计算引用的媒体 ID。
 
 **实现**：
+
 - `registeredMedia(destination, media)`：Desktop `conversation/MarkdownText.tsx:203` 与
   Mobile `src/markdown.ts:46` **逐字相同**（包括 `pico://artifact/`、scheme、`file://` 规则）。
 - `referencedMediaIds(text, media)`：Desktop 直接遍历 `marked` token；Mobile 先 `parseMarkdown`
@@ -251,6 +257,7 @@ surface adapter，不合并成一套 ViewModel。
   增量切片；近期已治理，**不要重写**）。
 
 **建议保留**：
+
 1. 立即：`registeredMedia` 移入 `protocol/media.ts`（纯函数、已依赖 core media），
    Desktop/Mobile 删除副本；`referencedMediaIds` 可先用各自实现调用统一 `registeredMedia`。
 2. 中期（需决策）：把 Mobile 的 `parseMarkdown` 块模型作为共享 Markdown 语义模型
@@ -273,6 +280,7 @@ surface adapter，不合并成一套 ViewModel。
 worktree 顶层；派生 storage root/session key。
 
 **实现**：
+
 - `storage/workspace-path.ts` `canonicalizeWorkspacePath`：同步 realpath + normalize +
   Windows 小写；被 runtime/host/CLI 20+ 处使用。
 - `pico-host/workspace-registry.ts:165` **同名** `canonicalizeWorkspacePath`：异步 realpath +
@@ -303,16 +311,16 @@ host 异步版**改名** `resolveWorkspaceTopLevel(workspacePath, picoHome?)`（
 
 **实现**：
 
-| Store | 位置 | 行数 | 自有机制 |
-| --- | --- | ---: | --- |
-| 用户配置 | `pico-host/input/user-config-store.ts` | 747 | 锁、revision、临时名、Windows rename 重试、chmod |
-| 用户 MCP 配置 | `pico-host/user-mcp-config-store.ts` | 410 | 复用 `secure-file`，自身解析/版本 |
-| Hook trust | `pico-host/hooks/trust/store.ts` | 267 | 版本 2、`secure-file` |
-| Plugin trust | `pico-host/plugins/plugin-trust.ts` | 155 | 自身记录/校验 |
-| Workspace trust | `storage/workspace-trust-store.ts` | 181 | 版本 1、解析/空文件 |
-| Desktop preferences | `apps/desktop/src/main/preferences.ts` | 49 | 自写 temp+rename |
-| Desktop window state | `apps/desktop/src/main/window-state.ts` | 86 | 自写 temp+rename |
-| Gateway state/config | `remote-gateway/state.ts` + `relay-config.ts` | 580 | 自身版本/权限/锁 |
+| Store                | 位置                                          | 行数 | 自有机制                                         |
+| -------------------- | --------------------------------------------- | ---: | ------------------------------------------------ |
+| 用户配置             | `pico-host/input/user-config-store.ts`        |  747 | 锁、revision、临时名、Windows rename 重试、chmod |
+| 用户 MCP 配置        | `pico-host/user-mcp-config-store.ts`          |  410 | 复用 `secure-file`，自身解析/版本                |
+| Hook trust           | `pico-host/hooks/trust/store.ts`              |  267 | 版本 2、`secure-file`                            |
+| Plugin trust         | `pico-host/plugins/plugin-trust.ts`           |  155 | 自身记录/校验                                    |
+| Workspace trust      | `storage/workspace-trust-store.ts`            |  181 | 版本 1、解析/空文件                              |
+| Desktop preferences  | `apps/desktop/src/main/preferences.ts`        |   49 | 自写 temp+rename                                 |
+| Desktop window state | `apps/desktop/src/main/window-state.ts`       |   86 | 自写 temp+rename                                 |
+| Gateway state/config | `remote-gateway/state.ts` + `relay-config.ts` |  580 | 自身版本/权限/锁                                 |
 
 **建议保留**：`storage/atomic-json.ts` 扩展为 `VersionedJsonStore`（或新增
 `storage/versioned-json-store.ts`）：`read(decoder)`、`write(value)`、`update(fn)`（带锁/重试）、
@@ -349,13 +357,13 @@ remote-gateway 的 `relay-identity` 有独特敏感语义，可保留包装。
 
 同一内部模块经多个公开路径可达：
 
-| 包 | subpath exports | 无外部消费者（含 tests/scripts/src） |
-| --- | ---: | ---: |
-| pico-host | 211 | 35 |
-| cli | 88 | 43 |
-| runtime | 123 | 4 |
-| core | 55 | 4 |
-| storage | 26 | 1 |
+| 包        | subpath exports | 无外部消费者（含 tests/scripts/src） |
+| --------- | --------------: | -----------------------------------: |
+| pico-host |             211 |                                   35 |
+| cli       |              88 |                                   43 |
+| runtime   |             123 |                                    4 |
+| core      |              55 |                                    4 |
+| storage   |              26 |                                    1 |
 
 无消费者示例（pico-host）：`execution-learning-evidence`、`runtime-notification-transport`、
 `plan-control-port`、`workspace-run-lifecycle`、`agent-graph-launch-state`、
@@ -381,12 +389,12 @@ remote-gateway 的 `relay-identity` 有独特敏感语义，可保留包装。
 
 四个概念共享 `memory.sqlite` 与 `MemoryItemSource`，但不是已证实的重复实现：
 
-| 域 | 入口/契约 | 持久化 | 主要语义 |
-| --- | --- | --- | --- |
-| 原子事实记忆 | `runtime/atomic-memory/*`、`core/atomic-memory-*` | `atomic-memory-schema.ts`、`sqlite-memory-item-store.ts` | 用户证据 → Item；召回 |
-| 任务经验 | `pico-host/task-experience-*`、`core/task-experience-contracts` | `task-experience-schema.ts` | task/observation/candidate（case/method） |
-| 执行学习 | `pico-host/execution-learning-*`、`core/execution-learning-contracts` | `execution-learning-store.ts` | 命令/文件条件证据、验收谓词、lesson |
-| 经验反馈 | `pico-host/experience-feedback-runtime`、`core/experience-feedback-contracts` | `experience-feedback-store.ts` | 引用/采用/效果账本 |
+| 域           | 入口/契约                                                                     | 持久化                                                   | 主要语义                                  |
+| ------------ | ----------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------- |
+| 原子事实记忆 | `runtime/atomic-memory/*`、`core/atomic-memory-*`                             | `atomic-memory-schema.ts`、`sqlite-memory-item-store.ts` | 用户证据 → Item；召回                     |
+| 任务经验     | `pico-host/task-experience-*`、`core/task-experience-contracts`               | `task-experience-schema.ts`                              | task/observation/candidate（case/method） |
+| 执行学习     | `pico-host/execution-learning-*`、`core/execution-learning-contracts`         | `execution-learning-store.ts`                            | 命令/文件条件证据、验收谓词、lesson       |
+| 经验反馈     | `pico-host/experience-feedback-runtime`、`core/experience-feedback-contracts` | `experience-feedback-store.ts`                           | 引用/采用/效果账本                        |
 
 **建议**：不直接合并代码。先产出 bounded-context 所有权表与 ADR（GOV-34）：
 明确每个身份（Item/candidate/lesson/use/effect）的权威、生命周期、删除语义和 RPC 面。
@@ -396,12 +404,12 @@ remote-gateway 的 `relay-identity` 有独特敏感语义，可保留包装。
 
 ## 明确不建议合并的“看似重复”
 
-| 项 | 原因 |
-| --- | --- |
+| 项                                                                                                            | 原因                                                                              |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `runtime/pricing.ts` vs `pico-host/{catalog-pricing,usage-pricing}.ts` vs 生成的 `model-pricing.generated.ts` | 分层明确：runtime 计算，host 提供目录/覆盖，生成文件是数据；只应加 freshness 门禁 |
-| `protocol/markdown.ts` vs 各 UI 渲染 | 安全策略已唯一；渲染差异是平台职责 |
-| `protocol/media.ts` vs `core/media.ts` | 前者是 8 行公开 re-export，后者是实现；属于 D12 的转发问题，不是语义重复 |
-| `remote-client/relay-crypto.ts` vs `protocol/relay-crypto.ts` | 同上，7 行 re-export；移动端需要稳定入口 |
-| Desktop `provider-presets.ts` vs host provider 配置 | presets 是 UI 初始化数据，host 负责校验/凭证；不共享可变配置 |
-| CLI/Desktop/mobile 的 Transcript ViewModel | 渲染目标不同；共享的是事实类型与投影函数，不是 ViewModel |
-| `runtime/provider-failure-classification.ts` vs `apps/desktop/renderer/provider-retry.ts` | 前者分类，后者展示文案/状态；应共享错误码，不应共享 UI 文案 |
+| `protocol/markdown.ts` vs 各 UI 渲染                                                                          | 安全策略已唯一；渲染差异是平台职责                                                |
+| `protocol/media.ts` vs `core/media.ts`                                                                        | 前者是 8 行公开 re-export，后者是实现；属于 D12 的转发问题，不是语义重复          |
+| `remote-client/relay-crypto.ts` vs `protocol/relay-crypto.ts`                                                 | 同上，7 行 re-export；移动端需要稳定入口                                          |
+| Desktop `provider-presets.ts` vs host provider 配置                                                           | presets 是 UI 初始化数据，host 负责校验/凭证；不共享可变配置                      |
+| CLI/Desktop/mobile 的 Transcript ViewModel                                                                    | 渲染目标不同；共享的是事实类型与投影函数，不是 ViewModel                          |
+| `runtime/provider-failure-classification.ts` vs `apps/desktop/renderer/provider-retry.ts`                     | 前者分类，后者展示文案/状态；应共享错误码，不应共享 UI 文案                       |
