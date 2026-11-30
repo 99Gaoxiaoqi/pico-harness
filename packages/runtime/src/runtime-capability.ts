@@ -10,6 +10,7 @@ import { EngineRuntimeCapabilityOwner } from "./runtime-capability-owner.js";
 export type EngineRuntimeAuthority = object;
 
 const engineRuntimeCapabilityBrand: unique symbol = Symbol("EngineRuntimeCapability");
+/** @process-local-cache 已签发的 EngineRuntime 能力标记；能力随进程存活，重启后重新签发。 */
 const issuedEngineRuntimeCapabilities = new WeakSet<object>();
 
 /** The narrow write capability required by a live canonical run. */

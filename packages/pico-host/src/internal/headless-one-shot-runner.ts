@@ -85,6 +85,7 @@ const CONTROLLED_PROXY_NO_PROXY = "pico-gateway,main,localhost,127.0.0.1,::1";
 // headless 最小工具面单源在 tool-surface.ts 的宿主亲和性声明
 // （原 13 工具硬编码白名单收编为 getSupportedToolNames("headless") 派生）。
 const HEADLESS_TOOL_NAMES = getSupportedToolNames("headless");
+/** @process-local-lock 待释放独占锁的重试/timer 登记表；不承载业务事实。 */
 const pendingLockReleases = new Map<
   ExclusiveCaseLocks,
   { attempt: number; timer?: ScheduledDeadline | undefined }

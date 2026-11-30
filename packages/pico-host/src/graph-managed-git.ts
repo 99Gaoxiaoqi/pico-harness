@@ -22,6 +22,7 @@ import { buildSafeGitEnvironment, hardenGitArgs } from "@pico/runtime/git-safety
 import { parseGraphManagedGitRequest } from "@pico/runtime";
 
 const exec = promisify(execFile);
+/** @process-local-lock 正在执行 git 操作的 worktree 集合；仅进程内串行化。 */
 const busyWorktrees = new Set<string>();
 
 /** Created only after the authority has verified the registered repository/worktree identity. */

@@ -165,28 +165,32 @@
 
 ## 5. 共享可变状态（进程级）
 
-| 位置                                                                               | 状态                                                                                                   | 分类                                                            |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `runtime/session-manager-state.ts`                                                 | `sessionDrains` Map、`sessionManagerOwners` Map                                                        | 进程内所有权/排空锁；durable 身份由 storage root+sessionId 构造 |
-| `runtime/runtime-run.ts`                                                           | `externalMessageCommitTails`、`forkBootstrapTails`                                                     | 进程内串行化尾队列                                              |
-| `runtime/token-counter.ts`                                                         | token 计数缓存                                                                                         | 纯缓存（可丢失）                                                |
-| `storage/local-file-storage.ts`                                                    | `localAsyncLockTails`                                                                                  | 进程内文件锁队列                                                |
-| `storage/file-history-mutation-lease.ts`                                           | `localMutationTails`                                                                                   | 进程内文件变更租约                                              |
-| `storage/sqlite/sqlite-database.ts`                                                | `owners`（数据库 owner 状态）                                                                          | 进程内 DB 生命周期；跨进程由 SQLite/lease 约束                  |
-| `storage/sqlite/sqlite-runtime-control-store.ts`                                   | `activeControlWrites`                                                                                  | 活跃事务表                                                      |
-| `pico-host/input/session-settings.ts`                                              | `settingsBySession`                                                                                    | **评审**：内存 session 设置缓存与 durable settings 的一致性     |
-| `pico-host/atomic-memory-runtime.ts`                                               | `pendingAutomaticExtractions`、`pendingExplicitExtractions`、`registeredAutomaticExtractionLifecycles` | daemon 级调度状态；持久 job 存在 DB，进程状态需可重建           |
-| `pico-host/execution-learning-host.ts` / `execution-learning-worker.ts`            | `hostConfigurations`、`workers`                                                                        | 进程注册表；关停/重启需清理                                     |
-| `pico-host/provider/model-router.ts`                                               | `discoveredCatalogs`（≤64，按连接+凭证作用域）                                                         | 设计性缓存，已有注释约束不持久化                                |
-| `pico-host/client-capability-grants.ts`                                            | `globalDurableClientCapabilityGrants` 单例                                                             | **评审**：全局授权权威是否只应有一个实例                        |
-| `pico-host/desktop-interaction-store.ts`                                           | `fileQueues`                                                                                           | 进程内写队列                                                    |
-| `apps/desktop/src/renderer/conversation/useFileDraft.ts` / `usePersistentDraft.ts` | 模块级 drafts/listeners                                                                                | UI 草稿，非业务事实；脱离 RuntimeContext                        |
-| `apps/desktop/src/renderer/workbar-panels/TerminalPanelController.tsx`             | `terminalInstances` Map                                                                                | xterm 生命周期缓存                                              |
-| `apps/desktop/src/renderer/review-operation-storage.ts`                            | `memory` Map                                                                                           | UI 操作幂等缓存                                                 |
-| `apps/desktop/src/renderer/SideChatPanelController.tsx`                            | `deferredCleanup` Map                                                                                  | UI 清理定时器                                                   |
+标记规则见 [ADR-0013](../adr/0013-process-local-state-classification.md)：模块级可变
+`Map`/`Set`/`WeakMap`/`WeakSet` 必须标 `@process-local-cache`（可丢失，注明重建路径）、
+`@process-local-lock`（仅串行化）或 `@durable-authority`（事实权威在持久化存储）。
+
+| 位置                                                                               | 状态                                                                                                   | 分类                                                                                               |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `runtime/session-manager-state.ts`                                                 | `sessionDrains` Map、`sessionManagerOwners` Map                                                        | `@process-local-lock`；durable 身份由 storage root+sessionId 构造，重启后按需重注册                |
+| `runtime/runtime-run.ts`                                                           | `liveRuntimeRuns`、`externalMessageCommitTails`、`forkBootstrapTails`                                  | `@process-local-lock`；进程内串行化/活跃 run 观测                                                  |
+| `runtime/token-counter.ts`                                                         | token 计数缓存                                                                                         | `@process-local-cache`；纯派生，重启后重算                                                         |
+| `storage/local-file-storage.ts`                                                    | `localAsyncLockTails`                                                                                  | `@process-local-lock`；跨进程互斥由文件系统租约保证                                                |
+| `storage/file-history-mutation-lease.ts`                                           | `localMutationTails`                                                                                   | `@process-local-lock`；durable 互斥由 CAS 租约文件保证                                             |
+| `storage/sqlite/sqlite-database.ts`                                                | `owners`（数据库连接/引用计数）                                                                        | `@process-local-cache`；重启后按 storageRoot 重开 durable DB                                       |
+| `storage/sqlite/sqlite-runtime-control-store.ts`                                   | `activeControlWrites`                                                                                  | `@process-local-lock`；仅嵌套写/回滚边界，durable 状态由 SQLite 事务提交                           |
+| `pico-host/input/session-settings.ts`                                              | `settingsBySession`、`persistenceBySettings`                                                           | `@process-local-cache`；事实权威是 runtime_state.settings，写入同步持久化，重启后重建              |
+| `pico-host/atomic-memory-runtime.ts`                                               | `pendingAutomaticExtractions`、`pendingExplicitExtractions`、`registeredAutomaticExtractionLifecycles` | `@process-local-cache`；持久 job 在 memory.sqlite，重启后由 lifecycle/DB 重建                      |
+| `pico-host/execution-learning-host.ts` / `execution-learning-worker.ts`            | `hostConfigurations`、`workers`                                                                        | `@process-local-cache`；装配时重新配置、按需重新获取 worker                                        |
+| `pico-host/provider/model-router.ts`                                               | `discoveredCatalogs`（≤64，按连接+凭证作用域）                                                         | `@process-local-cache`；重启后重新发现，永不持久化凭证                                             |
+| `pico-host/client-capability-grants.ts`                                            | `globalDurableClientCapabilityGrants` 单例                                                             | `@durable-authority`；权威是 workspace `client-capabilities/<session>.json`，单例保证授予/撤销同源 |
+| `pico-host/desktop-interaction-store.ts`                                           | `fileQueues`                                                                                           | `@process-local-lock`；durable 事实是 desktop-interactions.json                                    |
+| `apps/desktop/src/renderer/conversation/useFileDraft.ts` / `usePersistentDraft.ts` | 模块级 drafts/listeners                                                                                | `@process-local-cache`；UI 草稿，durable 源是 localStorage                                         |
+| `apps/desktop/src/renderer/workbar-panels/TerminalPanelController.tsx`             | `terminalInstances` Map                                                                                | `@process-local-cache`；按需重建 terminal                                                          |
+| `apps/desktop/src/renderer/review-operation-storage.ts`                            | `memory` Map                                                                                           | `@process-local-cache`；浏览器 durable 源是 localStorage                                           |
+| `apps/desktop/src/renderer/workbar-panels/SideChatPanelController.tsx`             | `deferredCleanup` Map                                                                                  | `@process-local-cache`；清理定时器句柄                                                             |
 
 判定标准：能否在进程重启后从 durable 源重建；不能且影响业务结果的，应迁移；
-能重建且只影响体验的，可保留但需命名 `@process-local-cache`。
+能重建且只影响体验的，可保留但必须标 `@process-local-cache` 并说明重建路径。
 
 ## 6. Renderer 内部耦合热点
 

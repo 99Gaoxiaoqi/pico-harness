@@ -88,7 +88,13 @@ export interface SessionSettingsPersistenceOptions {
   persist?: boolean;
 }
 
+/**
+ * @process-local-cache durable 事实权威是 SessionRuntimePersistence 的 runtime_state.settings；
+ * 每次写入同步 updateRuntimeState，重启后由 getOrCreateSessionSettings 从 runtime snapshot
+ * 重建。tools 等纯运行时状态不进入持久化快照。
+ */
 const settingsBySession = new Map<string, SessionSettings>();
+/** @process-local-cache settings 对象→持久化端口的绑定；随对象在进程内重建。 */
 const persistenceBySettings = new WeakMap<SessionSettings, SessionRuntimePersistence>();
 export function createDefaultSessionSettings(defaults: SessionSettingsDefaults): SessionSettings {
   const forkFrom = defaults.forkFrom;

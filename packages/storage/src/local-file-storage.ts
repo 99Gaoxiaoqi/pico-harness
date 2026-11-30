@@ -37,6 +37,7 @@ const TRANSIENT_ACQUIRE_ERROR_CODES: Record<string, true> = {
   EBUSY: true,
 };
 const heldAsyncLocks = new AsyncLocalStorage<ReadonlySet<string>>();
+/** @process-local-lock 进程内文件锁队列；跨进程互斥由文件系统租约保证。 */
 const localAsyncLockTails = new Map<string, Promise<void>>();
 
 export class FileStorageIntegrityError extends Error {

@@ -265,7 +265,9 @@ import { bindRuntimeHookCapabilities } from "@pico/pico-host/runtime-hook-assemb
 import type { HookHostNetworkRequest } from "@pico/pico-host/hooks/executors";
 import type { RequestSandboxBoundaryHandler } from "@pico/pico-host/request-sandbox-boundary-tool";
 
+/** @process-local-lock 本进程活跃 plan 准入；重启后由新 run 重新登记。 */
 const livePlanAdmissions = new Set<string>();
+/** @process-local-lock 本进程活跃 configured child 准入；重启后由新 run 重新登记。 */
 const liveConfiguredChildAdmissions = new Set<string>();
 import {
   assembleRuntimeModels,

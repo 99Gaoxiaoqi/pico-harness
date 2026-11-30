@@ -62,6 +62,10 @@ interface OperationalDatabaseOwner {
   transaction<T>(mode: OperationalTransactionMode, operation: () => T): T;
 }
 
+/**
+ * @process-local-cache 进程内 SQLite 连接/引用计数注册表；重启后按 storageRoot
+ * 重新打开 durable 数据库重建。
+ */
 const owners = new Map<string, OperationalDatabaseOwnerState>();
 
 export function hasOperationalDatabaseOwner(storageRoot: string): boolean {

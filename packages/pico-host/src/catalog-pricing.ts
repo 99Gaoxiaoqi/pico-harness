@@ -16,6 +16,7 @@ function normalizeEndpoint(value: string): string | undefined {
     return undefined;
   }
 }
+/** @process-local-cache 由生成价格表在模块初始化时构建的查找索引；重启后重新构建。 */
 const routePrices = new Map<string, (typeof MODEL_PRICING)[number] | null>();
 for (const row of MODEL_PRICING) {
   const endpoint = row.api && normalizeEndpoint(row.api);

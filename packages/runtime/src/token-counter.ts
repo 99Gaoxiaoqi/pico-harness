@@ -10,6 +10,7 @@ type EncodeFn = (text: string) => number[];
 let encoderState: EncodeFn | null | undefined;
 let loadingPromise: Promise<void> | null = null;
 
+/** @process-local-cache 文本→token 计数 LRU（上限 512）；纯派生，重启后按需重算。 */
 const cache = new Map<string, number>();
 
 /**

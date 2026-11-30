@@ -5,6 +5,7 @@ import { LeaseConflictError, OwnerLease } from "./owner-lease.js";
 const FILE_HISTORY_MUTATION_LEASE_NAME = "cas-mutation";
 // Shared Storage primitive: callers compose their own durable publication inside this lease.
 const activeMutationLeases = new AsyncLocalStorage<ReadonlySet<string>>();
+/** @process-local-lock 进程内文件变更租约队列；durable 互斥由 CAS 租约文件保证。 */
 const localMutationTails = new Map<string, Promise<void>>();
 
 export interface FileHistoryMutationLeaseOptions {
