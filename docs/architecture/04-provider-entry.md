@@ -2,6 +2,8 @@
 
 > TUI 与 Desktop 共用同一 Provider 配置、凭证解析和 Agent Runtime。入口层负责 session、reporter、工具与审批装配，不各自维护模型配置副本。
 
+> 路径对照（2026-11-30）：旧 `src/provider/` → 当前 [`packages/pico-host/src/provider/`](../../packages/pico-host/src/provider/)；旧 `src/tui/` → 当前 [`packages/cli/src/tui/`](../../packages/cli/src/tui/)。正文中的 `src/` 路径仅用于对照历史设计。
+
 ---
 
 ## 第一部分：Provider 层 (`src/provider/`)

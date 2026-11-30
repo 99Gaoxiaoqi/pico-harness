@@ -14,7 +14,7 @@
 - 普通用户记忆的 completed/checkpoint 提取已有后台生命周期、冻结设置版本及删除代次、恢复和回执；session lane 队列只存在进程内。
 - 本轮方案覆盖自主触发、后台执行、证据准入、恢复和用户状态；不构建通用任务平台，不改变用户已有代码。
 
-依据：[执行经验工具](../../packages/pico-host/src/execution-lesson-tool.ts)、[存储事务](../../packages/storage/src/sqlite/sqlite-memory-item-store.ts)、[现有后台提取](../../packages/pico-host/src/atomic-memory-runtime.ts)、[调研结论](../research/2026-10-12-coding-agent-failure-learning.md#学习触发时机和主流程延迟)。
+依据：`execution-lesson-tool.ts`（已移除）、[存储事务](../../packages/storage/src/sqlite/sqlite-memory-item-store.ts)、[现有后台提取](../../packages/pico-host/src/atomic-memory-runtime.ts)、[调研结论](../research/2026-10-12-coding-agent-failure-learning.md#学习触发时机和主流程延迟)。
 
 ## 方案 A 独立持久任务与保守验证
 

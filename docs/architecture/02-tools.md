@@ -1,5 +1,7 @@
 # 工具层 (`src/tools/`)
 
+> 路径对照（2026-11-30）：旧 `src/tools/*` → 当前 [`packages/runtime/src/tool-surface.ts`](../../packages/runtime/src/tool-surface.ts)、[`tool-disclosure.ts`](../../packages/runtime/src/tool-disclosure.ts)、[`tool-result-observation.ts`](../../packages/runtime/src/tool-result-observation.ts)；旧 `registry.ts`/`default-registry.ts` → [`packages/pico-host/src/tool-registry.ts`](../../packages/pico-host/src/tool-registry.ts)、[`default-registry.ts`](../../packages/pico-host/src/default-registry.ts)；旧 `src/hooks/` → [`packages/pico-host/src/hooks/`](../../packages/pico-host/src/hooks/)。正文中的 `src/` 路径仅用于对照历史设计。
+
 > 文档状态：部分过期。Registry、资源调度和安全中间件主线仍可参考；ToolResult Evidence
 > 归档和 `read_evidence` 已被[决策记录 26](../decisions/26-decision-tool-result-entry-shaping.md)取代。
 

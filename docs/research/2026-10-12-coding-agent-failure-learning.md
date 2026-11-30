@@ -188,7 +188,7 @@ Augment 按反馈强弱分层：明确人类反馈可直接形成经验，弱反
 
 ## 对 Pico 的适配
 
-Pico 已接入独立的 `memory_learn`：主 Agent 提出候选，Host 核验提案后的三次独立原生 Bash 成功并原子保存，随后由现有召回链路复用。候选与正式记忆隔离，工具调用同步且独占步骤；失败后没有强制反思触发，也没有后台失败学习 worker。常规用户证据提取仍坚持独立边界，工具观察和助手断言不能借此成为用户事实。[执行经验工具](../../packages/pico-host/src/execution-lesson-tool.ts)、[当前记忆架构](../architecture/14-workspace-memory.md)、[提取证据](../../packages/runtime/src/atomic-memory/extraction-evidence.ts)
+Pico 已接入独立的 `memory_learn`：主 Agent 提出候选，Host 核验提案后的三次独立原生 Bash 成功并原子保存，随后由现有召回链路复用。候选与正式记忆隔离，工具调用同步且独占步骤；失败后没有强制反思触发，也没有后台失败学习 worker。常规用户证据提取仍坚持独立边界，工具观察和助手断言不能借此成为用户事实。`execution-lesson-tool.ts`（已移除）、[当前记忆架构](../architecture/14-workspace-memory.md)、[提取证据](../../packages/runtime/src/atomic-memory/extraction-evidence.ts)
 
 下一步适合把供未来任务使用的反思移出主循环，并保留当前任务必要的诊断与修复。可以按以下职责组合各产品的经验：
 
@@ -211,7 +211,7 @@ Git-backed Markdown 有审查和可迁移优势，但没有证据要求 Pico 把
 4. 按工作区、Session、范围与策略代次固定幂等身份；通过事务与版本检查保存，失败可以恢复，用户更正、删除及关闭设置能阻止旧任务提交。
 5. 保存后发布明确学习状态；未来任务记录召回、行动及结果，出现反例时标记待复核，避免仅统计“写入成功”。
 
-这需要调整当前实现，不能简单去掉 await：`memory_learn` 的写入门禁绑定当前 live Run 和 Session 所有权，验证又要求派发与结果晚于候选提案。后台任务必须获得冻结范围的独立执行身份，且不能将提案前的旧检查冒充当前规则认可的验证。现有 `AtomicMemoryRuntime.completed/checkpoint` 已有后台提取、快照及恢复机制，可复用调度思路；进程内 session lane 并不持久化，失败经验的语义准入仍需单独实现。[当前同步门禁](../../packages/pico-host/src/execution-lesson-tool.ts)、[后台提取入口](../../packages/pico-host/src/atomic-memory-runtime.ts)、[进程内队列](../../packages/runtime/src/atomic-memory/session-lane.ts)
+这需要调整当前实现，不能简单去掉 await：`memory_learn` 的写入门禁绑定当前 live Run 和 Session 所有权，验证又要求派发与结果晚于候选提案。后台任务必须获得冻结范围的独立执行身份，且不能将提案前的旧检查冒充当前规则认可的验证。现有 `AtomicMemoryRuntime.completed/checkpoint` 已有后台提取、快照及恢复机制，可复用调度思路；进程内 session lane 并不持久化，失败经验的语义准入仍需单独实现。`execution-lesson-tool.ts`（已移除）、[后台提取入口](../../packages/pico-host/src/atomic-memory-runtime.ts)、[进程内队列](../../packages/runtime/src/atomic-memory/session-lane.ts)
 
 ### 一条经验应该表达的信息
 

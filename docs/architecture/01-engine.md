@@ -1,5 +1,7 @@
 # 核心引擎层 (`src/engine/`)
 
+> 路径对照（2026-11-30）：旧 `src/engine/*` → 当前 [`packages/runtime/src/agent-engine.ts`](../../packages/runtime/src/agent-engine.ts)（执行内核）与 [`packages/pico-host/src/agent-engine.ts`](../../packages/pico-host/src/agent-engine.ts)、[`session.ts`](../../packages/pico-host/src/session.ts)（宿主装配/Session）；旧 `src/storage/runtime-event-store.ts` → [`packages/storage/src/sqlite/sqlite-runtime-event-store.ts`](../../packages/storage/src/sqlite/sqlite-runtime-event-store.ts)。正文中的 `src/` 路径仅用于对照历史设计。
+
 > 文档状态：部分过期。Engine/ReAct 主线仍可参考；Session JSONL、manifest、commit marker 与
 > 文件事务描述已被 `SqliteRuntimeEventStore` 取代。当前状态真源见
 > [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md)。

@@ -60,8 +60,10 @@ Runtime 可包含通用 Node/OS 机制，但不读取 Pico 产品配置、凭证
   不能把 UI 逻辑带入内层包。Desktop Renderer 还须遵守 Preload 隔离边界。
 - 内层通过窄端口接收宿主能力，不回引根 `src/`、应用目录或其他包的私有实现。
 
-完整直接依赖见各包的 `package.json`；[包边界可视化](./pico-package-boundaries.html)是冻结的设计审查快照，
-不替代当前 manifest 与架构检查。
+完整直接依赖见各包的 `package.json`；包级声明边与耦合热点见
+[dependency-graph.md](./dependency-graph.md)，模块职责地图见
+[architecture-map.md](./architecture-map.md)。旧的 `pico-package-boundaries.*` 冻结图已删除：
+它仍画 `src/*` 兼容层，与当前实现不符，也不替代 manifest 与架构检查。
 
 ### 根 src 仅保留进程入口
 
