@@ -63,8 +63,7 @@ export class RelayError extends Error {
 
   get httpStatus(): number {
     return (
-      RELAY_HTTP_STATUS_OVERRIDES[this.code] ??
-      ERROR_CATEGORY_PROFILES[this.category].httpStatus
+      RELAY_HTTP_STATUS_OVERRIDES[this.code] ?? ERROR_CATEGORY_PROFILES[this.category].httpStatus
     );
   }
 }

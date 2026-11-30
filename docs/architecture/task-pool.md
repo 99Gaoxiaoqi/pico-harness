@@ -105,7 +105,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 | CLI 是否允许进程内直接使用 host 纯服务/本地 FileIndex | GOV-17     | 已决策 A（[ADR-0016](../adr/0016-cli-thin-client-boundary.md)）：瘦客户端 + 分类 allowlist | A 保持瘦客户端（全部走 RPC/纯协议）；B 明确允许只读纯服务并门禁 allowlist |
 | Slash Command 实现的归属                              | GOV-16     | 实现位于 `@pico/cli`，Desktop 值依赖                                                       | A 新建 `@pico/commands`；B 契约进 protocol、实现留 CLI 并写 ADR 例外      |
 | 记忆/任务经验/执行学习/反馈是否合并域                 | GOV-34     | 四套契约/五套 schema/20+ host 模块共享 `memory.sqlite`                                     | A 保留四域并建所有权表；B 合并执行学习为经验证据子域                      |
-| 错误 wire 码是否统一到 core                           | GOV-27     | 各协议/远端各持 code                                                                       | **已拍板 A**：核心类别 + 各协议投影（ADR-0017）                          |
+| 错误 wire 码是否统一到 core                           | GOV-27     | 各协议/远端各持 code                                                                       | **已拍板 A**：核心类别 + 各协议投影（ADR-0017）                           |
 | `@pico/pico-host` 是否改名/拆包                       | 本池不提议 | 211 exports，25 个 desktop 服务                                                            | 仅记录；除非后续证明有独立部署/版本边界                                   |
 
 ## 4. 任务详情
