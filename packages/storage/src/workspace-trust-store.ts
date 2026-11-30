@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isRecord } from "@pico/core/json";
 import {
   chmod,
   lstat,
@@ -170,10 +171,6 @@ function parseTrustFile(value: unknown, filePath: string): WorkspaceTrustFile {
     records.push({ path: entry["path"], trustedAt: entry["trustedAt"] });
   }
   return { version: TRUST_STORE_VERSION, workspaces: records };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isErrnoCode(error: unknown, code: string): boolean {

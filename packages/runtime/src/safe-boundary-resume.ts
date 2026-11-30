@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { errorMessage } from "@pico/core/errors";
 import { canonicalizeWorkspacePath } from "@pico/storage/workspace-path";
 import {
   deriveRecoverableTaskLaunchId,
@@ -1477,8 +1478,4 @@ function sameParkProjection(
 
 function comparablePath(path: string): string {
   return canonicalizeWorkspacePath(path);
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

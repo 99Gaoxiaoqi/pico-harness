@@ -1,5 +1,6 @@
 // Pico request policy around the SDK transport: cache routing, capability fallback and budgets.
 import { providerRequestSignal, type LLMProviderRequestOptions } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { Message, ToolDefinition } from "@pico/core";
 import type { ProviderConfig } from "@pico/runtime/provider-config";
 import type { ProviderProfile } from "@pico/core";
@@ -390,8 +391,4 @@ function stripInjectedPromptCacheBreakpoints(
     };
   });
   return stripped;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

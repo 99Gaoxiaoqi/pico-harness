@@ -6,10 +6,6 @@ import {
   type JsonValue,
 } from "@pico/protocol";
 
-export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 export function toJsonValue(value: unknown): JsonValue {
   const serialized = JSON.stringify(value);
   if (serialized === undefined) throw new Error("Value cannot be represented as JSON");
@@ -41,8 +37,4 @@ export function isOneOf<const Values extends readonly unknown[]>(
 
 export function isJsonRecord(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-export function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
 }

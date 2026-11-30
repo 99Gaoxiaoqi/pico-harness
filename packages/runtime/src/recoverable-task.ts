@@ -148,7 +148,7 @@ function immutableJsonRecord(
   input: Readonly<Record<string, unknown>>,
 ): Readonly<Record<string, unknown>> {
   const cloned = cloneJson(input, "$", new Set());
-  if (!isRecord(cloned)) throw new Error("Recoverable task input must be a JSON object");
+  if (!isPlainRecord(cloned)) throw new Error("Recoverable task input must be a JSON object");
   return cloned;
 }
 
@@ -164,7 +164,7 @@ function cloneJson(value: unknown, path: string, seen: Set<object>): unknown {
     seen.delete(value);
     return Object.freeze(cloned);
   }
-  if (!isRecord(value)) {
+  if (!isPlainRecord(value)) {
     throw new Error(`${path} must contain only JSON values`);
   }
   assertNotCyclic(value, path, seen);
@@ -192,7 +192,7 @@ function canonicalJson(value: unknown, path: string, seen: Set<object>): string 
     seen.delete(value);
     return json;
   }
-  if (!isRecord(value)) throw new Error("Recoverable task input must be valid JSON");
+  if (!isPlainRecord(value)) throw new Error("Recoverable task input must be valid JSON");
   assertNotCyclic(value, path, seen);
   const json = `{${Object.keys(value)
     .sort()
@@ -207,7 +207,7 @@ function assertNotCyclic(value: object, path: string, seen: Set<object>): void {
   seen.add(value);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;

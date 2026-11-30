@@ -4,6 +4,8 @@ import type {
   PluginScope,
   ResolvedPluginIdentity,
 } from "./plugin-types.js";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import type { LLMProvider } from "@pico/core";
 import type { BaseTool } from "../tool-registry-contract.js";
 
@@ -523,10 +525,6 @@ function isCapabilityKind(value: unknown): value is PluginCapabilityKind {
   return value === "provider" || value === "tool";
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isProvider(value: unknown): value is LLMProvider {
   return isRecord(value) && typeof value.generate === "function";
 }
@@ -542,8 +540,4 @@ function isTool(value: unknown): value is BaseTool {
     typeof value.definition === "function" &&
     typeof value.execute === "function"
   );
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

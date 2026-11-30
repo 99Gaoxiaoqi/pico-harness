@@ -2,6 +2,7 @@ import {
   configuredSubagentList,
   type ConfiguredSubagentToolsOptions,
 } from "./configured-subagent-tools.js";
+import { isRecord } from "@pico/core/json";
 import type { AgentGraphWorkRequest } from "./agent-graph-work-request.js";
 import type { AgentGraphOperator } from "@pico/core/agent-graph-contracts";
 export { AGENT_GRAPH_SUPERVISOR_TOOL_NAMES } from "@pico/core/agent-graph-tool-names";
@@ -760,10 +761,6 @@ function validateSupervisorView(
   ) {
     throw new Error("view_agent_graph 应用服务返回了未请求的结果。");
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function workRequestSchema(swarm = false): Record<string, unknown> {

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isRecord } from "@pico/core/json";
 import { lstat, readFile, realpath } from "node:fs/promises";
 import { dirname, join, normalize, resolve } from "node:path";
 import { resolvePicoHome } from "../../pico-paths.js";
@@ -235,10 +236,6 @@ function hash(input: string | Uint8Array): string {
 function trustedDefinition(handler: HookHandler): unknown {
   const { enabled: _localState, ...definition } = handler;
   return definition;
-}
-
-function isRecord(input: unknown): input is Record<string, unknown> {
-  return typeof input === "object" && input !== null && !Array.isArray(input);
 }
 
 function hasOnlyKeys(input: Record<string, unknown>, allowed: readonly string[]): boolean {

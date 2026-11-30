@@ -16,6 +16,7 @@ import {
   scheduleDeadline,
   type ScheduledDeadline,
 } from "@pico/runtime/deadline";
+import { errorMessage } from "@pico/core/errors";
 import type { ToolExecutionContext } from "./tool-registry-contract.js";
 import {
   JsonRpcErrorCode,
@@ -1026,10 +1027,6 @@ function abortReason(signal: AbortSignal): Error {
   return signal.reason instanceof Error
     ? signal.reason
     : new DOMException("MCP tool call aborted", "AbortError");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function supportedProtocolVersion(value: unknown, fallback: string): string {

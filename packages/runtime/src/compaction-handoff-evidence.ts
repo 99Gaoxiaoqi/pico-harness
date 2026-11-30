@@ -1,4 +1,5 @@
 import { isValidStoredCompactionSummary } from "./history-compact-summary-validation.js";
+import { isRecord } from "@pico/core/json";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -394,9 +395,6 @@ function originalBoundaryIndex(
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 function onlyKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
   return Object.keys(value).every((key) => keys.includes(key));
 }

@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import type { ChildProcess } from "node:child_process";
 import { signalProcessTree, type WindowsProcessTreeFailure } from "@pico/runtime/process-tree";
 import { waitForDelay } from "@pico/runtime/deadline";
@@ -855,20 +857,12 @@ function asRecord(input: unknown): Record<string, unknown> {
   return input;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function firstString(...values: unknown[]): string | undefined {
   return values.find((value): value is string => typeof value === "string" && value.length > 0);
 }
 
 function abortReason(signal: AbortSignal): Error {
   return signal.reason instanceof Error ? signal.reason : new Error("Hook handler aborted");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function errorDiagnostic(error: unknown): string {

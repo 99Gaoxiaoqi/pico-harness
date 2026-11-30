@@ -1,4 +1,5 @@
 import { providerFailureSummary } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import { randomUUID } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -636,7 +637,7 @@ export class WorkspaceTaskRuntime {
         record,
         record.controller.signal.aborted ? "cancelled" : "failed",
         undefined,
-        errorMessage(error),
+        providerFailureErrorMessage(error),
       );
     } finally {
       if (record.executionEpoch === executionEpoch) {
@@ -792,14 +793,14 @@ function taskVersion(task: TaskSnapshot): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
 }
 
-function errorMessage(error: unknown): string {
+function providerFailureErrorMessage(error: unknown): string {
   const providerFailure = providerFailureSummary(error);
   if (providerFailure !== undefined) return providerFailure;
-  return error instanceof Error ? error.message : String(error);
+  return errorMessage(error);
 }
 
 function isFolderModeFallback(error: unknown): boolean {
-  const message = errorMessage(error);
+  const message = providerFailureErrorMessage(error);
   return (
     message.startsWith("所选文件夹不是 Git 仓库") ||
     message.startsWith("Pico 未找到 Git") ||

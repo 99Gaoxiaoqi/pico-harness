@@ -1,3 +1,4 @@
+import { isRecord } from "./json.js";
 import { isGoalEvidenceTrace, type GoalEvidenceTrace } from "./goal-evidence-trace.js";
 import { decodeExecutionBoundary, type ExecutionBoundary } from "./permission-profile.js";
 
@@ -554,10 +555,6 @@ function normalizePersistedPromptCacheState(value: unknown): PersistedPromptCach
     shardSeed: value["shardSeed"],
     ...(Object.keys(routeShardDecisions).length > 0 ? { routeShardDecisions } : {}),
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isGoal(value: unknown): value is PersistedGoalState {

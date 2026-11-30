@@ -202,7 +202,7 @@
 | `conversation/types.ts`         |                              15 | 会话视图类型                                                                          |
 | `confirm-dialog.tsx`            |                              12 | 全局确认框（近期已统一）                                                              |
 | `workbar-runtime.ts`            |                              12 | 工作栏 RPC 适配                                                                       |
-| `runtime-projections/values.ts` |                              10 | `isRecord/stringValue/numberValue/recordArray` 本地 JSON guard                        |
+| `runtime-projections/values.ts` |                              10 | `stringValue/numberValue/recordArray` 本地 JSON guard（`isRecord` 已收敛到 core）     |
 | `view-format.ts`                |                              10 | 展示格式化                                                                            |
 
 God 组件：
@@ -216,8 +216,8 @@ God 组件：
 | `renderer/TaskExperiencePanel.tsx`                 | 1,902 | 经验列表/详情/反馈/验证                                                                          |
 | `renderer/MemoryPage.tsx`                          | 1,814 | 记忆列表/设置/治理                                                                               |
 
-`runtime-projections/values.ts` 与 `workbar-values.ts` 各自定义 `isRecord`，并进一步复制
-`stringValue/numberValue`（见 duplication inventory D1）。
+`runtime-projections/values.ts` 与 `workbar-values.ts` 曾各自定义 `isRecord`（GOV-05 已删除，
+改由 `@pico/core` 提供），仍保留 `stringValue/numberValue` 等值转换辅助。
 
 ## 7. 依赖方向结论
 

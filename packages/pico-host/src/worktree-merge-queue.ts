@@ -1,5 +1,6 @@
 /** Pico Host serial integration queue for completed managed worktrees. */
 import { execFile } from "node:child_process";
+import { errorMessage } from "@pico/core/errors";
 import { lstatSync } from "node:fs";
 import { mkdtemp, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -630,8 +631,4 @@ function cloneSnapshot(entry: QueueEntry): WorktreeMergeSnapshot {
 function commandFailure(message: string, result: GitExecutionResult): string {
   const detail = result.stderr.trim() || result.stdout.trim() || `exit ${result.exitCode}`;
   return `${message}: ${detail}`;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

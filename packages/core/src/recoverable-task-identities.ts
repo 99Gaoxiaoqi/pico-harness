@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isRecord } from "./json.js";
 import {
   RECOVERABLE_TASK_LAUNCH_RECEIPT_SCHEMA_VERSION,
   type RecoverableTaskLaunchReceipt,
@@ -76,12 +77,6 @@ export function validateRecoverableTaskLaunchReceipt(value: unknown): Recoverabl
     runStartedEventId: value["runStartedEventId"],
     runStartedSequence: value["runStartedSequence"] as number,
   });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
 }
 
 function hasExactKeys(

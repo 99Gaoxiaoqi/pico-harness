@@ -1,4 +1,5 @@
 import { readFile, stat } from "node:fs/promises";
+import { isRecord } from "@pico/core/json";
 import { extname } from "node:path";
 import type { AgentExternalCatalogSource as HostAgentExternalCatalogSource } from "../agent-catalog.js";
 import type { ExternalResourceCatalogSource as CoreExternalResourceCatalogSource } from "@pico/core/resource-catalog";
@@ -404,8 +405,4 @@ function optionalPositiveIntegerField(
 function requireRecord(value: unknown, message: string): Readonly<Record<string, unknown>> {
   if (!isRecord(value)) throw new Error(message);
   return value;
-}
-
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

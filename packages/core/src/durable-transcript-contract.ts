@@ -1,3 +1,4 @@
+import { isRecord } from "./json.js";
 import type {
   TranscriptEntryData,
   TranscriptSubagentActivity,
@@ -416,8 +417,4 @@ function optionalEnum(
   allowed: readonly string[],
 ): void {
   if (value[key] !== undefined) enumValue(value, key, allowed);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -8,14 +8,8 @@ import {
   readConfiguredSubagentAdmission,
 } from "@pico/runtime/configured-subagent-session";
 import { DesktopProviderConfigService } from "./desktop-provider-config-service.js";
-import {
-  errorMessage,
-  toJsonValue,
-  requireJsonRecord,
-  requireText,
-  isJsonRecord,
-  isNodeCode,
-} from "./index.js";
+import { toJsonValue, requireJsonRecord, requireText, isJsonRecord } from "./index.js";
+import { errorMessage, isNodeCode } from "@pico/core/errors";
 import { coordinateReasoningLevel, type AtomicMemoryLifecycle } from "@pico/runtime";
 import { usagePricing } from "./usage-pricing.js";
 import { MODEL_PRICING } from "./catalog-pricing.js";

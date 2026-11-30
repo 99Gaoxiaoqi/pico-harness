@@ -3,6 +3,7 @@ import {
   type PreparedRequestCacheBreakpointChangeReason,
   type PreparedRequestCacheBreakpointLayer,
 } from "./provider-request-diagnostics.js";
+import { isRecord } from "@pico/core/json";
 
 /** Read-only per-call facts consumed by cache diagnostics. */
 export interface ProviderCallCacheRecord {
@@ -502,8 +503,4 @@ function isComparisonReason(value: unknown): value is PreparedRequestCacheBreakp
     value === "added" ||
     value === "removed"
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

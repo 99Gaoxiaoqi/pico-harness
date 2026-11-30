@@ -853,6 +853,7 @@ function findCyclePath(component, adjacency) {
 /**
  * 横切原语唯一性：超时/排空原语应统一用 packages/runtime/src/deadline.ts 的
  * raceWithDeadline / raceWithDeadlineReject，不得在别处重新定义本地副本。
+ * 纯原语（GOV-05/06）的唯一性由下方 CANONICAL_PRIMITIVES 统一约束。
  * 新增本地定义即违规（baseline 容纳过渡期存量，收敛后清空）。
  */
 const CROSS_CUTTING_PRIMITIVES = [
@@ -958,6 +959,10 @@ const CANONICAL_PRIMITIVES = new Map([
   // GOV-06：格式化/稳定序列化纯原语统一到 @pico/core。
   ["formatBytes", "packages/core/src/text.ts"],
   ["stableStringify", "packages/core/src/json.ts"],
+  // GOV-05：JSON/错误纯原语统一到 @pico/core。
+  ["isRecord", "packages/core/src/json.ts"],
+  ["errorMessage", "packages/core/src/errors.ts"],
+  ["isNodeCode", "packages/core/src/errors.ts"],
 ]);
 
 export function scanCanonicalPrimitiveRedefinitions({ repositoryRoot = REPOSITORY_ROOT } = {}) {

@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { constants, type BigIntStats } from "node:fs";
 import { link, lstat, mkdir, open, unlink, type FileHandle } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -732,10 +734,6 @@ function isUtf8ContinuationByte(byte: number): boolean {
   return (byte & 0xc0) === 0x80;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isMissing(error: unknown): boolean {
   return (error as NodeJS.ErrnoException).code === "ENOENT";
 }
@@ -752,8 +750,4 @@ function isSymlinkOpenError(error: unknown): boolean {
 function isUnsupportedDirectorySync(error: unknown): boolean {
   const code = (error as NodeJS.ErrnoException).code;
   return new Set(["EACCES", "EINVAL", "EISDIR", "ENOTSUP", "EPERM"]).has(code ?? "");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

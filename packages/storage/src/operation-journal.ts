@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isRecord } from "@pico/core/json";
 import type { DatabaseSync } from "node:sqlite";
 import { FileStorageIntegrityError } from "./local-file-storage.js";
 import { withWorkspaceSqliteLease } from "./sqlite/workspace-scopes.js";
@@ -756,10 +757,6 @@ function isNonNegativeInteger(value: unknown): value is number {
 
 function isPositiveInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function hasOnlyKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {

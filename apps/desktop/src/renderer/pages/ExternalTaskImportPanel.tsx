@@ -49,7 +49,7 @@ export function ExternalTaskImportPanel() {
         if (available) setAdapterId(available.id);
       })
       .catch((cause: unknown) => {
-        if (!cancelled) setError(errorMessage(cause));
+        if (!cancelled) setError(externalImportErrorMessage(cause));
       });
     return () => {
       cancelled = true;
@@ -111,7 +111,7 @@ export function ExternalTaskImportPanel() {
       });
       setNextCursor(result.nextCursor);
     } catch (cause) {
-      if (revision === requestRevision.current) setError(errorMessage(cause));
+      if (revision === requestRevision.current) setError(externalImportErrorMessage(cause));
     } finally {
       if (revision === requestRevision.current) {
         setLoading(false);
@@ -160,7 +160,7 @@ export function ExternalTaskImportPanel() {
         importedIds.add(item.id);
         setImportedItemIds((current) => new Set(current).add(importedKey(adapterId, item.id)));
       } catch (cause) {
-        failures.push(`${item.title}：${errorMessage(cause)}`);
+        failures.push(`${item.title}：${externalImportErrorMessage(cause)}`);
       }
       setImportProgress({ completed: index + 1, total: selected.length });
     }
@@ -197,7 +197,7 @@ export function ExternalTaskImportPanel() {
       });
       setStatusMessage("已导入任务。");
     } catch (cause) {
-      setError(`导入失败：${item.title}：${errorMessage(cause)}`);
+      setError(`导入失败：${item.title}：${externalImportErrorMessage(cause)}`);
     } finally {
       setImportingItemId(null);
       setImporting(false);
@@ -359,7 +359,7 @@ function importedKey(adapterId: RuntimeParams<"externalSessions.list">["adapterI
   return `${adapterId}:${id}`;
 }
 
-function errorMessage(error: unknown): string {
+function externalImportErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message.replace(/^[A-Z_]+:\s*/u, "");
   return "无法读取或导入外部会话。";
 }
