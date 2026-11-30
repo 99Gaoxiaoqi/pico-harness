@@ -495,9 +495,10 @@ export async function runFileWorker(
       "..",
     );
     const coreRoot = resolve(dirname(fileURLToPath(import.meta.resolve("@pico/core"))), "..");
+    const storageRoot = resolve(dirname(fileURLToPath(import.meta.resolve("@pico/storage"))), "..");
     const localModules = resolve(packageRoot, "../../node_modules");
     const nodeModulesRoot = existsSync(localModules) ? localModules : resolve(packageRoot, "../..");
-    codeDirectories = [packageRoot, runtimeRoot, coreRoot, nodeModulesRoot];
+    codeDirectories = [packageRoot, runtimeRoot, coreRoot, storageRoot, nodeModulesRoot];
     args =
       suffix === ".ts" ? ["--import", fileURLToPath(import.meta.resolve("tsx")), entry] : [entry];
   }
