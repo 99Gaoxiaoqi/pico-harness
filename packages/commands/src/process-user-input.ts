@@ -1,7 +1,7 @@
 import { createBuiltinCommandRegistry } from "./builtin-commands.js";
 import type { CommandRegistry } from "./command-registry.js";
 import { parseSlashInput } from "@pico/core/slash-parser";
-import type { InputProcessResult } from "@pico/cli/command-contracts";
+import type { InputProcessResult } from "./command-contracts.js";
 
 export interface ProcessUserInputOptions {
   registry?: CommandRegistry;

@@ -22,7 +22,7 @@ import {
   ClientSessionRuntime,
   type ClientPromptRequest,
 } from "@pico/cli/tui/client-session-runtime";
-import { createClientCommandRegistry, processClientInput } from "@pico/cli/tui/client-commands";
+import { createClientCommandRegistry, processClientInput } from "@pico/commands/client-commands";
 import { TuiReporter } from "@pico/cli/tui/tui-reporter";
 import { diffStatFromRewindPreview } from "@pico/cli/tui/rewind-client-bridge";
 import { redactProviderErrorText } from "@pico/runtime";

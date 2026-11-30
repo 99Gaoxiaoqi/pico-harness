@@ -19,7 +19,7 @@ import {
 import type { RuntimeEvent } from "@pico/storage/runtime-event";
 
 import { AskUserHandler } from "@pico/pico-host/ask-user-tool";
-import { createHookManagementCommands } from "@pico/cli/hook-management-commands";
+import { createHookManagementCommands } from "@pico/commands/hook-management-commands";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { createSessionRuntime } from "@pico/pico-host/session-runtime";

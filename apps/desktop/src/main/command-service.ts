@@ -3,10 +3,10 @@ import {
   createClientCommandRegistry,
   processClientInput,
   type ClientCommandRuntime,
-} from "@pico/cli/client-commands";
+} from "@pico/commands/client-commands";
 import { parseSlashInput } from "@pico/core/slash-parser";
-import { getCommandAvailability } from "@pico/cli/command-availability";
-import { CommandRegistry } from "@pico/cli/command-registry";
+import { getCommandAvailability } from "@pico/commands/command-availability";
+import { CommandRegistry } from "@pico/commands/command-registry";
 import { desktopCommandPolicy } from "../shared/command-policy.js";
 import type { DesktopCommandSuggestion } from "../shared/command-policy.js";
 import {

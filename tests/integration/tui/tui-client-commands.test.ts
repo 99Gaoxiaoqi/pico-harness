@@ -15,8 +15,8 @@ import {
   type RuntimeGoalSnapshot,
 } from "@pico/protocol";
 import { AUTOMATION_TOOL_ALLOWLIST } from "@pico/runtime/automation-tool-policy";
-import { AutomationCredentialImportProposalStore } from "@pico/cli/tui/automation-credential-proposal";
-import { createClientCommandRegistry, processClientInput } from "@pico/cli/tui/client-commands";
+import { AutomationCredentialImportProposalStore } from "@pico/commands/automation-credential-proposal";
+import { createClientCommandRegistry, processClientInput } from "@pico/commands/client-commands";
 import {
   ClientSessionRuntime,
   type DaemonSessionClient,

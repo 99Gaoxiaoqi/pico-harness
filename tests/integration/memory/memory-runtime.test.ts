@@ -1,4 +1,4 @@
-import { createHookManagementCommands } from "@pico/cli/hook-management-commands";
+import { createHookManagementCommands } from "@pico/commands/hook-management-commands";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

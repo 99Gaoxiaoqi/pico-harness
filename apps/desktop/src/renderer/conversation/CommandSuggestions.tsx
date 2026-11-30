@@ -4,7 +4,7 @@ import {
   desktopCommandPolicy,
   type DesktopCommandSuggestion,
 } from "../../shared/command-policy.js";
-import type { SlashArgumentCandidate } from "@pico/cli/command-contracts";
+import type { SlashArgumentCandidate } from "@pico/commands/command-contracts";
 import type { CatalogSkillView, CatalogAgentView } from "../model.js";
 import {
   parseComposerDraft,

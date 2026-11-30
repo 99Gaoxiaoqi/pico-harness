@@ -31,6 +31,7 @@ test("Root CLI cold workflows build and package their runtime-host dependency", 
     "transcript-replica",
     "runtime-host",
     "pico-host",
+    "commands",
     "cli",
   ];
   const buildSequence = manifest.scripts?.["build:packages"] ?? "";
@@ -47,5 +48,10 @@ test("Root CLI cold workflows build and package their runtime-host dependency", 
   assert.ok(
     manifest.bundleDependencies?.includes("@pico/runtime-host"),
     "the packed CLI must include its private runtime-host dependency",
+  );
+  assert.equal(manifest.dependencies?.["@pico/commands"], "*");
+  assert.ok(
+    manifest.bundleDependencies?.includes("@pico/commands"),
+    "the packed CLI must include its private commands dependency",
   );
 });

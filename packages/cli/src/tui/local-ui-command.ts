@@ -3,7 +3,7 @@ import type {
   LocalUiCommandAction,
   LocalUiPanel,
   LocalUiSelector,
-} from "@pico/cli/command-contracts";
+} from "@pico/commands/command-contracts";
 
 const LOCAL_UI_PANELS = new Set<LocalUiPanel>(["help", "model", "sessions", "rewind", "hooks"]);
 const LOCAL_UI_SELECTORS = new Set<LocalUiSelector>(["model", "session", "rewind", "changes"]);

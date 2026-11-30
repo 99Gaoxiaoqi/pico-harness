@@ -22,6 +22,7 @@ import {
   SESSION_SEND_REPLAY_RUNTIME_CAPABILITY,
 } from "@pico/protocol";
 import { TranscriptReplica } from "@pico/transcript-replica";
+import type { PendingSendDraft } from "@pico/commands/pending-send";
 import type { ApprovalNotice } from "@pico/pico-host/global-approval-manager";
 import type { AskUserOption } from "@pico/pico-host/ask-user-tool";
 import type { PlanControlPort } from "./approval-dialogs.js";
@@ -41,11 +42,6 @@ export interface ClientPromptRequest {
   readonly header?: string | undefined;
   readonly options: readonly AskUserOption[];
   readonly freeText?: boolean | undefined;
-}
-
-export interface PendingSendDraft {
-  readonly text: string;
-  readonly attachments?: readonly RuntimeInputAttachment[];
 }
 
 /**

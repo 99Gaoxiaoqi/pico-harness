@@ -23,17 +23,18 @@
              │                 ▼                 ▼
              │        ┌────────────────────────────────────┐
              └───────►│          @pico/pico-host           │◄──── @pico/remote-gateway
-                      └───────┬────────────────────┘        │      (LocalRuntimeClient/
-                              │                             │       workspace-*)
+                      └───────┬────────────────────┘        │  (LocalRuntimeClient/
+                              │                             │   workspace-*)
                     ┌─────────┴─────────┐                   │
                     ▼                   ▼                   │
-              @pico/cli           apps/desktop               │
-                    ▲                   │                   │
-                    └───────────────────┘                   │
-                       (desktop → cli 命令模型)              │
-                                                            ▼
-                                                   @pico/remote-relay
-                                                   （仅 ws，无 @pico/* 依赖）
+              @pico/commands     @pico/remote-gateway       │
+                    │                                       │
+          ┌─────────┴─────────┐                            │
+          ▼                   ▼                            │
+    @pico/cli           apps/desktop                       │
+                                                           ▼
+                                                 @pico/remote-relay
+                                                 （仅 ws，无 @pico/* 依赖）
 ```
 
 包级无环；`core` 是唯一零 workspace 依赖的基础层。
@@ -56,8 +57,10 @@
 | runtime-host       | runtime/core                                       |               1 / 1 | 端口/契约                                      |
 | cli                | pico-host                                          |                  41 | 见 §4.1                                        |
 | cli                | cli                                                |                  28 | 自引用 subpath                                 |
+| cli                | commands                                           |                   7 | 命令契约 / 重写投影                            |
 | cli                | core / protocol / runtime / storage / runtime-host | 18 / 13 / 7 / 2 / 1 | 客户端契约                                     |
 | cli                | remote-gateway / transcript-replica                |               1 / 1 | 远程子命令 / 副本                              |
+| commands           | core / protocol / runtime / pico-host              |       7 / 8 / 3 / 3 | 命令契约与 UI-free 实现                        |
 | remote-gateway     | protocol                                           |                  16 | 远程/Relay 协议                                |
 | remote-gateway     | pico-host                                          |                   6 | `LocalRuntimeClient`、workspace 注册/信任/路径 |
 | remote-gateway     | runtime / storage                                  |               2 / 1 | deadline / local-file-storage                  |
@@ -65,7 +68,7 @@
 | transcript-replica | protocol                                           |                   1 | 订阅帧类型                                     |
 | apps/desktop       | protocol                                           |                  70 | Renderer/Main 共享 wire 契约                   |
 | apps/desktop       | pico-host                                          |                  13 | Main 侧 daemon/MCP/路径                        |
-| apps/desktop       | cli                                                |                   9 | 命令契约/注册表（跨外壳）                      |
+| apps/desktop       | commands                                           |                   9 | 命令契约/注册表                                |
 | apps/desktop       | core                                               |                   9 | 纯契约/运行时状态                              |
 | apps/desktop       | runtime                                            |                   6 | **主要是 `deadline`（4）**                     |
 | apps/desktop       | remote-gateway                                     |                   5 | gateway 子进程/管理                            |
@@ -75,8 +78,8 @@
 | 根 `src`           | pico-host / cli                                    |               3 / 2 | 进程入口                                       |
 
 相关 manifest 与门禁：`scripts/check-architecture-boundaries.mjs` 的
-`PACKAGE_DEPENDENCY_LAYERS` 允许上述边（`cli` 显式允许 `pico-host`；
-`remote-gateway` 显式允许 `pico-host`）。
+`PACKAGE_DEPENDENCY_LAYERS` 允许上述边（`cli` 显式允许 `pico-host` 与 `commands`；
+`commands` 只允许 `core/protocol/runtime/pico-host`；`remote-gateway` 显式允许 `pico-host`）。
 
 ## 3. 循环依赖
 
@@ -121,17 +124,20 @@
 `ARCHITECTURE.md §2.1` 叙述“TUI 只经 LocalRuntimeClient”，与上述事实不完全一致；
 `architecture-invariants.test.ts` D14 只禁止引擎装配面，不禁止纯 host 服务。见 GOV-17。
 
-### 4.2 Desktop → CLI（9 条声明）
+### 4.2 Desktop → commands（Desktop → CLI 已消除）
 
-- `apps/desktop/src/main/command-service.ts`：`createClientCommandRegistry`、
-  `processClientInput`、`CommandRegistry`、`getCommandAvailability`（**值**）。
+- `apps/desktop/src/main/command-service.ts`：从 `@pico/commands/client-commands` 取
+  `createClientCommandRegistry`、`processClientInput`，从
+  `@pico/commands/command-registry` 取 `CommandRegistry`，从
+  `@pico/commands/command-availability` 取可用性门（**值**）。
 - `apps/desktop/src/preload/command-contract.ts`、`renderer/conversation/*`：
   `LocalCommandResult`、`SlashArgumentCandidate`、`CommandSuggestion`（类型）。
 - `apps/desktop/src/shared/command-policy.ts`：`CommandSuggestion`（类型）。
 
-即 Desktop 的 Slash Command 唯一实现位于 `@pico/cli`；`@pico/cli/client-commands` 的值链
-还会加载 `cli/tui/commands/automation-commands.js`（无 Ink 依赖，但位于 TUI 目录）。
-这是外壳 → 外壳依赖。见 GOV-16。
+Slash Command 契约与 UI-free 实现位于中立的 `@pico/commands`；Desktop manifest 不再声明
+`@pico/cli`。`automation-services` 已从 TUI 目录抽取到 `commands`，值链不再进入 CLI/TUI。
+`check-architecture-boundaries.mjs` 的 apps 层规则禁止 Renderer/Preload/Main 导入
+`@pico/cli`，GOV-16 例外条目已删除。见 ADR-0015。
 
 ### 4.3 Desktop → runtime / runtime-host / storage
 
@@ -227,7 +233,8 @@ God 组件：
 
 1. 包级 DAG 成立，未发现 `core/storage/runtime` 反向依赖外壳。
 2. 两个真实值循环来自“包索引导入自身”，是门禁盲区，不是设计意图。
-3. 外壳之间存在 `desktop → cli` 的实际值依赖；是否接受需要 ADR（GOV-16）。
+3. 外壳之间的 `desktop → cli` 值依赖已消除：命令契约与 UI-free 实现迁入
+   `@pico/commands`，Desktop 不再依赖 CLI（ADR-0015 / GOV-16）。
 4. CLI → host 的 41 条声明需要区分“纯投影/类型”与“本地服务”，否则“瘦客户端”不可验证（GOV-17）。
 5. `pico-host` 的 211 个 subpath exports 使任何内部模块都成为公开面；35 个（含 tests/scripts）
    无外部消费者，43 个 CLI subpath 同样无外部消费者（GOV-14）。

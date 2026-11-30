@@ -7,8 +7,8 @@ import type { MemoryItemWrite } from "@pico/core/atomic-memory-contracts";
 import { DesktopAtomicMemoryService } from "@pico/pico-host/desktop-atomic-memory-service";
 import { resolvePicoPaths } from "@pico/pico-host";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
-import { createWorkspaceCommands } from "@pico/cli/workspace-commands";
-import type { RpcCommandRuntime } from "@pico/cli/rpc-command-runtime";
+import { createWorkspaceCommands } from "@pico/commands/workspace-commands";
+import type { RpcCommandRuntime } from "@pico/commands/rpc-command-runtime";
 import {
   MEMORY_PAGINATION_RUNTIME_CAPABILITY,
   LOCAL_RUNTIME_PROTOCOL_VERSION,

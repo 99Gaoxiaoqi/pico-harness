@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { RuntimeUserDefaults } from "@pico/protocol";
-import { createSettingsCommands, type SettingsCommandRuntime } from "@pico/cli/settings-commands";
-import * as helpers from "@pico/cli/command-helpers";
-import { createSettingsCommands as legacyCreateSettingsCommands } from "@pico/cli/settings-commands";
-import * as legacyHelpers from "@pico/cli/command-helpers";
+import {
+  createSettingsCommands,
+  type SettingsCommandRuntime,
+} from "@pico/commands/settings-commands";
+import * as helpers from "@pico/commands/command-helpers";
 
-test("设置命令通过窄 runtime 端口设置新会话并发送 Swarm 任务，旧入口保持同一实现", async () => {
-  assert.equal(createSettingsCommands, legacyCreateSettingsCommands);
+test("设置命令通过窄 runtime 端口设置新会话并发送 Swarm 任务", async () => {
   for (const name of [
     "rpcCommand",
     "staticCompleter",
     "cachedArgumentCompleter",
     "sessionAccess",
   ] as const) {
-    assert.equal(helpers[name], legacyHelpers[name]);
+    assert.equal(typeof helpers[name], "function");
   }
   let defaults: RuntimeUserDefaults = {};
   const sent: unknown[] = [];

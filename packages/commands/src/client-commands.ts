@@ -2,20 +2,20 @@ import { CommandRegistry, type RegistrySlashCommand } from "./command-registry.j
 import { createBuiltinCommands } from "./builtin-commands.js";
 import { processUserInput } from "./process-user-input.js";
 import { parseSlashInput } from "@pico/core/slash-parser";
-import { getCommandAvailability } from "@pico/cli/command-availability";
-import { type InputProcessResult, type LocalCommandResult } from "@pico/cli/command-contracts";
-import type { PendingSendDraft } from "./tui/client-session-runtime.js";
-import { createModelCommands } from "@pico/cli/model-commands";
-import { createSettingsCommands } from "@pico/cli/settings-commands";
-import { createSessionCommands } from "@pico/cli/session-commands";
-import { createResourcesCommands } from "@pico/cli/resources-commands";
-import { createWorkspaceCommands } from "@pico/cli/workspace-commands";
-import { createAutomationCommands } from "@pico/cli/automation-commands";
-import { createAutomationCommandServices } from "./tui/commands/automation-commands.js";
+import { getCommandAvailability } from "./command-availability.js";
+import { type InputProcessResult, type LocalCommandResult } from "./command-contracts.js";
+import type { PendingSendDraft } from "./pending-send.js";
+import { createModelCommands } from "./model-commands.js";
+import { createSettingsCommands } from "./settings-commands.js";
+import { createSessionCommands } from "./session-commands.js";
+import { createResourcesCommands } from "./resources-commands.js";
+import { createWorkspaceCommands } from "./workspace-commands.js";
+import { createAutomationCommands } from "./automation-commands.js";
+import { createAutomationCommandServices } from "./automation-services.js";
 
 import type { SessionCommandRuntime } from "./session-commands.js";
 import type { SettingsCommandRuntime } from "./settings-commands.js";
-import type { AutomationCredentialImportProposalStore } from "./tui/automation-credential-proposal.js";
+import type { AutomationCredentialImportProposalStore } from "./automation-credential-proposal.js";
 
 /** Shared command port. TUI and Desktop own presentation and session navigation. */
 export interface ClientCommandRuntime

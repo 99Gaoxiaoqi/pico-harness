@@ -16,7 +16,7 @@ import {
 } from "@pico/pico-host/input/user-config-store";
 import { resolvePicoHome } from "@pico/pico-host";
 import { ClientSessionRuntime } from "@pico/cli/tui/client-session-runtime";
-import { createClientCommandRegistry, processClientInput } from "@pico/cli/tui/client-commands";
+import { createClientCommandRegistry, processClientInput } from "@pico/commands/client-commands";
 import { TuiReporter } from "@pico/cli/tui/tui-reporter";
 import { redactProviderErrorText } from "@pico/runtime";
 import { sendTuiTurn } from "./helpers/tui-turn.js";

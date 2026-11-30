@@ -14,7 +14,7 @@ import {
   getOrCreateSessionSettings,
   snapshotSessionSettings,
 } from "@pico/pico-host/input/session-settings";
-import { createClientCommandRegistry, processClientInput } from "@pico/cli/tui/client-commands";
+import { createClientCommandRegistry, processClientInput } from "@pico/commands/client-commands";
 import {
   ClientSessionRuntime,
   type DaemonSessionClient,

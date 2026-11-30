@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CommandRegistry } from "@pico/cli/command-registry";
+import { CommandRegistry } from "@pico/commands/command-registry";
 import {
   clientSlashSuggestions,
   handleClientLocalCommand,

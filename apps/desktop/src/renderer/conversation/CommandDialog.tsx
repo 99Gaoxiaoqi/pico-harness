@@ -1,7 +1,7 @@
 import { Dialog } from "@astryxdesign/core/Dialog";
 import { Button } from "@astryxdesign/core/Button";
 import { useEffect, useRef, useState } from "react";
-import type { LocalCommandResult } from "@pico/cli/command-contracts";
+import type { LocalCommandResult } from "@pico/commands/command-contracts";
 import type { DesktopCommandSuggestion } from "../../shared/command-policy.js";
 import type { RuntimeResult, RuntimeRewindMode } from "@pico/protocol";
 import type { DesktopCommandContext } from "../../preload/command-contract.js";

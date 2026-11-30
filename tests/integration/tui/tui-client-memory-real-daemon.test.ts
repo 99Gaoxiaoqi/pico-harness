@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { LocalRuntimeClient } from "@pico/pico-host/local-runtime-client";
 import { ClientSessionRuntime } from "@pico/cli/tui/client-session-runtime";
-import { createClientCommandRegistry, processClientInput } from "@pico/cli/tui/client-commands";
+import { createClientCommandRegistry, processClientInput } from "@pico/commands/client-commands";
 import { TuiReporter } from "@pico/cli/tui/tui-reporter";
 import { TestRuntimeHostCandidateTracker } from "../helpers/test-runtime-daemon.js";
 import { resolvePicoPaths } from "@pico/pico-host";

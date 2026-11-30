@@ -2,7 +2,7 @@ import {
   annotateCommandAvailability,
   type CommandAvailability,
   type CommandInputState,
-} from "@pico/cli/command-availability";
+} from "./command-availability.js";
 import { isPartialSlashCommandName } from "@pico/core/slash-parser";
 import type {
   CommandListOptions,
@@ -10,7 +10,7 @@ import type {
   SlashCommand,
   SlashCommandKind,
   SlashCommandSource,
-} from "@pico/cli/command-contracts";
+} from "./command-contracts.js";
 
 export interface RegistrySlashCommand extends SlashCommand {
   priority?: number;

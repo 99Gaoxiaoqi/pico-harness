@@ -7,7 +7,7 @@ import type {
   DesktopCommandSuggestion,
   DesktopCommandDestination,
 } from "../../shared/command-policy.js";
-import type { LocalCommandResult } from "@pico/cli/command-contracts";
+import type { LocalCommandResult } from "@pico/commands/command-contracts";
 import type { RuntimeUserDefaults } from "@pico/protocol";
 import type {
   DesktopCommandContext,

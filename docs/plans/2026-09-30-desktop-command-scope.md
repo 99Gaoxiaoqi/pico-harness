@@ -41,7 +41,7 @@ Pico 应借鉴 Maka 的“共享命令定义、按界面显式选择”方式。
 
 1. Maka 仓库的 `packages/core/src/slash-command-catalog.ts` 定义 26 条命令，只为桌面开放 `compact / graph / side / swarm`，另外 22 条标为 TUI-only。`apps/desktop/src/main/__tests__/desktop-slash-command.test.ts` 明确要求：新命令是否进入空白输入框必须显式决定。源码未逐项解释排除理由，不能将我们的推测写成 Maka 的设计结论。
 2. Maka 的 Goal 控件、会话选择器和独立命令面板承接部分 TUI-only 能力；技能选择采用结构化引用。Pico 借鉴这个分工，不照抄它的四个命令名称。特别是 Maka `/resume` 恢复中断边界，Pico `/resume <id>` 切换历史会话，语义不同。
-3. Pico 当前 [共享注册表](../../packages/cli/src/client-commands.ts) 有 42 条命令。此前的原型把全部目录直接暴露给桌面；本次已通过显式策略表收敛为 A/B/C/D 四类。
+3. Pico 当前 [共享注册表](../../packages/commands/src/client-commands.ts) 有 42 条命令。此前的原型把全部目录直接暴露给桌面；本次已通过显式策略表收敛为 A/B/C/D 四类。
 4. [桌面一致性规范](../guides/desktop-tui-parity.md) 已将 `/clear`、`/exit` 列为桌面不适用，并限制公开插件安装/市场界面。该文档自述为目标规格，部分描述和路径已旧；下表的“现状”以实际代码为准。
 5. 已存在模型/权限/推理强度选择器、Goal 控件、会话列表、Provider、Skills/MCP、记忆、自动化和诊断页面。具体入口见 [路由](../../apps/desktop/src/renderer/App.tsx)、[聊天页](../../apps/desktop/src/renderer/pages/ConversationPage.tsx) 和 [设置页](../../apps/desktop/src/renderer/pages/SettingsPage.tsx)。
 
@@ -164,7 +164,7 @@ Pico 应借鉴 Maka 的“共享命令定义、按界面显式选择”方式。
 ## 实施与验收记录
 
 - 范围入口：`apps/desktop/src/shared/command-policy.ts` 显式列出全部 42 条；目录、帮助、补全、主进程执行统一使用此范围。高级命令通过前缀搜索或 `/help` 发现。
-- 共享解析：`packages/cli/src/client-commands.ts` 供 TUI 和 Desktop 使用；桌面设置、Goal、重命名、分叉、压缩返回类型化动作，renderer 调用已有领域动作。仅数据查询、检查点和发送等保留对应协议调用。
+- 共享解析：`packages/commands/src/client-commands.ts` 供 TUI 和 Desktop 使用；桌面设置、Goal、重命名、分叉、压缩返回类型化动作，renderer 调用已有领域动作。仅数据查询、检查点和发送等保留对应协议调用。
 - 确认与作用域：Plan 退出失败停止后续设置；压缩取消或失败保留命令草稿；模型复用原选择器。异步动作绑定来源 workspace/session，旧 Goal 失败不刷新新项目。会话库与用量入口保留项目筛选。
 - 集成验证：8 个相关测试文件共 **33 项通过，0 失败、0 跳过**。覆盖 TUI client commands、Goal 控件、命令 IPC、Chrome/Electron UI、冷启动构建契约、Graph Plan、项目会话导航与用量界面。
 - Electron 验收采用独立临时 profile、真实 BrowserWindow、sandbox/contextIsolation、真实命令 preload 和主进程 IPC；原生插入 `/` 后检查候选菜单，并完成模型/Goal、压缩确认、恢复会话、检查点预览/恢复、页面导航与跨项目迟到响应场景。

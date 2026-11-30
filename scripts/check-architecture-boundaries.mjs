@@ -61,35 +61,6 @@ const HANDWRITTEN_TIMEOUT_WHITELIST = new Map([
  */
 const KNOWN_BOUNDARY_EXCEPTIONS = [
   {
-    taskId: "GOV-16",
-    from: "desktop-renderer",
-    to: "cli",
-    reason: "Renderer 仍从 @pico/cli 取 Slash Command 契约类型；契约中立化后删除。",
-    specifiers: ["@pico/cli/command-contracts"],
-  },
-  {
-    taskId: "GOV-16",
-    from: "desktop-preload",
-    to: "cli",
-    reason: "Preload/shared 仍从 @pico/cli 取命令契约；契约中立化后删除。",
-    specifiers: [
-      "@pico/cli/command-contracts",
-      "@pico/cli/client-commands",
-      "@pico/cli/command-registry",
-    ],
-  },
-  {
-    taskId: "GOV-16",
-    from: "desktop-main",
-    to: "cli",
-    reason: "Desktop Main 值依赖 @pico/cli 命令注册/可用性；命令契约迁出后删除。",
-    specifiers: [
-      "@pico/cli/client-commands",
-      "@pico/cli/command-availability",
-      "@pico/cli/command-registry",
-    ],
-  },
-  {
     taskId: "GOV-17",
     from: "cli",
     to: "pico-host",
@@ -100,8 +71,6 @@ const KNOWN_BOUNDARY_EXCEPTIONS = [
       "@pico/pico-host/file-history-runtime",
       "@pico/pico-host/file-index",
       "@pico/pico-host/global-approval-manager",
-      "@pico/pico-host/hooks/hookify/rules",
-      "@pico/pico-host/hooks/management/service",
       "@pico/pico-host/input/pico-config",
       "@pico/pico-host/local-runtime-client",
       "@pico/pico-host/pico-paths",
@@ -440,6 +409,8 @@ const PACKAGE_DEPENDENCY_LAYERS = {
   "remote-gateway": ["core", "storage", "protocol", "runtime", "runtime-host", "pico-host"],
   "runtime-host": ["core", "runtime"],
   "pico-host": ["core", "storage", "runtime", "protocol", "runtime-host"],
+  // Slash Command contracts and UI-free implementations shared by CLI and Desktop.
+  commands: ["core", "protocol", "runtime", "pico-host"],
   // pico-host concrete services are a GOV-17 decision; they are listed as explicit
   // exceptions (with owner task IDs) instead of a blanket allow.
   cli: [
@@ -450,6 +421,7 @@ const PACKAGE_DEPENDENCY_LAYERS = {
     "runtime-host",
     "transcript-replica",
     "remote-gateway",
+    "commands",
   ],
 };
 
@@ -462,12 +434,12 @@ const APP_DEPENDENCY_LAYERS = {
   "desktop-renderer": {
     manifest: "apps/desktop/package.json",
     sourceRoots: ["apps/desktop/src/renderer"],
-    allowed: ["core", "protocol", "transcript-replica"],
+    allowed: ["core", "protocol", "transcript-replica", "commands"],
   },
   "desktop-preload": {
     manifest: "apps/desktop/package.json",
     sourceRoots: ["apps/desktop/src/preload", "apps/desktop/src/shared"],
-    allowed: ["core", "protocol"],
+    allowed: ["core", "protocol", "commands"],
   },
   "desktop-main": {
     manifest: "apps/desktop/package.json",
@@ -480,6 +452,7 @@ const APP_DEPENDENCY_LAYERS = {
       "storage",
       "pico-host",
       "remote-gateway",
+      "commands",
     ],
   },
   mobile: {

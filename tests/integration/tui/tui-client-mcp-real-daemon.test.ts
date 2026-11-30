@@ -7,7 +7,7 @@ import { isTerminalRunStatus, parseStrictRuntimeParams } from "@pico/protocol";
 import { LocalRuntimeClient } from "@pico/pico-host/local-runtime-client";
 import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
 import { ClientSessionRuntime } from "@pico/cli/tui/client-session-runtime";
-import { createClientCommandRegistry, processClientInput } from "@pico/cli/tui/client-commands";
+import { createClientCommandRegistry, processClientInput } from "@pico/commands/client-commands";
 import { TuiReporter } from "@pico/cli/tui/tui-reporter";
 import { TestRuntimeHostCandidateTracker } from "../helpers/test-runtime-daemon.js";
 import { startRejectedModelServer } from "../helpers/rejected-model-server.js";

@@ -1,14 +1,11 @@
-import {
-  createAutomationCommands as createCliAutomationCommands,
-  type AutomationCommandRegistryDeps,
-} from "@pico/cli/automation-commands";
+import type { AutomationCommandRegistryDeps } from "./automation-commands.js";
 import { resolveAutomationCredentialTarget } from "@pico/runtime/provider/automation-credential";
 import { resolveModelRouteCapabilities } from "@pico/runtime";
 import { AUTOMATION_TOOL_ALLOWLIST } from "@pico/runtime/automation-tool-policy";
-import { AutomationCredentialImportProposalStore } from "../automation-credential-proposal.js";
-import type { ClientCommandRegistryDeps } from "./types.js";
+import { AutomationCredentialImportProposalStore } from "./automation-credential-proposal.js";
+import type { ClientCommandRegistryDeps } from "./client-commands.js";
 
-/** Bind product credential policy and command-session confirmation state to CLI ports. */
+/** Bind product credential policy and command-session confirmation state to command ports. */
 export function createAutomationCommandServices(
   deps: ClientCommandRegistryDeps,
 ): AutomationCommandRegistryDeps {
@@ -33,9 +30,4 @@ export function createAutomationCommandServices(
         },
       }),
   };
-}
-
-/** @deprecated Production dispatch directly consumes @pico/cli. */
-export function createAutomationCommands(deps: ClientCommandRegistryDeps) {
-  return createCliAutomationCommands(createAutomationCommandServices(deps));
 }

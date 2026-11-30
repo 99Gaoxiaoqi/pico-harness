@@ -19,7 +19,7 @@ import type { InputBoxSubmission } from "./input-box.js";
 import type { InputImageAttachment } from "./image-attachments.js";
 import { ClientSessionRuntime } from "./client-session-runtime.js";
 import { FilePendingSendStore } from "./pending-send-store.js";
-import { createClientCommandRegistry, processClientInput } from "./client-commands.js";
+import { createClientCommandRegistry, processClientInput } from "@pico/commands/client-commands";
 import { clientSlashSuggestions, handleClientLocalCommand } from "./client-command-host.js";
 import { TuiReporter } from "./tui-reporter.js";
 import { createTuiUpdateScheduler, TUI_RENDER_OPTIONS } from "./update-scheduler.js";
