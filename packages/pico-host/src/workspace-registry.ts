@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { isNodeCode } from "@pico/core/errors";
 import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
-import { isPicoIsolatedTemporaryWorkspace } from "./pico-paths.js";
+import { isPicoIsolatedTemporaryWorkspace } from "@pico/storage/pico-paths";
 
 export interface WorkspaceRuntime {
   readonly workspace: string;

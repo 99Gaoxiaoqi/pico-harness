@@ -11,7 +11,7 @@ import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { globalSessionManager } from "@pico/pico-host/session";
-import { resolvePicoPaths } from "@pico/pico-host/pico-paths";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { buildDefaultToolRegistry } from "@pico/pico-host/default-registry";
 import { writeDesktopModelRouting } from "../../fixtures/desktop-model-routing.js";
 import { createArtifactExporter } from "../../../apps/desktop/src/main/artifact-export.js";

@@ -12,7 +12,7 @@ import { isAutomationToolAllowed } from "@pico/runtime/automation-tool-policy";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { sessionMemoryLane } from "@pico/runtime/atomic-memory/session-lane";
 import { memorySessionKey } from "@pico/core/atomic-memory-runtime-contracts";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { LLMProvider } from "@pico/core";
 import { resolveModelRouteCapabilities } from "@pico/runtime";
 import { executeAgentRuntime, type RunAgentProviderFactory } from "@pico/pico-host/agent-runtime";

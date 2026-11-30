@@ -15,7 +15,7 @@ import { executeAgentRuntime } from "@pico/pico-host/agent-runtime";
 import { createProvider } from "@pico/pico-host/provider/factory";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { globalSessionManager } from "@pico/pico-host/session";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
 import { operationalDatabasePath, type PhysicalAttemptRecord } from "@pico/storage";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";

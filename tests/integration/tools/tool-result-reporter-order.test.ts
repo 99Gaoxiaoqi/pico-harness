@@ -10,7 +10,7 @@ import type { ToolResultEnvelope } from "@pico/core";
 import type { CanonicalTranscriptToolStart } from "@pico/core/transcript-tool-start";
 import { materializeRuntimeHistory } from "@pico/runtime/session-runtime-read-model";
 import { Session } from "@pico/pico-host/session";
-import { hydrateCanonicalTranscriptEvents } from "@pico/pico-host/transcript-tool-result-hydration";
+import { hydrateCanonicalTranscriptEvents } from "@pico/transcript-replica";
 import { HookService, type HookExecutor } from "@pico/pico-host/hooks/service";
 import {
   HOOK_EVENTS,

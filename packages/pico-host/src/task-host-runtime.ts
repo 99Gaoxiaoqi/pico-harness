@@ -9,7 +9,7 @@ import {
   RuntimeTaskMirror,
   type RuntimeTaskMirrorOptions,
 } from "@pico/runtime/runtime-task-mirror";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { WorktreeMergeQueue, type WorktreeMergeSnapshot } from "./worktree-merge-queue.js";
 import {
   WorktreeSupervisor,

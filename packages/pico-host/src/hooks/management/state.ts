@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { isRecord } from "@pico/core/json";
 import { assertRegularNonSymlink, writeWorkspaceFileAtomic } from "@pico/storage/secure-file";
-import { resolvePicoPaths, type ResolvePicoPathsOptions } from "../../pico-paths.js";
+import { resolvePicoPaths, type ResolvePicoPathsOptions } from "@pico/storage/pico-paths";
 
 interface HookLocalStateFile {
   version: 1;

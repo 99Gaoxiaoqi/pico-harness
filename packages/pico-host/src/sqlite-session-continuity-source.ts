@@ -26,7 +26,7 @@ import type {
   RuntimeTranscriptProjectionWatermark,
 } from "@pico/storage/runtime-event-store-contracts";
 import { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
-import { canonicalizeWorkspacePath, resolvePicoPaths } from "./pico-paths.js";
+import { canonicalizeWorkspacePath, resolvePicoPaths } from "@pico/storage/pico-paths";
 import { parseActiveOverlayPayload } from "./session-active-overlay.js";
 import type {
   SessionContinuityDataSource,

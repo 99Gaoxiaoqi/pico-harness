@@ -23,7 +23,7 @@ import {
   type ResourceCatalogSource,
   type ToolDefinition,
 } from "@pico/core";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { readBoundedFileSnapshot } from "./atomic-workspace-file.js";
 import type { ToolExecutionContext } from "./tool-registry-contract.js";
 import type { FileWorkerSandboxDescriptor } from "./file-worker-tool.js";

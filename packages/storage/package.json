@@ -47,6 +47,14 @@
       "types": "./dist/task-run-store-contracts.d.ts",
       "import": "./dist/task-run-store-contracts.js"
     },
+    "./pico-paths": {
+      "types": "./dist/pico-paths.d.ts",
+      "import": "./dist/pico-paths.js"
+    },
+    "./session-resolver": {
+      "types": "./dist/session-resolver.d.ts",
+      "import": "./dist/session-resolver.js"
+    },
     "./session-summary": {
       "types": "./dist/session-summary.d.ts",
       "import": "./dist/session-summary.js"

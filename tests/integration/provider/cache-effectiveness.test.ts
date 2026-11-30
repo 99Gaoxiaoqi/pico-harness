@@ -24,7 +24,7 @@ import type {
   PhysicalAttemptRecord,
   ProviderCallRecord,
 } from "@pico/storage/runtime-control-types";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registration";
 

@@ -3,7 +3,7 @@ import { errorMessage } from "@pico/core/errors";
 import { randomUUID } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
-import { isPicoIsolatedTemporaryWorkspace } from "./pico-paths.js";
+import { isPicoIsolatedTemporaryWorkspace } from "@pico/storage/pico-paths";
 import type { TaskSnapshot } from "@pico/runtime/task-registry";
 import { TaskHostRuntime, type TaskHostRuntimeOptions } from "./task-host-runtime.js";
 import type {

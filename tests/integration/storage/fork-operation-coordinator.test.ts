@@ -10,7 +10,7 @@ import {
   type ForkRuntimePublicationCapability,
 } from "@pico/storage/fork-operation-coordinator";
 import { StorageOperationJournal } from "@pico/storage/operation-journal";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { sessionOwnerLeaseDirectory } from "@pico/storage";
 import { OwnerLease } from "@pico/pico-host/owner-lease";
 

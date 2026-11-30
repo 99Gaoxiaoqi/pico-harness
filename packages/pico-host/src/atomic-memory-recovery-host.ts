@@ -10,8 +10,8 @@ import {
   type AtomicMemoryModelLease,
   type AtomicMemoryRuntimeOptions,
 } from "./atomic-memory-runtime.js";
-import { resolvePicoPaths } from "./pico-paths.js";
-import { listCliSessionCatalogEntries } from "./session-resolver.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
+import { listCliSessionCatalogEntries } from "@pico/storage/session-resolver";
 import type { WorkspaceRegistrationStore } from "./workspace-registration.js";
 import type { WorkspaceTrustStore } from "./workspace-trust.js";
 

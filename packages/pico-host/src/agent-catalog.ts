@@ -10,7 +10,7 @@ import {
 } from "@pico/core/resource-catalog";
 import { AgentProfileLoader, KNOWN_TOOL_NAMES, type AgentProfile } from "./agent-profile-loader.js";
 import { loadClaudeAgentsFromDir, type ClaudeAgent } from "./claude-agent-loader.js";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 
 export type AgentCatalogSource =
   | "builtin"

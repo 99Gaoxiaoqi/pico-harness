@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { LocalRuntimeClient } from "@pico/pico-host/local-runtime-client";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { TestRuntimeHostCandidateTracker } from "../helpers/test-runtime-daemon.js";
 
 /**

@@ -19,7 +19,7 @@ import {
   type AgentGraphWorkspaceHost,
 } from "@pico/pico-host/product-agent-graph-host";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { configuredUserDefaultRealModel } from "./real-llm-user-model.js";
 import { compileRuntimePermissionProfile } from "@pico/core/permission-profile";
 import {

@@ -13,7 +13,7 @@ import {
   type RuntimeRun,
 } from "@pico/protocol";
 import { fingerprintBackgroundMcpConfig } from "./background-mcp-policy.js";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 
 export interface DesktopAutomationSecurity {
   readonly policySnapshot: AutonomousPolicySnapshot;

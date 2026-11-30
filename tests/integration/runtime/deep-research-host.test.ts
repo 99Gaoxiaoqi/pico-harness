@@ -14,7 +14,7 @@ import { SqliteDeepResearchStore } from "@pico/storage";
 import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { buildDefaultToolRegistry } from "@pico/pico-host/default-registry";
 import { createDeepResearchTools } from "@pico/pico-host/deep-research-tools";
 import { buildApprovalMiddleware } from "@pico/pico-host/agent-runtime";

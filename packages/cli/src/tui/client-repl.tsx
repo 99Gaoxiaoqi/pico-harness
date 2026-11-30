@@ -2,13 +2,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { useCallback, useEffect, useState } from "react";
 import { render } from "ink";
 import { LocalRuntimeClient } from "@pico/pico-host/local-runtime-client";
-import { resolveCanonicalPicoHome } from "@pico/pico-host/pico-paths";
+import { resolveCanonicalPicoHome } from "@pico/storage/pico-paths";
 import {
   projectTranscriptEntriesForRendering,
   type TranscriptProjection,
-} from "@pico/pico-host/transcript-event-store";
-import { loadPicoProjectConfig } from "@pico/pico-host/input/pico-config";
-import { FileIndex } from "@pico/pico-host/file-index";
+} from "@pico/transcript-replica";
+import { loadKeybindingOverrides } from "./keybindings/remote-overrides.js";
+import { FileIndex } from "../file-index.js";
 import { App } from "./app.js";
 import type { UserKeybindingConfig } from "./keybindings/resolver.js";
 import { approvalDialogId, planControlDialogId } from "./approval-panel.js";
@@ -395,8 +395,8 @@ export async function startClientRepl(options: ClientReplOptions): Promise<void>
       runningSink.current = setRunning;
       settingsSink.current = setSettings;
       inputReplacementSink.current = setInputReplacement;
-      void loadPicoProjectConfig(options.workDir)
-        .then((config) => setKeybindings(config.keybindings))
+      void loadKeybindingOverrides(runtime, options.workDir)
+        .then((bindings) => setKeybindings(bindings))
         .catch(() => undefined);
       return () => {
         projectionSink.current = undefined;

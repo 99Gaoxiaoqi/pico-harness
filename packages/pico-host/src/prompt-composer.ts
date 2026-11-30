@@ -15,7 +15,7 @@ import { lstat, open, readFile, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { hostShellDialect, type HostShellDialect } from "@pico/runtime/host-shell";
 import { TodoStore } from "@pico/storage/todo-store";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SkillLoader } from "./skill-catalog.js";
 
 /** Provider-facing prompt layers: stable prefix plus per-run volatile context. */

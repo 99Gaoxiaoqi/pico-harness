@@ -10,7 +10,7 @@ import {
   type TaskSnapshot,
 } from "@pico/runtime/task-registry";
 import type { TaskHostRuntime } from "./task-host-runtime.js";
-import { resolvePicoHome } from "./pico-paths.js";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 
 export interface HostSessionProcessSandboxConfig<Profile = unknown, Config = unknown> {
   readonly profile?: Profile;

@@ -27,7 +27,7 @@ import {
   findCliSessionCatalogEntry,
   listCliSessionCatalogEntries,
   resolveCliSession,
-} from "@pico/cli/session-resolver";
+} from "@pico/storage/session-resolver";
 import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { globalSessionManager, type Session } from "@pico/pico-host/session";
@@ -57,7 +57,7 @@ import { SqliteDesktopConversationStateStore } from "@pico/pico-host";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import { retireOwnerLeaseForTerminatedProcess } from "@pico/pico-host/owner-lease";
 import { sessionOwnerLeaseDirectory } from "@pico/storage";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 
 interface RewindFixture {
   readonly root: string;

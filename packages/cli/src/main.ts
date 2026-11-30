@@ -12,10 +12,14 @@ import {
   resolveStorageRoot,
 } from "@pico/runtime-host";
 import { LocalRuntimeClient } from "@pico/pico-host/local-runtime-client";
-import { resolveCanonicalPicoHome } from "@pico/pico-host/pico-paths";
+import { resolveCanonicalPicoHome, resolvePicoHome } from "@pico/storage/pico-paths";
 import { sleepForRetry } from "@pico/runtime/provider-retry";
 import { primeTokenizer } from "@pico/runtime";
-import { ensureWorkspaceTrusted } from "@pico/pico-host/workspace-trust";
+import { WORKSPACE_TRUST_RISKS } from "@pico/core/workspace-trust-contract";
+import {
+  ensureWorkspaceTrusted,
+  WorkspaceTrustStore,
+} from "@pico/storage/workspace-trust-store";
 import { startClientRepl } from "./tui/client-repl.js";
 import { resolveCliStartupSession, resolveCliWorkDir } from "@pico/cli/session-args";
 import { createTerminalWorkspaceTrustPrompt } from "@pico/cli/workspace-trust-prompt";
@@ -109,7 +113,13 @@ async function executeEntrypoint(packagePath: URL): Promise<void> {
         process.stdin.isTTY && process.stdout.isTTY
           ? createTerminalWorkspaceTrustPrompt({ input: process.stdin, output: process.stdout })
           : undefined;
-      await ensureWorkspaceTrusted(workDir, { ...(prompt ? { prompt } : {}) });
+      const store = new WorkspaceTrustStore({
+        userStateDirectory: resolvePicoHome({ env: runtime.env }),
+      });
+      await ensureWorkspaceTrusted(store, workDir, {
+        risks: WORKSPACE_TRUST_RISKS,
+        ...(prompt ? { prompt } : {}),
+      });
     },
     resolveCliStartupSession,
     startClientRepl,

@@ -9,7 +9,7 @@ import { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-eve
 import { operationalDatabasePath } from "@pico/storage";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 import { memorySessionKey } from "@pico/core/atomic-memory-runtime-contracts";
-import { resolvePicoPaths } from "../../../packages/pico-host/src/pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { WorkspaceRegistrationStore } from "../../../packages/pico-host/src/workspace-registration.js";
 import { WorkspaceTrustStore } from "../../../packages/pico-host/src/workspace-trust.js";
 import { recoverRegisteredAtomicMemory } from "../../../packages/pico-host/src/atomic-memory-recovery-host.js";

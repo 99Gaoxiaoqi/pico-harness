@@ -1,7 +1,7 @@
 import type { RuntimeEvent } from "@pico/storage/runtime-event";
 import type { RuntimeEventStoreEntry } from "@pico/storage/runtime-event-store-contracts";
 import type { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
-import { canonicalizeWorkspacePath } from "@pico/pico-host";
+import { canonicalizeWorkspacePath } from "@pico/storage/pico-paths";
 import type {
   RuntimeBoundaryInspection,
   RuntimeBoundaryInspector,

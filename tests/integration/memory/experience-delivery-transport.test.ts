@@ -9,7 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import ExcelJS from "exceljs";
 import type { LLMProvider, LLMProviderRequestOptions, TaskExperienceTask } from "@pico/core";
 import { Session } from "@pico/pico-host/session";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { RuntimeRun } from "@pico/runtime/runtime-run";
 import { CostTracker } from "@pico/runtime/cost-tracker";

@@ -25,7 +25,7 @@ import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-ada
 import { getOrCreateSessionSettings } from "@pico/pico-host/input/session-settings";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { closeExecutionLearningWorker } from "@pico/pico-host/execution-learning-worker";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 import { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 import type { RuntimeEvent } from "@pico/storage/runtime-event";

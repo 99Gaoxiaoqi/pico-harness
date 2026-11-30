@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { decodeMemoryUndoToken, encodeMemoryUndoToken } from "@pico/commands/memory-undo-token";
 import { DesktopAtomicMemoryService } from "@pico/pico-host/desktop-atomic-memory-service";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 
 test("atomic management preserves manual deduplication, sanitizer, settings and versioned undo tokens", async () => {
   const root = await mkdtemp(join(tmpdir(), "pico-atomic-command-"));

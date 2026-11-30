@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { MemoryItemWrite } from "@pico/core/atomic-memory-contracts";
 import { DesktopAtomicMemoryService } from "@pico/pico-host/desktop-atomic-memory-service";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 import { createWorkspaceCommands } from "@pico/commands/workspace-commands";
 import type { RpcCommandRuntime } from "@pico/commands/rpc-command-runtime";

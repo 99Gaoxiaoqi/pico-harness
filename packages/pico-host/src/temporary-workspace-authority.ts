@@ -5,7 +5,7 @@ import {
   isPicoIsolatedTemporaryWorkspace,
   resolvePicoHome,
   resolvePicoIsolatedTemporaryWorkspace,
-} from "./pico-paths.js";
+} from "@pico/storage/pico-paths";
 
 const TEMPORARY_WORKSPACE_MODE = 0o700;
 const TEMPORARY_WORKSPACE_ID_PATTERN =

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
 import { join } from "node:path";
 import { logger } from "./logger.js";
-import { resolvePicoHome, resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoHome, resolvePicoPaths } from "@pico/storage/pico-paths";
 import { DEFAULT_EVENT_LOG_RETENTION_POLICY } from "@pico/storage";
 import { readEventLogStorageStatus } from "@pico/storage/sqlite/event-log-retention-store";
 import {

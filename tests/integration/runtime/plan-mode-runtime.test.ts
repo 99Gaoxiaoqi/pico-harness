@@ -12,7 +12,7 @@ import { projectRuntimeSessionState } from "@pico/runtime/session-runtime-projec
 import { globalSessionManager } from "@pico/pico-host/session";
 import { HookService } from "@pico/pico-host/hooks/service";
 import { getOrCreateSessionSettings } from "@pico/pico-host/input/session-settings";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { PlanCoordinator } from "@pico/runtime/plan-coordinator";
 import type { LLMProvider } from "@pico/core";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";

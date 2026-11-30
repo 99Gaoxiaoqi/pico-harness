@@ -58,30 +58,31 @@ const HANDWRITTEN_TIMEOUT_WHITELIST = new Map([
  * 已知边界例外：每条必须带 owner 任务 ID 与收敛计划；任务完成后删除条目。
  * `specifiers` 是精确说明符，不允许包级通配：例外扩大即门禁失败。
  * 例外必须仍被真实导入（GOV-01 的 integrity 扫描），否则视为腐化。
+ * GOV-17 已决策（ADR-0016 方案 A：CLI 保持瘦客户端），例外清零；CLI 仅保留
+ * 下方分类 allowlist 中的连接入口与只读类型契约。
  */
-const KNOWN_BOUNDARY_EXCEPTIONS = [
-  {
-    taskId: "GOV-17",
-    from: "cli",
-    to: "pico-host",
-    reason: "CLI 仍直接消费 host 纯投影/路径/只读服务；GOV-17 决策后收敛为 RPC 或显式 allowlist。",
-    specifiers: [
-      "@pico/pico-host/ask-user-tool",
-      "@pico/pico-host/file-history",
-      "@pico/pico-host/file-history-runtime",
-      "@pico/pico-host/file-index",
-      "@pico/pico-host/global-approval-manager",
-      "@pico/pico-host/input/pico-config",
-      "@pico/pico-host/local-runtime-client",
-      "@pico/pico-host/pico-paths",
-      "@pico/pico-host/session-resolver",
-      "@pico/pico-host/transcript-durability",
-      "@pico/pico-host/transcript-event-store",
-      "@pico/pico-host/transcript-tool-result-hydration",
-      "@pico/pico-host/workspace-trust",
-    ],
-  },
-];
+const KNOWN_BOUNDARY_EXCEPTIONS = [];
+
+/**
+ * CLI → pico-host 分类 allowlist（ADR-0016 方案 A）。
+ *
+ * 精确说明符，无通配：新增导入必须显式登记并说明类别，扩大即失败。
+ * 类别语义：
+ *  - "connection"：唯一本机连接入口（LocalRuntimeClient）；
+ *  - "types"：仅允许 `import type`（D14 校验值/类型）；
+ *  - "pure"：无状态纯函数（当前无条目）；
+ * 服务类（service）不允许：必须改走 RPC 或迁入客户端包。
+ */
+export const CLI_HOST_IMPORT_ALLOWLIST = new Map([
+  ["@pico/pico-host/local-runtime-client", "connection"],
+  // 审批/交互 wire 契约的只读类型投影（daemon 是唯一事实源）。
+  ["@pico/pico-host/ask-user-tool", "types"],
+  ["@pico/pico-host/file-history", "types"],
+  ["@pico/pico-host/file-history-runtime", "types"],
+  ["@pico/pico-host/global-approval-manager", "types"],
+]);
+
+export const CLI_HOST_IMPORT_CATEGORIES = Object.freeze(["connection", "pure", "types"]);
 
 /**
  * 已知值循环例外（GOV-03 修复前，自引用门禁必须可见但不能让 main 变红）。
@@ -96,9 +97,8 @@ const KNOWN_VALUE_CYCLE_EXCEPTIONS = [
   {
     taskId: "GOV-03",
     reason:
-      "pico-host 7 模块环：atomic-memory-runtime / session-permissions / session-runtime 从本包 index 值导入。",
+      "pico-host 6 模块环：desktop-atomic-memory-service / execution-learning-host / execution-learning-recall / execution-learning-runtime / session-permissions 从本包 index 值导入。",
     members: [
-      "packages/pico-host/src/atomic-memory-runtime.ts",
       "packages/pico-host/src/desktop-atomic-memory-service.ts",
       "packages/pico-host/src/execution-learning-host.ts",
       "packages/pico-host/src/execution-learning-recall.ts",
@@ -404,15 +404,15 @@ const PACKAGE_DEPENDENCY_LAYERS = {
   runtime: ["core", "storage"],
   // Wire validation reuses pure Core Goal contracts; no Runtime/Storage dependency.
   protocol: ["core"],
-  "transcript-replica": ["protocol"],
+  "transcript-replica": ["core", "protocol"],
   "remote-client": ["core", "protocol"],
   "remote-gateway": ["core", "storage", "protocol", "runtime", "runtime-host", "pico-host"],
   "runtime-host": ["core", "runtime"],
-  "pico-host": ["core", "storage", "runtime", "protocol", "runtime-host"],
+  "pico-host": ["core", "storage", "runtime", "protocol", "runtime-host", "transcript-replica"],
   // Slash Command contracts and UI-free implementations shared by CLI and Desktop.
   commands: ["core", "protocol", "runtime", "pico-host"],
-  // pico-host concrete services are a GOV-17 decision; they are listed as explicit
-  // exceptions (with owner task IDs) instead of a blanket allow.
+  // CLI → pico-host: only classified, precise specifiers (ADR-0016 方案 A).
+  // Services are absent by construction; value/type semantics are enforced by D14.
   cli: [
     "core",
     "storage",
@@ -535,16 +535,20 @@ export function scanWorkspacePackageBoundaries({
           const targetName = specifier.match(/^@pico\/([^/]+)/)?.[1];
           if (targetName && targetName !== layer.area) {
             if (!layer.allowed.includes(targetName)) {
-              const exception = boundaryExceptions.find(
-                (entry) =>
-                  entry.from === layer.area &&
-                  entry.to === targetName &&
-                  entry.specifiers.includes(specifier),
-              );
-              if (exception) {
-                matchedExceptions?.push({ ...exception, source, specifier });
-              } else {
-                rule = "workspace-package-reverse-dependency";
+              // CLI → pico-host classified allowlist (ADR-0016); D14 enforces value/type.
+              const allowlisted = layer.area === "cli" && CLI_HOST_IMPORT_ALLOWLIST.has(specifier);
+              if (!allowlisted) {
+                const exception = boundaryExceptions.find(
+                  (entry) =>
+                    entry.from === layer.area &&
+                    entry.to === targetName &&
+                    entry.specifiers.includes(specifier),
+                );
+                if (exception) {
+                  matchedExceptions?.push({ ...exception, source, specifier });
+                } else {
+                  rule = "workspace-package-reverse-dependency";
+                }
               }
             } else if (manifest && !manifest.dependencies?.["@pico/" + targetName]) {
               rule = "workspace-package-undeclared-dependency";
@@ -559,6 +563,69 @@ export function scanWorkspacePackageBoundaries({
           if (rule) violations.push({ rule, source, target: specifier, specifier });
         }
       }
+    }
+  }
+  return violations.sort((left, right) =>
+    (left.source + left.target).localeCompare(right.source + right.target),
+  );
+}
+
+/**
+ * CLI→pico-host classified allowlist scanner (ADR-0016 方案 A).
+ *
+ * Enforces at import-statement granularity: precise specifier, category semantics
+ * (`types` must be `import type`), no re-export, no dynamic import, no dead entry.
+ * Returned as violations so the same rule runs in CI and in D14 fixtures.
+ */
+export function scanCliHostImports({ repositoryRoot = REPOSITORY_ROOT } = {}) {
+  const cliSourceRoot = resolve(repositoryRoot, "packages", "cli", "src");
+  if (!existsSync(cliSourceRoot)) return [];
+  const violations = [];
+  const seenSpecifiers = new Set();
+  for (const file of listSourceFiles(cliSourceRoot)) {
+    const source = normalizeRelativePath(file, repositoryRoot);
+    const text = readFileSync(file, "utf8");
+    const push = (rule, specifier) =>
+      violations.push({ rule, source, target: specifier, specifier });
+    for (const match of text.matchAll(
+      /(?:^|\n)\s*(import|export)\s+(type\s+)?[^;]*?from\s+"(@pico\/pico-host[^"]*)"/g,
+    )) {
+      const kind = match[1];
+      const typeOnly = Boolean(match[2]);
+      const specifier = match[3] ?? "";
+      const category = CLI_HOST_IMPORT_ALLOWLIST.get(specifier);
+      if (!category) {
+        push("cli-host-import-not-allowlisted", specifier);
+        continue;
+      }
+      if (kind === "export") {
+        push("cli-host-reexport", specifier);
+        continue;
+      }
+      if (category === "types" && !typeOnly) {
+        push("cli-host-type-import-required", specifier);
+        continue;
+      }
+      seenSpecifiers.add(specifier);
+    }
+    for (const match of text.matchAll(/(?:^|\n)\s*import\s+"(@pico\/pico-host[^"]*)"/g)) {
+      const specifier = match[1] ?? "";
+      if (!CLI_HOST_IMPORT_ALLOWLIST.has(specifier)) {
+        push("cli-host-import-not-allowlisted", specifier);
+      }
+    }
+    for (const match of text.matchAll(/import\s*\(\s*"(@pico\/pico-host[^"]*)"/g)) {
+      push("cli-host-dynamic-import", match[1] ?? "");
+    }
+  }
+  for (const specifier of CLI_HOST_IMPORT_ALLOWLIST.keys()) {
+    if (!seenSpecifiers.has(specifier)) {
+      violations.push({
+        rule: "stale-cli-host-allowlist-entry",
+        source: "packages/cli/src",
+        target: specifier,
+        specifier,
+      });
     }
   }
   return violations.sort((left, right) =>
@@ -1132,6 +1199,15 @@ function printExceptions(title, exceptions) {
   }
 }
 
+function printCliHostAllowlist() {
+  console.log(
+    `[architecture-boundaries] CLI→host 分类 allowlist (${CLI_HOST_IMPORT_ALLOWLIST.size})：`,
+  );
+  for (const [specifier, category] of CLI_HOST_IMPORT_ALLOWLIST) {
+    console.log(`  - ${category}: ${specifier}`);
+  }
+}
+
 function main() {
   if (process.argv.length > 2) {
     console.error("用法: node scripts/check-architecture-boundaries.mjs");
@@ -1144,6 +1220,7 @@ function main() {
     ...scanRootSourceLayout(),
     ...scanArchitectureBoundaries(),
     ...scanWorkspacePackageBoundaries({ matchedExceptions: matchedBoundaryExceptions }),
+    ...scanCliHostImports(),
     ...scanTypeScriptValueImportCycles({ matchedExceptions: matchedCycleExceptions }),
     ...scanCrossCuttingDefinitions(),
     ...scanHandwrittenTimeoutPrimitives(),
@@ -1157,6 +1234,7 @@ function main() {
   );
   printExceptions("已知边界例外", matchedBoundaryExceptions);
   printExceptions("已知值循环例外", matchedCycleExceptions);
+  printCliHostAllowlist();
   printViolations("边界违规", violations);
   if (violations.length > 0) {
     process.exitCode = 1;

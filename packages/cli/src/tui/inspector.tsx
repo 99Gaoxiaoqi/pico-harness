@@ -2,7 +2,7 @@ import { optionalTextColor } from "./text-style.js";
 import { errorMessage } from "@pico/core/errors";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Text, useInput } from "ink";
-import type { TranscriptToolCallProjection as TuiToolCallProjection } from "@pico/pico-host/transcript-event-store";
+import type { TranscriptToolCallProjection as TuiToolCallProjection } from "@pico/transcript-replica";
 import type { DialogRequest } from "./dialog-arbiter.js";
 import { truncateTerminalText } from "./terminal-width.js";
 

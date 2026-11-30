@@ -100,13 +100,13 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ## 3. 需要产品/架构决策的事项（待确认）
 
-| 决策                                                  | 任务       | 现状                                                   | 选项                                                                      |
-| ----------------------------------------------------- | ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------- |
-| CLI 是否允许进程内直接使用 host 纯服务/本地 FileIndex | GOV-17     | 41 条声明，门禁允许，文档说“经 LocalRuntimeClient”     | A 保持瘦客户端（全部走 RPC/纯协议）；B 明确允许只读纯服务并门禁 allowlist |
-| Slash Command 实现的归属                              | GOV-16     | 实现位于 `@pico/cli`，Desktop 值依赖                   | A 新建 `@pico/commands`；B 契约进 protocol、实现留 CLI 并写 ADR 例外      |
-| 记忆/任务经验/执行学习/反馈是否合并域                 | GOV-34     | 四套契约/五套 schema/20+ host 模块共享 `memory.sqlite` | A 保留四域并建所有权表；B 合并执行学习为经验证据子域                      |
-| 错误 wire 码是否统一到 core                           | GOV-27     | 各协议/远端各持 code                                   | A 统一类别 + 各协议投影；B 仅补 finishReason，不动错误码                  |
-| `@pico/pico-host` 是否改名/拆包                       | 本池不提议 | 211 exports，25 个 desktop 服务                        | 仅记录；除非后续证明有独立部署/版本边界                                   |
+| 决策                                                  | 任务       | 现状                                                                                       | 选项                                                                      |
+| ----------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| CLI 是否允许进程内直接使用 host 纯服务/本地 FileIndex | GOV-17     | 已决策 A（[ADR-0016](../adr/0016-cli-thin-client-boundary.md)）：瘦客户端 + 分类 allowlist | A 保持瘦客户端（全部走 RPC/纯协议）；B 明确允许只读纯服务并门禁 allowlist |
+| Slash Command 实现的归属                              | GOV-16     | 实现位于 `@pico/cli`，Desktop 值依赖                                                       | A 新建 `@pico/commands`；B 契约进 protocol、实现留 CLI 并写 ADR 例外      |
+| 记忆/任务经验/执行学习/反馈是否合并域                 | GOV-34     | 四套契约/五套 schema/20+ host 模块共享 `memory.sqlite`                                     | A 保留四域并建所有权表；B 合并执行学习为经验证据子域                      |
+| 错误 wire 码是否统一到 core                           | GOV-27     | 各协议/远端各持 code                                                                       | A 统一类别 + 各协议投影；B 仅补 finishReason，不动错误码                  |
+| `@pico/pico-host` 是否改名/拆包                       | 本池不提议 | 211 exports，25 个 desktop 服务                                                            | 仅记录；除非后续证明有独立部署/版本边界                                   |
 
 ## 4. 任务详情
 
@@ -291,7 +291,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### GOV-13 Transcript 入口类型单一来源
 
-- **涉及**：`packages/core/src/transcript-entry-contract.ts`、`packages/pico-host/src/transcript-event-store.ts`、`packages/cli/src/tui/{session-hydration,transcript-item-hydration,client-repl}.tsx`、`packages/pico-host/src/transcript-tool-result-hydration.ts`。
+- **涉及**：`packages/core/src/transcript-entry-contract.ts`、`packages/transcript-replica/src/transcript-event-store.ts`、`packages/cli/src/tui/{session-hydration,transcript-item-hydration,client-repl}.tsx`、`packages/transcript-replica/src/transcript-tool-result-hydration.ts`。
 - **原则**：P1、P2。
 - **现状**：host 重新声明 `TranscriptToolCallStatus` 与 `TranscriptEntryData`（2,046 行文件内），只有 `goal` 分支引用 core；两侧可独立漂移，durable 校验与 UI 渲染可能不一致。
 - **理想态**：core 的 `TranscriptEntryData` 是唯一语义 union；host 如需 UI-only 事件，显式 `Exclude/Extend` 且不写入 durable ledger；删除重复 status。
@@ -358,7 +358,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **行为基线**：`tests/integration/tui/*`（transcript、session、rewind、approval）、`tests/integration/desktop/desktop-conversation-surface.test.ts`；`architecture-invariants.test.ts` D14 扩展为“CLI 不得导入 host 服务类”。
 - **删除清单**：CLI 对 host 服务的值导入；host 中仅为 CLI 存在的 re-export；`transcript-strip` 双份投影（若迁包）。
 - **防回归**：CLI→host 分层规则 + 分类 allowlist；新增导入必须更新 allowlist 并说明类别。
-- **风险/规模**：影响 TUI 全部交互路径；M。**待确认**（产品/架构）：A vs B。
+- **风险/规模**：影响 TUI 全部交互路径；M。**已决策：A 瘦客户端**（ADR-0016）。实现：投影/hydration/事件状态机迁 `@pico/transcript-replica`；`pico-paths`/`session-resolver` 迁 `@pico/storage`；`FileIndex` 迁 `packages/cli/src/file-index.ts`（本地只读、明确标注）；信任门语义在 storage、披露文案在 core；keybindings 经 `config.get` RPC；审批仅经 `approval.respond`。D14 增加 `CLI_HOST_IMPORT_ALLOWLIST`（connection/types，服务类为空）。
 - **依赖/并行**：依赖 GOV-01；boundary 组，可与 GOV-16 并行（改文件不重叠）。
 
 ### GOV-18 storage 内容语义下沉

@@ -4,7 +4,7 @@ import { isRecord } from "@pico/core/json";
 import { readFile, realpath } from "node:fs/promises";
 import { dirname, join, normalize, resolve } from "node:path";
 import { stableStringify } from "@pico/core";
-import { resolvePicoHome } from "../pico-paths.js";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 import { emptyHookSnapshot } from "./service.js";
 import { HookLocalStateStore } from "./management/state.js";
 import { HookTrustStore, type HookTrustAuthority, type HookTrustStatus } from "./trust/store.js";

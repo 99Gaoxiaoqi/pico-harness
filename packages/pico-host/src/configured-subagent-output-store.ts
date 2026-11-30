@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { operationalDatabasePath } from "@pico/storage";
 import { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 import type { RuntimeEventStoreOptions } from "@pico/storage/runtime-event-store-contracts";

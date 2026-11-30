@@ -16,7 +16,7 @@ import test from "node:test";
 import { createDesktopWorkspaceStorageRecovery } from "../../../apps/desktop/src/main/workspace-storage-recovery.js";
 import type { RuntimeClientAdapter } from "../../../apps/desktop/src/main/runtime-client-adapter.js";
 import { WorkspaceStorageRepairService } from "@pico/pico-host/workspace-storage-repair";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { prepareCurrentWorkspaceSqliteStorageSync } from "@pico/storage";
 import { acquireOperationalDatabase } from "@pico/storage";
 import {

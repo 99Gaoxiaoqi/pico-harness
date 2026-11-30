@@ -12,7 +12,7 @@ import { executeAgentRuntime } from "@pico/pico-host/agent-runtime";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteMemoryItemStore } from "../../../packages/storage/src/sqlite/sqlite-memory-item-store.js";
 import {
   dependencyPreparation,

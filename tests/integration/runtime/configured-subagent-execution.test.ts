@@ -1,4 +1,4 @@
-import { projectTranscriptEvents } from "@pico/pico-host/transcript-event-store";
+import { projectTranscriptEvents } from "@pico/transcript-replica";
 import { ingestDesktopRuntimeNotification } from "@pico/pico-host/desktop-transcript-persistence";
 import { createRuntimeNotification } from "../../../packages/protocol/src/index.js";
 import { parseConversation } from "../../../apps/desktop/src/renderer/conversation/runtime-projection.js";

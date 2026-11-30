@@ -3,7 +3,7 @@ import { errorMessage } from "@pico/core/errors";
 import { link, lstat, mkdir, open, readFile, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { parseStrictRuntimeParams, type RuntimeParams } from "@pico/protocol";
-import { resolveCanonicalPicoHome } from "@pico/pico-host/pico-paths";
+import { resolveCanonicalPicoHome } from "@pico/storage/pico-paths";
 import { withFileLock } from "@pico/storage/local-file-storage";
 import { canonicalizeWorkspacePath } from "@pico/storage/workspace-path";
 

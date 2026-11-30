@@ -24,7 +24,7 @@ import { configureExecutionLearningHost } from "../../../packages/pico-host/dist
 import { getExecutionLearningWorker } from "@pico/pico-host/execution-learning-worker";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { globalSessionManager } from "@pico/pico-host/session";
 
 class DesktopLearningRuntime extends AgentRuntime {

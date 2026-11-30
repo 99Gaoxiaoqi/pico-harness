@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { AtomicMemoryContextBuilder } from "@pico/runtime/atomic-memory/context-builder";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import {
   runFailureLearningExperiment,
   readFailureLearningReport,

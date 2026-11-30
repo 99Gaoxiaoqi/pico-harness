@@ -9,7 +9,7 @@ import type { RuntimeEvent } from "@pico/storage/runtime-event";
 import type { PhysicalAttemptRecord } from "@pico/storage/runtime-control-types";
 import { SqliteRuntimeControlStore } from "@pico/storage/sqlite/sqlite-runtime-control-store";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
-import { resolvePicoPaths } from "../../../packages/pico-host/src/pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import {
   hasConfirmedExperienceDelivery,
   projectExperienceDelivery,

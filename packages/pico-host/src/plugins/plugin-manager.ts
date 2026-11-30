@@ -2,7 +2,7 @@ import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm } from "node:
 import { errorMessage } from "@pico/core/errors";
 import { isRecord } from "@pico/core/json";
 import { join, resolve } from "node:path";
-import { resolvePicoPaths, type ResolvePicoPathsOptions } from "../pico-paths.js";
+import { resolvePicoPaths, type ResolvePicoPathsOptions } from "@pico/storage/pico-paths";
 import { writeJsonAtomic } from "@pico/storage";
 import { resolvePluginContributions } from "./plugin-resolver.js";
 import {

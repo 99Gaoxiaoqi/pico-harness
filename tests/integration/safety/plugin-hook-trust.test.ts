@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createSessionHookRuntime } from "@pico/pico-host/hooks/runtime";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { PluginManagementService } from "@pico/pico-host/plugins/plugin-management-service";
 import { resolvePluginScopeRoots } from "@pico/pico-host/plugins/plugin-manager";
 import { loadPluginRuntimeSnapshot } from "@pico/pico-host/plugins/plugin-runtime-snapshot";

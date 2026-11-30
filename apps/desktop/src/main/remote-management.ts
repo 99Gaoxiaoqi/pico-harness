@@ -8,7 +8,7 @@ import {
   requestGatewayControl,
   type ActiveGatewayRuntime,
 } from "@pico/remote-gateway/desktop";
-import { resolveCanonicalPicoHome } from "@pico/pico-host/pico-paths";
+import { resolveCanonicalPicoHome } from "@pico/storage/pico-paths";
 import { resolveShell } from "@pico/runtime/host-shell";
 import { RemoteManagementService } from "./remote-management-service.js";
 import { pairingQrDataUrl } from "./pairing-qr.js";

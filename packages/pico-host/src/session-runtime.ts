@@ -4,7 +4,6 @@ import { GoalManager } from "@pico/runtime/goal-manager";
 import { globalSessionManager, type Session, type SessionManager } from "@pico/pico-host/session";
 import type { SessionManagerLease } from "@pico/pico-host/session-manager";
 import { SteerQueue } from "@pico/runtime";
-import { FileIndex } from "@pico/pico-host/file-index";
 import { logger } from "@pico/pico-host/logger";
 import { TaskRegistry } from "@pico/runtime/task-registry";
 import type { TaskHostRuntime } from "@pico/pico-host/task-host-runtime";
@@ -31,7 +30,7 @@ import type {
   HookExecutionContext,
   HookOutput,
 } from "@pico/pico-host/hooks/types";
-import { resolvePicoHome } from "@pico/pico-host";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 import {
   createSandboxPolicy,
   type SandboxConfig,
@@ -97,7 +96,6 @@ export interface SessionRuntime<Command = unknown> {
   readonly taskHostRuntime?: TaskHostRuntime | undefined;
   readonly backgroundManager: BackgroundManager;
   readonly hookRewakeQueue: HookRewakeQueue;
-  readonly fileIndex: FileIndex;
   readonly steerQueue: SteerQueue;
   readonly codeIntelligence: CodeIntelligenceService;
   readonly codeIntelligenceManager: CodeIntelligenceManager;
@@ -223,7 +221,6 @@ async function createPinnedSessionRuntime<Command>(
       ownerSessionId: sessionId,
     }),
     hookRewakeQueue,
-    fileIndex: FileIndex.create({ cwd: workDir }),
     steerQueue,
     codeIntelligenceManager,
     codeIntelligenceEnabled,
@@ -246,7 +243,6 @@ interface DefaultSessionRuntimeOptions<Command> {
   taskHostRuntime?: TaskHostRuntime;
   backgroundManager: BackgroundManager;
   hookRewakeQueue: HookRewakeQueue;
-  fileIndex: FileIndex;
   steerQueue: SteerQueue;
   codeIntelligenceManager: CodeIntelligenceManager;
   codeIntelligenceEnabled: boolean;
@@ -270,7 +266,6 @@ class DefaultSessionRuntime<Command> implements SessionRuntime<Command> {
   readonly taskHostRuntime?: TaskHostRuntime | undefined;
   readonly backgroundManager: BackgroundManager;
   readonly hookRewakeQueue: HookRewakeQueue;
-  readonly fileIndex: FileIndex;
   readonly steerQueue: SteerQueue;
   readonly codeIntelligenceManager: CodeIntelligenceManager;
   private lspAllowed: boolean;
@@ -290,7 +285,6 @@ class DefaultSessionRuntime<Command> implements SessionRuntime<Command> {
     this.taskHostRuntime = options.taskHostRuntime;
     this.backgroundManager = options.backgroundManager;
     this.hookRewakeQueue = options.hookRewakeQueue;
-    this.fileIndex = options.fileIndex;
     this.steerQueue = options.steerQueue;
     this.codeIntelligenceManager = options.codeIntelligenceManager;
     this.hookRuntime = options.hookRuntime;

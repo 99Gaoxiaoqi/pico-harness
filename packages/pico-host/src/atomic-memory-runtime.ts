@@ -5,7 +5,7 @@ import { withProviderCallContext } from "@pico/runtime";
 import type { Message, ToolDefinition, RuntimeMemoryExtractionBoundary } from "@pico/core";
 import { RUNTIME_MESSAGE_EVENT_ID, isMessageHiddenFromTranscript } from "@pico/core";
 import type { LLMProvider } from "@pico/core";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import type { RuntimeEventStoreEntry } from "@pico/storage/runtime-event-store-contracts";
 import { materializeRuntimeHistory } from "@pico/runtime/session-runtime-read-model";

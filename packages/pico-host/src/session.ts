@@ -68,7 +68,7 @@ import {
   type FileHistoryRewindTransactionHooks,
   type FileHistoryDurableRewindPlan,
 } from "@pico/pico-host/file-history-runtime";
-import { resolvePicoHome, resolvePicoPaths, workspaceIdForPath } from "@pico/pico-host/pico-paths";
+import { resolvePicoHome, resolvePicoPaths, workspaceIdForPath } from "@pico/storage/pico-paths";
 import {
   createEngineRuntimeCapability,
   type EngineRuntimeCapability,

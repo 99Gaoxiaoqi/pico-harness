@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { homedir, platform as operatingSystemPlatform } from "node:os";
 import { basename, dirname, join, normalize, resolve } from "node:path";
-import { canonicalizeWorkspacePath } from "@pico/storage/workspace-path";
+import { canonicalizeWorkspacePath } from "./workspace-path.js";
 
-// Workspace and device-local path composition belongs to the Pico Host boundary.
+// Workspace and device-local path composition is state-layout knowledge owned by Storage.
 
 declare const workspaceIdBrand: unique symbol;
 

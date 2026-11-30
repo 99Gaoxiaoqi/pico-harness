@@ -13,7 +13,7 @@ import {
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { memorySessionKey } from "@pico/core/atomic-memory-runtime-contracts";
 import { writeDesktopModelRouting } from "../../fixtures/desktop-model-routing.js";
 import {

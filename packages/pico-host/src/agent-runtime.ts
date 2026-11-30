@@ -225,7 +225,7 @@ import {
 } from "@pico/pico-host/plugins/plugin-capability";
 import { registerPluginCapabilityTools } from "@pico/pico-host/plugins/plugin-tool-activation";
 import { activatePluginProviderCapabilities } from "@pico/pico-host/plugins/plugin-provider-activation";
-import { resolvePicoHome, resolvePicoPaths } from "@pico/pico-host/pico-paths";
+import { resolvePicoHome, resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteSessionWorkbarRepository } from "@pico/storage";
 import { buildSessionTaskPromptBlock } from "@pico/runtime/session-task-tools";
 import {

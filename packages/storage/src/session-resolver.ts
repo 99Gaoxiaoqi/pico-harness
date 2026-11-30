@@ -4,17 +4,17 @@ import { resolvePicoPaths } from "./pico-paths.js";
 import {
   SqliteRuntimeEventStore,
   type SqliteSessionCatalogEntry,
-} from "@pico/storage/sqlite/sqlite-runtime-event-store";
+} from "./sqlite/sqlite-runtime-event-store.js";
 import {
   isPublishedSession,
   type CliSessionSummary,
   type ForkTargetOperations,
   type SessionPublicationFlags,
-} from "@pico/storage/session-summary";
-import { StorageOperationJournal } from "@pico/storage/operation-journal";
+} from "./session-summary.js";
+import { StorageOperationJournal } from "./operation-journal.js";
 
 export type CliSessionMode = "new" | "continue" | "resume" | "fork";
-export type { CliSessionSummary, CliSessionHistorySource } from "@pico/storage/session-summary";
+export type { CliSessionSummary, CliSessionHistorySource } from "./session-summary.js";
 
 /** @deprecated Use the UI-neutral RuntimeSessionSelection from @pico/core. */
 export type CliSessionSelection = RuntimeSessionSelection;

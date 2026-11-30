@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import type { RuntimeEvent } from "@pico/storage/runtime-event";
 import type { RuntimeEventBase } from "@pico/core";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { createConfiguredSubagentOutputStore } from "@pico/pico-host/configured-subagent-output-store";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import { createConfiguredSubagentOutputTool } from "@pico/pico-host/configured-subagent-output-tool";

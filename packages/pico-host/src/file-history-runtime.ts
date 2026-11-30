@@ -17,7 +17,7 @@ import {
 } from "node:fs/promises";
 import { join, dirname, isAbsolute, parse, relative, resolve, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { resolvePicoHome } from "./pico-paths.js";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 import { FileHistoryBlobStore, type FileHistoryBlobRef } from "@pico/storage";
 import {
   deleteFileHistoryManifestRow,

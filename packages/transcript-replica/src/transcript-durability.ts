@@ -1,4 +1,4 @@
-import { isDurableTranscriptEvent, type DurableTranscriptEvent } from "./transcript-event-store.js";
+import type { DurableTranscriptEvent } from "./transcript-event-store.js";
 
 /** 窄持久化边界：调用方只负责提交已经过策略筛选的语义事件。 */
 export interface DurableTranscriptSink {
@@ -32,5 +32,3 @@ export function createSessionTranscriptSink(
       }),
   };
 }
-
-export { isDurableTranscriptEvent };

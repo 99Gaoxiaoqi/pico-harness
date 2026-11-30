@@ -1,7 +1,7 @@
 import { lstat, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 
 export type ResourceOrigin = "claude-compat" | "pico-native" | "runtime-state";
 export type ResourceStatus = "missing" | "present" | "unsafe";

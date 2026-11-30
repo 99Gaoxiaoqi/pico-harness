@@ -27,9 +27,9 @@
       "types": "./dist/terminal-grid.d.ts",
       "import": "./dist/terminal-grid.js"
     },
-    "./session-resolver": {
-      "types": "./dist/session-resolver.d.ts",
-      "import": "./dist/session-resolver.js"
+    "./file-index": {
+      "types": "./dist/file-index.d.ts",
+      "import": "./dist/file-index.js"
     },
     "./session-args": {
       "types": "./dist/session-args.d.ts",

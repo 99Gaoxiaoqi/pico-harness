@@ -7,7 +7,7 @@ import test from "node:test";
 import { CronService } from "@pico/runtime/cron-service";
 import { CronRuntimeScheduler } from "@pico/pico-host/cron-runtime-scheduler";
 import { WorkspaceTaskRuntime } from "@pico/pico-host/workspace-task-runtime";
-import { resolvePicoPaths } from "@pico/pico-host/pico-paths";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import {
   credentialRefForProvider,
   type CredentialVault,

@@ -11,7 +11,7 @@ import { closeExecutionLearningWorker } from "@pico/pico-host/execution-learning
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 
 test("retired memory_learn is absent from discovery and cannot write through an old tool allowlist", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "pico-lesson-retired-"));

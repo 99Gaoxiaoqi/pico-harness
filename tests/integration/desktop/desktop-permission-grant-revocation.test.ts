@@ -10,7 +10,7 @@ import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { globalSessionPermissionGrants } from "@pico/pico-host/session-permissions";
 import { globalDurableClientCapabilityGrants } from "@pico/pico-host/client-capability-grants";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { writeDesktopModelRouting } from "../../fixtures/desktop-model-routing.js";
 
 test("desktop mode downgrade revokes earlier session approvals", async () => {

@@ -18,7 +18,7 @@ import {
   EvidenceBlobStore,
   withVerifiedEvidenceDirectory,
 } from "@pico/storage/evidence-blob-store";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { createRuntimeRequest } from "../../../packages/protocol/src/index.js";
 import { FileHistoryBlobStore } from "@pico/storage";

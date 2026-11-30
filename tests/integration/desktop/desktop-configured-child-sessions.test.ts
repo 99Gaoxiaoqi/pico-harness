@@ -8,7 +8,7 @@ import test from "node:test";
 import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { createRuntimeRequest, parseRuntimeResult } from "../../../packages/protocol/src/index.js";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import type { RuntimeEventBase } from "@pico/core";
 import { AgentRuntime } from "@pico/pico-host/agent-runtime";

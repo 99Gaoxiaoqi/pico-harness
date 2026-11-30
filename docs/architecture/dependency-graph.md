@@ -112,17 +112,18 @@
 
 ## 4. 跨层访问清单
 
-### 4.1 CLI → pico-host（41 条声明）
+### 4.1 CLI → pico-host（已收敛，ADR-0016）
 
-| 类别           | 例子                                                                                                              | 当前用途                          | 风险                                                                |
-| -------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------- |
-| 纯类型         | `file-history`, `file-history-runtime`, `global-approval-manager`, `ask-user-tool`, `transcript-event-store`      | TUI 展示/审批/回滚 UI 状态        | 类型定义在 host，CLI 编译依赖 host 公开面                           |
-| 纯函数         | `transcript-tool-result-hydration`, `transcript-event-store`（project/hydrate）, `pico-paths`, `session-resolver` | CLI 本地投影/路径/会话解析        | 投影所有权在 host；与 `transcript-replica` 职责重叠                 |
-| 有状态本地服务 | `FileIndex`（`client-repl.tsx` 值导入）                                                                           | `@` 文件补全，本地 `git ls-files` | TUI 进程直接做文件系统工作，不经过 daemon；只读但突破“瘦客户端”叙述 |
-| 连接           | `LocalRuntimeClient`, `pico-paths`                                                                                | daemon 连接                       | 合法                                                                |
+GOV-17 方案 A 后 CLI 只保留分类 allowlist：
 
-`ARCHITECTURE.md §2.1` 叙述“TUI 只经 LocalRuntimeClient”，与上述事实不完全一致；
-`architecture-invariants.test.ts` D14 只禁止引擎装配面，不禁止纯 host 服务。见 GOV-17。
+| 类别   | 说明符                                                                             | 当前用途               | 约束                         |
+| ------ | ---------------------------------------------------------------------------------- | ---------------------- | ---------------------------- |
+| 连接   | `local-runtime-client`                                                             | daemon 连接/重连       | 唯一连接入口                 |
+| 纯类型 | `file-history`, `file-history-runtime`, `global-approval-manager`, `ask-user-tool` | TUI 展示/审批/回滚契约 | 必须 `import type`，D14 校验 |
+| 服务   | —                                                                                  | —                      | 禁止；改走 RPC               |
+
+投影/hydration/事件状态机在 `@pico/transcript-replica`；路径与会话目录在
+`@pico/storage`；`FileIndex` 为 CLI 本地只读索引；项目配置与审批经 RPC。
 
 ### 4.2 Desktop → commands（Desktop → CLI 已消除）
 

@@ -14,7 +14,7 @@ import {
 import { TranscriptReplica } from "@pico/transcript-replica";
 import type { RuntimeEvent } from "@pico/storage/runtime-event";
 import { SqliteSessionContinuitySource } from "@pico/pico-host/sqlite-session-continuity-source";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import { initializeRuntimeEventOwner } from "../helpers/runtime-event-owner.js";
 

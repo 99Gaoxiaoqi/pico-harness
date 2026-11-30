@@ -13,7 +13,7 @@ import {
   type ReadDesktopCheckpointChanges,
 } from "./desktop-review.js";
 import type { DesktopConversationStateStoreLike } from "./desktop-conversation-state.js";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { canonicalizeWorkspacePath } from "./workspace-registry.js";
 
 export type DesktopRewindMode = RuntimeParams<"rewind.apply">["mode"];

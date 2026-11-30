@@ -3,11 +3,11 @@ import test from "node:test";
 import {
   TranscriptEventStore as TuiEventStore,
   assertTranscriptEvent,
-} from "@pico/pico-host/transcript-event-store";
+} from "@pico/transcript-replica";
 import { TuiReporter } from "@pico/cli/tui/tui-reporter";
 import { hydrateTuiEntries, hydrateTuiReporter } from "@pico/cli/tui/session-hydration";
 import type { SessionHydrationSnapshot } from "@pico/core/session-hydration";
-import type { TranscriptEvent } from "@pico/pico-host/transcript-event-store";
+import type { TranscriptEvent } from "@pico/transcript-replica";
 
 test("Transcript hard cut rejects legacy event shapes", () => {
   const base = { eventId: "legacy", sequence: 1, createdAt: 0 };

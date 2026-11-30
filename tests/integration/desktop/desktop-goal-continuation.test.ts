@@ -23,7 +23,7 @@ import { globalSessionManager } from "@pico/pico-host/session";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { SqliteRuntimeControlStore } from "@pico/storage/sqlite/sqlite-runtime-control-store";
-import { resolvePicoPaths } from "@pico/pico-host/pico-paths";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { writeDesktopModelRouting } from "../../fixtures/desktop-model-routing.js";
 import { reportFixtureAttempt } from "../../fixtures/native-accounting.js";
 

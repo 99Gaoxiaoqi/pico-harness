@@ -2,6 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  CLI_HOST_IMPORT_ALLOWLIST,
+  scanCliHostImports,
+} from "../../../scripts/check-architecture-boundaries.mjs";
 
 /**
  * 架构不变量测试：把 docs/history/architecture/19-concepts-map.md 的核心断言变成可运行检查。
@@ -120,7 +124,7 @@ test("D12 正向不变量：transcript 分页只有 storage projection，rendere
   );
 });
 
-test("D14 正向不变量：CLI TUI 零引擎装配，连接唯一经共享 client（3-D Phase 5）", () => {
+test("D14 正向不变量：CLI 瘦客户端（零引擎装配 + CLI→host 分类 allowlist）", () => {
   // 交互 TUI 是 daemon 瘦客户端，迁入 CLI 包后继续保持这一边界：
   // in-process repl 装配链已删除，packages/cli/src/tui 全目录不得
   // import 引擎装配面（engine session 构建、globalSessionManager、bundle
@@ -160,5 +164,19 @@ test("D14 正向不变量：CLI TUI 零引擎装配，连接唯一经共享 clie
     clientRepl,
     /\bLocalRuntimeClient\b/,
     "客户端壳经共享 LocalRuntimeClient 连接（连接状态机唯一）",
+  );
+
+  // 方案 A 扩展：CLI 不得导入 host 服务类。仅允许分类 allowlist 中的
+  // 连接入口与只读类型契约；类型类别必须 `import type`，服务类别为空。
+  for (const category of new Set(CLI_HOST_IMPORT_ALLOWLIST.values())) {
+    assert.ok(
+      ["connection", "pure", "types"].includes(category),
+      `allowlist 类别只允许 connection/pure/types（服务类必须走 RPC），实际: ${category}`,
+    );
+  }
+  assert.deepEqual(
+    scanCliHostImports({ repositoryRoot }),
+    [],
+    "CLI→host 导入必须全部落在分类 allowlist（检查 import type/服务类/RPC 化）",
   );
 });

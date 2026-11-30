@@ -11,7 +11,7 @@ import { SilentReporter } from "@pico/runtime/silent-reporter";
 import { AtomicMemoryLifecycle } from "@pico/runtime";
 import { executeAgentRuntime } from "../../../packages/pico-host/src/agent-runtime.js";
 import { WorkspaceTrustStore } from "../../../packages/pico-host/src/workspace-trust.js";
-import { resolvePicoPaths } from "../../../packages/pico-host/src/pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { globalSessionManager } from "../../../packages/pico-host/src/session.js";
 import { closeExecutionLearningWorker } from "../../../packages/pico-host/src/execution-learning-worker.js";
 

@@ -9,7 +9,7 @@ import type { SessionHydrationSnapshot } from "@pico/core/session-hydration";
 import { createToolResultEnvelope, type ToolResultEnvelope } from "@pico/core";
 import { createCanonicalTranscriptToolStart } from "@pico/core/transcript-tool-start";
 import { Session } from "@pico/pico-host/session";
-import type { DurableTranscriptEvent } from "@pico/pico-host/transcript-event-store";
+import type { DurableTranscriptEvent } from "@pico/transcript-replica";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { createToolInspectorSource, readInspectorPage } from "@pico/cli/tui/inspector";
 import { hydrateTuiEntries, hydrateTuiReporter } from "@pico/cli/tui/session-hydration";

@@ -191,18 +191,6 @@
       "types": "./dist/logger.d.ts",
       "import": "./dist/logger.js"
     },
-    "./transcript-event-store": {
-      "types": "./dist/transcript-event-store.d.ts",
-      "import": "./dist/transcript-event-store.js"
-    },
-    "./transcript-tool-result-hydration": {
-      "types": "./dist/transcript-tool-result-hydration.d.ts",
-      "import": "./dist/transcript-tool-result-hydration.js"
-    },
-    "./transcript-durability": {
-      "types": "./dist/transcript-durability.d.ts",
-      "import": "./dist/transcript-durability.js"
-    },
     "./background-autonomous-policy": {
       "types": "./dist/background-autonomous-policy.d.ts",
       "import": "./dist/background-autonomous-policy.js"
@@ -499,10 +487,6 @@
       "types": "./dist/runtime-run-executor.d.ts",
       "import": "./dist/runtime-run-executor.js"
     },
-    "./pico-paths": {
-      "types": "./dist/pico-paths.d.ts",
-      "import": "./dist/pico-paths.js"
-    },
     "./session-active-overlay": {
       "types": "./dist/session-active-overlay.d.ts",
       "import": "./dist/session-active-overlay.js"
@@ -711,10 +695,6 @@
       "types": "./dist/request-sandbox-boundary-tool.d.ts",
       "import": "./dist/request-sandbox-boundary-tool.js"
     },
-    "./file-index": {
-      "types": "./dist/file-index.d.ts",
-      "import": "./dist/file-index.js"
-    },
     "./runtime-host-candidate": {
       "types": "./dist/runtime-host-candidate.d.ts",
       "import": "./dist/runtime-host-candidate.js"
@@ -774,10 +754,6 @@
     "./product-runtime-run": {
       "types": "./dist/product-runtime-run.d.ts",
       "import": "./dist/product-runtime-run.js"
-    },
-    "./session-resolver": {
-      "types": "./dist/session-resolver.d.ts",
-      "import": "./dist/session-resolver.js"
     },
     "./desktop-catalog-request-handlers": {
       "types": "./dist/desktop-catalog-request-handlers.d.ts",
@@ -867,6 +843,7 @@
     "@pico/runtime": "*",
     "@pico/runtime-host": "*",
     "@pico/storage": "*",
+    "@pico/transcript-replica": "*",
     "ai": "7.0.181",
     "ajv": "8.20.0",
     "exceljs": "4.4.0",

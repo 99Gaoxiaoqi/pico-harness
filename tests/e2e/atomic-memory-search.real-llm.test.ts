@@ -12,7 +12,7 @@ import { executeAgentRuntime } from "@pico/pico-host/agent-runtime";
 import { createProvider } from "@pico/pico-host/provider/factory";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import { configuredUserDefaultRealModel } from "./real-llm-user-model.js";

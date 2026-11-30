@@ -18,7 +18,7 @@ import {
   RuntimeClientError,
   type LocalRuntimeClientOptions,
 } from "@pico/pico-host/local-runtime-client";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
 import { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 import { sessionOwnerLeaseDirectory, withWorkspaceSqliteLease } from "@pico/storage";

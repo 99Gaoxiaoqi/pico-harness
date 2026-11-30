@@ -8,7 +8,7 @@ import {
   type PicoUserConfig,
 } from "../input/user-config-store.js";
 import { parseModelProviderConfigs, parseModelRouteId } from "../input/pico-config.js";
-import { resolvePicoHome } from "../pico-paths.js";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 import { WorkspaceTrustStore } from "../workspace-trust.js";
 
 const SCHEMA_VERSION = 1 as const;

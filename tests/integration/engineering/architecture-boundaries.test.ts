@@ -6,10 +6,12 @@ import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { join, resolve } from "node:path";
 import {
+  CLI_HOST_IMPORT_ALLOWLIST,
   resolveWorkspaceSpecifier,
   scanArchitectureBoundaries,
   scanBoundaryExceptionIntegrity,
   scanCanonicalPrimitiveRedefinitions,
+  scanCliHostImports,
   scanCrossCuttingDefinitions,
   scanHandwrittenTimeoutPrimitives,
   scanTypeScriptValueImportCycles,
@@ -55,7 +57,10 @@ test("architecture boundary gate passes only with no current violations and prin
 
   assert.match(result.stdout, /没有逆依赖/);
   assert.match(result.stdout, /发现 0 条受控边界记录/);
-  assert.match(result.stdout, /GOV-17/);
+  // GOV-17 已决策：CLI→host 例外清零，只保留分类 allowlist（ADR-0016）。
+  assert.doesNotMatch(result.stdout, /已知边界例外/);
+  assert.match(result.stdout, /CLI→host 分类 allowlist \(5\)/);
+  assert.match(result.stdout, /connection: @pico\/pico-host\/local-runtime-client/);
   assert.match(result.stdout, /GOV-03/);
   assert.doesNotMatch(result.stdout, /GOV-16/);
   assert.doesNotMatch(
@@ -727,6 +732,43 @@ test("architecture gate rejects stale and unresolvable boundary exceptions", asy
       { rule: "stale-boundary-exception", target: "@pico/pico-host/gone" },
       { rule: "unresolvable-boundary-exception", target: "@pico/pico-host/gone" },
     ],
+  );
+});
+
+test("architecture gate rejects CLI host services, value imports of type-only contracts, re-exports and dynamic imports", async (context) => {
+  // 旧实现：CLI 可直接值导入 host 服务/类型模块，门禁只拦引擎装配。
+  // 新实现（ADR-0016）：分类 allowlist + `import type` 约束；下列均必须失败。
+  const fixtureRoot = await createArchitectureFixture(context, "pico-cli-host-imports-", {
+    "packages/cli/package.json": JSON.stringify({
+      name: "@pico/cli",
+      dependencies: { "@pico/pico-host": "*" },
+    }),
+    "packages/cli/src/bad.ts": [
+      'import { globalApprovalManager } from "@pico/pico-host/global-approval-manager";',
+      'import { SessionRuntime } from "@pico/pico-host/session-runtime";',
+      'import "@pico/pico-host/worker";',
+      'export * from "@pico/pico-host/ask-user-tool";',
+      'export const lazy = () => import("@pico/pico-host/session-runtime");',
+    ].join("\n"),
+  });
+
+  const violations = scanCliHostImports({ repositoryRoot: fixtureRoot });
+  assert.deepEqual(
+    violations
+      .filter(({ rule }) => rule !== "stale-cli-host-allowlist-entry")
+      .map(({ rule, target }) => ({ rule, target })),
+    [
+      { rule: "cli-host-reexport", target: "@pico/pico-host/ask-user-tool" },
+      { rule: "cli-host-type-import-required", target: "@pico/pico-host/global-approval-manager" },
+      { rule: "cli-host-import-not-allowlisted", target: "@pico/pico-host/session-runtime" },
+      { rule: "cli-host-dynamic-import", target: "@pico/pico-host/session-runtime" },
+      { rule: "cli-host-import-not-allowlisted", target: "@pico/pico-host/worker" },
+    ],
+  );
+  assert.equal(
+    violations.filter(({ rule }) => rule === "stale-cli-host-allowlist-entry").length,
+    CLI_HOST_IMPORT_ALLOWLIST.size,
+    "未导入的 allowlist 条目必须暴露为 stale，防止例外腐化",
   );
 });
 

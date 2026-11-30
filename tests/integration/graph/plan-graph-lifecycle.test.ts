@@ -7,7 +7,7 @@ import test, { type TestContext } from "node:test";
 import { SqliteAgentGraphControlStoreAdapter } from "@pico/runtime";
 import { SessionManager } from "@pico/pico-host/session-manager";
 import type { PersistedSessionSettings } from "@pico/core/session-runtime-state";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { PlanCoordinator } from "@pico/runtime/plan-coordinator";
 import { AgentRuntime } from "@pico/pico-host/agent-runtime";
 import { createAgentGraphWorkspaceHost } from "@pico/pico-host/product-agent-graph-host";

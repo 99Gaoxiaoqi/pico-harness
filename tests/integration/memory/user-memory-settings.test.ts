@@ -14,7 +14,7 @@ import {
 } from "../../../packages/protocol/src/index.js";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 import { AtomicMemoryContextBuilder } from "@pico/runtime/atomic-memory/context-builder";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
