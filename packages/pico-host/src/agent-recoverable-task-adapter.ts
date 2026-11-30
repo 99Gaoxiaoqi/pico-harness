@@ -23,7 +23,7 @@ import {
 } from "@pico/storage/runtime-event";
 import type { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 import type { EngineRuntimeWriteGuard } from "@pico/runtime/runtime-capability";
-import { waitForDelay } from "@pico/runtime/deadline";
+import { waitForDelay } from "@pico/core/async";
 import {
   assertWorkspaceSqliteStorageRootIdentitySync,
   readWorkspaceSqliteStorageRootIdentitySync,

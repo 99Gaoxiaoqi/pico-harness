@@ -7,7 +7,7 @@ import {
   ensurePrivateDirectory,
   writePrivateFileAtomic,
 } from "@pico/storage/secure-file";
-import { waitForDelay } from "@pico/runtime/deadline";
+import { waitForDelay } from "@pico/core/async";
 import {
   publicProviderEndpoint,
   runtimeMcpServerPublicPatchParam,

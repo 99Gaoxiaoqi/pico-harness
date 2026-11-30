@@ -60,7 +60,7 @@ import {
   type DurableTranscriptEvent,
 } from "@pico/core/durable-transcript-contract";
 import { inspectDurableTranscriptEvents } from "./durable-transcript-state.js";
-import { waitForDelay } from "./deadline.js";
+import { waitForDelay } from "@pico/core/async";
 import type {
   Message,
   RuntimeMemoryExtractionBoundary,

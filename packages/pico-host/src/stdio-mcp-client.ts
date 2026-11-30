@@ -14,7 +14,7 @@
 //   close()     → kill 子进程 + 清理 pending
 
 import type { ChildProcess } from "node:child_process";
-import { scheduleDeadline, type ScheduledDeadline } from "@pico/runtime/deadline";
+import { scheduleDeadline, type ScheduledDeadline } from "@pico/core/async";
 import { signalProcessTree } from "@pico/runtime/process-tree";
 import { isWindows } from "@pico/runtime/host-shell";
 import type { ToolExecutionContext } from "./tool-registry-contract.js";

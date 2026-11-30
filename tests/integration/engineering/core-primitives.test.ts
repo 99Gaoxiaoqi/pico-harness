@@ -13,6 +13,13 @@ import {
   toJsonValue,
   truncateCodePoints,
 } from "@pico/core";
+import {
+  raceWithDeadline,
+  raceWithDeadlineReject,
+  scheduleDeadline,
+  waitForAbortableDelay,
+  waitForDelay,
+} from "@pico/core/async";
 
 /**
  * GOV-02（ADR-0012）：core 纯原语基座。
@@ -136,6 +143,73 @@ test("formatBytes 使用 1024 进制并拒绝非有限/负数", () => {
   assert.throws(() => formatBytes(-1), RangeError);
   assert.throws(() => formatBytes(Number.NaN), RangeError);
   assert.throws(() => formatBytes(Number.POSITIVE_INFINITY), RangeError);
+});
+
+test("waitForDelay 在事件循环中异步完成", async () => {
+  const order: string[] = [];
+  const pending = waitForDelay(1).then(() => order.push("delay"));
+  order.push("sync");
+  await pending;
+  assert.deepEqual(order, ["sync", "delay"]);
+});
+
+test("raceWithDeadline 目标先完成返回 true，超时返回 false", async () => {
+  assert.equal(await raceWithDeadline(Promise.resolve("done"), 100), true);
+  // 真实定时器是原语语义本身；使用短延迟并只断言竞速结果。
+  assert.equal(await raceWithDeadline(waitForDelay(50), 5), false);
+  assert.equal(await raceWithDeadline([], 5), true);
+  assert.equal(
+    await raceWithDeadline([Promise.resolve(1), Promise.reject(new Error("ignored"))], 100),
+    true,
+    "数组形式走 allSettled：reject 也算已结算",
+  );
+});
+
+test("raceWithDeadlineReject 保留目标结果/错误并在超时使用调用方错误", async () => {
+  assert.equal(
+    await raceWithDeadlineReject(Promise.resolve(7), 100, () => new Error("timeout")),
+    7,
+  );
+  await assert.rejects(
+    raceWithDeadlineReject(waitForDelay(50), 5, () => new Error("deadline")),
+    /deadline/u,
+  );
+  await assert.rejects(
+    raceWithDeadlineReject(Promise.reject(new Error("target failed")), 100, () => new Error("x")),
+    /target failed/u,
+  );
+});
+
+test("scheduleDeadline 触发一次且 cancel 后不再触发", async () => {
+  const fired = Promise.withResolvers<void>();
+  let count = 0;
+  scheduleDeadline(() => {
+    count += 1;
+    fired.resolve();
+  }, 1);
+  await fired.promise;
+  assert.equal(count, 1);
+
+  let cancelled = false;
+  const handle = scheduleDeadline(() => {
+    cancelled = true;
+  }, 10);
+  handle.cancel();
+  await waitForDelay(20);
+  assert.equal(cancelled, false);
+});
+
+test("waitForAbortableDelay 支持正常完成、预取消与途中取消", async () => {
+  await waitForAbortableDelay(1, new AbortController().signal);
+
+  const preAborted = new AbortController();
+  preAborted.abort(new Error("pre-aborted"));
+  await assert.rejects(waitForAbortableDelay(100, preAborted.signal), /pre-aborted/u);
+
+  const controller = new AbortController();
+  const pending = waitForAbortableDelay(100, controller.signal);
+  controller.abort(new Error("mid-flight"));
+  await assert.rejects(pending, /mid-flight/u);
 });
 
 test("core 包保持零 workspace/第三方依赖（纯原语约束）", () => {

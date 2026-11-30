@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { extname } from "node:path";
 import { Worker } from "node:worker_threads";
-import { raceWithDeadlineReject } from "@pico/runtime/deadline";
+import { raceWithDeadlineReject } from "@pico/core/async";
 import {
   DOCUMENT_QUERY_MAX_CHARS,
   DOCUMENT_QUERY_MAX_IMAGE_BYTES,

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { computeBackoffDelay } from "@pico/core";
+import { raceWithDeadlineReject, waitForDelay } from "@pico/core/async";
 import { join } from "node:path";
 import {
   prepareStorageRootControlDirectory,
@@ -206,7 +207,7 @@ export async function connectOrSpawnRuntimeHostWithDependencies(
       baseMs: DEFAULT_BACKOFF_MIN_MS,
       maxMs: DEFAULT_BACKOFF_MAX_MS,
     });
-    await sleep(Math.min(remaining, Math.max(1, Math.round(backoffMs * jitter))));
+    await waitForDelay(Math.min(remaining, Math.max(1, Math.round(backoffMs * jitter))));
   }
   if (startupFailure) return { kind: "failed", reason: startupFailure.reason };
   return {
@@ -225,29 +226,14 @@ function shouldLaunchCandidate(result: ConnectRuntimeHostResult): boolean {
   return result.kind === "unavailable" || result.kind === "draining";
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 function settleBeforeDeadline<T>(operation: Promise<T>, deadline: number): Promise<T> {
   const remaining = deadline - performance.now();
   if (remaining <= 0) return Promise.reject(new Error("Runtime Host election deadline elapsed"));
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error("Runtime Host election deadline elapsed")),
-      remaining,
-    );
-    operation.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (error: unknown) => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    );
-  });
+  return raceWithDeadlineReject(
+    operation,
+    remaining,
+    () => new Error("Runtime Host election deadline elapsed"),
+  );
 }
 
 function requireOptionalTimeout(value: number | undefined, label: string, minimum: number): void {

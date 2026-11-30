@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, relative, resolve, sep, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ChildProcess } from "node:child_process";
-import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime/deadline";
+import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
 import {
   createSandboxPolicy,
   defaultSandboxScratchRoot,

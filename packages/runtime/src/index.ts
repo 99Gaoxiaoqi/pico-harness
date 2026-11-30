@@ -39,7 +39,6 @@ export * from "./cron-service.js";
 export * from "./tool-message-pairs.js";
 export * from "./full-compactor.js";
 export * from "./runtime-compaction-checkpoint.js";
-export * from "./deadline.js";
 export * from "./durable-transcript-state.js";
 export * from "./edit-hint.js";
 export * from "./node-version-policy.js";

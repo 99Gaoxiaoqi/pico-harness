@@ -1,5 +1,5 @@
 import { resolveModelRouteCapabilities } from "@pico/runtime";
-import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime/deadline";
+import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { unwatchFile, watchFile } from "node:fs";
 import { readFile } from "node:fs/promises";

@@ -222,6 +222,13 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：`CANONICAL_PRIMITIVE_FILE` 改为 `packages/core/src/async.ts`；`scanHandwrittenTimeoutPrimitives` 白名单逐条存在校验；core async 单测（超时/清理/abort）。
 - **风险/规模**：storage 不能依赖 runtime，但 core 可以；需确认 core 的定时器在 Electron sandbox/renderer 的行为（`scheduleUnrefDeadline` 是 Node 专属，不迁 core 或保留 runtime-host）。M。
 - **依赖/并行**：依赖 GOV-02；core-exports 串行（GOV-07 之后）。与 GOV-05/06 可并行但会改大量 import，建议单独 PR。
+- **状态**：✅ 已完成（2026-11-30，分支 `gov/w1-deadline`）。`@pico/core/async` 成为唯一跨平台
+  async 原语（`waitForDelay`、`waitForAbortableDelay`、`scheduleDeadline`、`raceWithDeadline`、
+  `raceWithDeadlineReject`）；Node 专属 `scheduleUnrefDeadline` 留在
+  `@pico/runtime-host/deadline`。`runtime/src/deadline.ts`、`storage/src/race-with-deadline.ts`
+  已删除，全部调用方改用 core（storage/remote-gateway/cli/desktop-main 直连 core）；
+  `HANDWRITTEN_TIMEOUT_WHITELIST` 迁移完成条目全部移除，canonical 名单指向 core async；
+  `tests/integration/engineering/core-primitives.test.ts` 覆盖超时/取消/abort。
 
 ### GOV-09 原子写 phase 1：storage sync + Desktop 偏好
 

@@ -15,7 +15,7 @@ import {
   raceWithDeadlineReject,
   scheduleDeadline,
   type ScheduledDeadline,
-} from "@pico/runtime/deadline";
+} from "@pico/core/async";
 import { errorMessage } from "@pico/core/errors";
 import type { ToolExecutionContext } from "./tool-registry-contract.js";
 import {

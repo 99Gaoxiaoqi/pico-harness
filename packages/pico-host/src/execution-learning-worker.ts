@@ -1,8 +1,8 @@
+import { raceWithDeadline } from "@pico/core/async";
 import {
-  raceWithDeadline,
   scheduleUnrefDeadline,
   type ScheduledDeadline,
-} from "@pico/runtime/deadline";
+} from "@pico/runtime-host/deadline";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import type {

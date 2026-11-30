@@ -1,9 +1,8 @@
+import { scheduleDeadline, waitForDelay } from "@pico/core/async";
 import {
-  scheduleDeadline,
   scheduleUnrefDeadline,
-  waitForDelay,
   type ScheduledDeadline,
-} from "@pico/runtime/deadline";
+} from "@pico/runtime-host/deadline";
 import { isRecord } from "@pico/core/json";
 import { createHash } from "node:crypto";
 import { constants as fsConstants, type BigIntStats } from "node:fs";
@@ -1508,7 +1507,7 @@ async function settleRuntime(
   }
   const afterCancel = await Promise.race([
     outcome.then((value) => ({ kind: "runtime" as const, value })),
-    delay(shutdownGraceMs).then(() => ({ kind: "grace" as const })),
+    waitForDelay(shutdownGraceMs).then(() => ({ kind: "grace" as const })),
   ]);
   if (afterCancel.kind === "runtime") {
     return {
@@ -1776,10 +1775,6 @@ function normalizeRequestError(error: unknown): HeadlessRequestError {
 
 function elapsed(startedAt: number, now?: () => number): number {
   return (now?.() ?? Date.now()) - startedAt;
-}
-
-function delay(ms: number): Promise<void> {
-  return waitForDelay(ms);
 }
 
 async function secureLockDirectory(path: string): Promise<void> {

@@ -1,4 +1,4 @@
-import { raceWithDeadlineReject } from "@pico/runtime/deadline";
+import { raceWithDeadlineReject } from "@pico/core/async";
 
 /**
  * Runtime 连接监督器（3-C：fail-stuck 自动恢复）。

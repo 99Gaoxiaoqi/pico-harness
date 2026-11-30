@@ -14,7 +14,7 @@ import { lookup } from "node:dns/promises";
 import { join } from "node:path";
 import { realpath } from "node:fs/promises";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
-import { scheduleUnrefDeadline } from "@pico/runtime/deadline";
+import { scheduleUnrefDeadline } from "@pico/runtime-host/deadline";
 import { LocalRuntimeClient } from "@pico/pico-host/local-runtime-client";
 import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registration";
 import {
