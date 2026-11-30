@@ -143,6 +143,7 @@ test("手机设置通过既有严格协议保存默认、预设和关闭的 Cron
   const original = await host.port.request("config.user.get", {});
   const config = await saveUserDefaults(host.port, original, {
     modelRouteId: "user/new",
+    thinkingEffort: undefined,
     webSearch: { enabled: true, source: "external" },
   });
   assert.equal(config.config.defaults.collaborationMode, "research");

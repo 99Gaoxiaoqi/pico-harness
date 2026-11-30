@@ -1,7 +1,7 @@
 import type { RuntimeExecutionSummary } from "@pico/protocol";
 import { useState } from "react";
 
-type Slice = { id: string; label: string; value?: number; color: string };
+type Slice = { id: string; label: string; value?: number | undefined; color: string };
 const valid = (value?: number): value is number =>
   value !== undefined && Number.isFinite(value) && value >= 0;
 const tokens = (value?: number) => (valid(value) ? value.toLocaleString("zh-CN") : "未知");
@@ -119,7 +119,7 @@ export function ExecutionUsageSummary({ summary }: { summary: RuntimeExecutionSu
         {
           id: "cache",
           label: "缓存输入",
-          value: summary.cachedInputTokens ?? 0,
+          value: summary.cachedInputTokens,
           color: "--inspector-purple",
         },
         {
@@ -131,7 +131,7 @@ export function ExecutionUsageSummary({ summary }: { summary: RuntimeExecutionSu
         {
           id: "output",
           label: "输出（含推理）",
-          value: summary.outputTokens ?? 0,
+          value: summary.outputTokens,
           color: "--inspector-blue",
         },
       ]
@@ -139,13 +139,13 @@ export function ExecutionUsageSummary({ summary }: { summary: RuntimeExecutionSu
         {
           id: "input",
           label: "输入",
-          value: summary.inputTokens ?? 0,
+          value: summary.inputTokens,
           color: "--inspector-teal",
         },
         {
           id: "output",
           label: "输出（含推理）",
-          value: summary.outputTokens ?? 0,
+          value: summary.outputTokens,
           color: "--inspector-blue",
         },
       ];
@@ -204,13 +204,13 @@ export function ExecutionUsageSummary({ summary }: { summary: RuntimeExecutionSu
           {
             id: "model",
             label: `模型 · ${summary.modelCalls} 次`,
-            value: summary.latencyMs ?? 0,
+            value: summary.latencyMs,
             color: "--inspector-blue",
           },
           {
             id: "tool",
             label: `工具 · ${tokens(summary.toolCalls)} 次`,
-            value: summary.toolDurationMs ?? 0,
+            value: summary.toolDurationMs,
             color: "--inspector-teal",
           },
         ]}

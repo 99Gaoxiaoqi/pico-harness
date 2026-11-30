@@ -27,9 +27,15 @@ const summary: RuntimeExecutionSummary = {
   physicalAttempts: 5,
   retries: 1,
 };
-const renderUsage = (overrides: Partial<RuntimeExecutionSummary> = {}) =>
+const renderUsage = (
+  overrides: {
+    readonly [K in keyof RuntimeExecutionSummary]?: RuntimeExecutionSummary[K] | undefined;
+  } = {},
+) =>
   renderToStaticMarkup(
-    React.createElement(ExecutionUsageSummary, { summary: { ...summary, ...overrides } }),
+    React.createElement(ExecutionUsageSummary, {
+      summary: { ...summary, ...overrides } as RuntimeExecutionSummary,
+    }),
   );
 
 test("overview separates actual input, effective history and cumulative usage with explicit refresh states", () => {
@@ -104,10 +110,7 @@ test("overview renders actual token and recorded-duration rings with textual fac
 });
 
 test("unknown, invalid and zero totals never invent chart shares or cache reuse", () => {
-  const missingSummary = { ...summary };
-  delete missingSummary.outputTokens;
-  delete missingSummary.toolDurationMs;
-  const missing = renderUsage(missingSummary);
+  const missing = renderUsage({ outputTokens: undefined, toolDurationMs: undefined });
   assert.doesNotMatch(chart(missing, "会话 Token 组成"), /data-segment=/);
   assert.doesNotMatch(chart(missing, "累计记录耗时组成"), /data-segment=/);
   assert.match(missing, /<strong>未知<\/strong>/);
