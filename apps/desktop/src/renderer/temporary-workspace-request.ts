@@ -1,5 +1,5 @@
 export class TemporaryWorkspaceRequest {
-  #inFlight?: Promise<string | undefined>;
+  #inFlight: Promise<string | undefined> | undefined;
 
   run(operation: () => Promise<string | undefined>): Promise<string | undefined> {
     if (this.#inFlight) return this.#inFlight;

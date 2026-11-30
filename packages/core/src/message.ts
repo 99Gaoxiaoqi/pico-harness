@@ -15,11 +15,11 @@ export interface ToolCall {
 export interface Usage {
   promptTokens: number;
   completionTokens: number;
-  inputTokens?: number;
-  cacheReadTokens?: number;
-  cacheWriteTokens?: number;
-  reasoningTokens?: number;
-  reportedFields?: readonly UsageReportedField[];
+  inputTokens?: number | undefined;
+  cacheReadTokens?: number | undefined;
+  cacheWriteTokens?: number | undefined;
+  reasoningTokens?: number | undefined;
+  reportedFields?: readonly UsageReportedField[] | undefined;
 }
 
 export type UsageReportedField =
@@ -63,16 +63,16 @@ export function toCanonicalUsage(usage: Usage): CanonicalUsage {
 export const RUNTIME_MESSAGE_EVENT_ID = Symbol("runtimeMessageEventId");
 
 export interface Message {
-  [RUNTIME_MESSAGE_EVENT_ID]?: string;
+  [RUNTIME_MESSAGE_EVENT_ID]?: string | undefined;
   role: Role;
   content: string;
-  toolCalls?: ToolCall[];
-  toolCallId?: string;
-  toolResultEvidenceUri?: string;
-  usage?: Usage;
-  reasoning?: string;
-  providerData?: Record<string, unknown>;
-  images?: ImagePart[];
+  toolCalls?: ToolCall[] | undefined;
+  toolCallId?: string | undefined;
+  toolResultEvidenceUri?: string | undefined;
+  usage?: Usage | undefined;
+  reasoning?: string | undefined;
+  providerData?: Record<string, unknown> | undefined;
+  images?: ImagePart[] | undefined;
 }
 
 export function isMessageHiddenFromTranscript(message: Message): boolean {

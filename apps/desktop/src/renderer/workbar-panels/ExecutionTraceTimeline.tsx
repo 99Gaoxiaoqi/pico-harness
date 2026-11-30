@@ -18,7 +18,7 @@ export const ExecutionTraceTimeline = memo(function ExecutionTraceTimeline({
   onSelectTrace,
 }: {
   readonly execution: RuntimeExecutionPage;
-  readonly selectedTraceId?: string;
+  readonly selectedTraceId?: string | undefined;
   readonly onSelectTrace: (id: string | undefined) => void;
 }) {
   const id = useId();
@@ -506,7 +506,7 @@ function Detail({
 }: {
   label: string;
   value: string;
-  diagnostic?: boolean;
+  diagnostic?: boolean | undefined;
 }) {
   let formatted = value;
   try {
@@ -531,7 +531,7 @@ function CopyButton({
 }: {
   label: string;
   value: string;
-  diagnostic?: boolean;
+  diagnostic?: boolean | undefined;
 }) {
   const [message, setMessage] = useState("");
   return (

@@ -61,7 +61,7 @@ function response(call: boolean, plaintext = false) {
 // Exercise the real SDK transport and Pico's tool owner together. No external calls or keys.
 test("SDK protocols run one tool through Pico's engine, preserve history and stream Responses", async (context) => {
   const root = await mkdtemp(join(tmpdir(), "pico-sdk-engine-"));
-  const requests: { wire: string; body: Record<string, unknown>; auth?: string }[] = [];
+  const requests: { wire: string; body: Record<string, unknown>; auth?: string | undefined }[] = [];
   const server = createServer(async (req, res) => {
     let json = "";
     for await (const chunk of req) json += chunk;

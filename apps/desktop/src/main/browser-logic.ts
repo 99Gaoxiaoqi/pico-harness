@@ -125,9 +125,9 @@ export interface BrowserAgentOperationToken {
 /** A page change or a newer command invalidates every in-flight model DOM operation. */
 export class BrowserAgentOperationFence {
   private generation = 0;
-  private approvedOrigin?: string;
+  private approvedOrigin: string | undefined;
   private active = 0;
-  private userAction?: Promise<void>;
+  private userAction: Promise<void> | undefined;
   private readonly idleWaiters = new Set<() => void>();
 
   get origin(): string | undefined {

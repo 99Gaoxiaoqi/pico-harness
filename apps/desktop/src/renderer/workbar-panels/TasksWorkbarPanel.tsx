@@ -43,9 +43,9 @@ export interface WorkbarTaskUpdateRequest {
 }
 
 export interface TasksWorkbarPanelProps {
-  readonly ledger?: WorkbarTaskLedger;
+  readonly ledger?: WorkbarTaskLedger | undefined;
   readonly loading: boolean;
-  readonly error?: string | null;
+  readonly error?: string | null | undefined;
   readonly readOnly?: boolean;
   readonly creating?: boolean;
   readonly updatingTaskIds?: ReadonlySet<string>;

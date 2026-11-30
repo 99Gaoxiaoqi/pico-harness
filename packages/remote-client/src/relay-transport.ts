@@ -11,9 +11,9 @@ import type { RemoteSocket } from "./index.js";
 export class RelayTransportError extends RemoteProtocolError {}
 export interface RelayTransportOptions {
   relay: RemoteRelayEndpoint;
-  randomBytes?: RelayRandomBytes;
+  randomBytes?: RelayRandomBytes | undefined;
   createWebSocket: (url: string, headers: Readonly<Record<string, string>>) => RemoteSocket;
-  onFatal?: (error: RemoteProtocolError) => void;
+  onFatal?: ((error: RemoteProtocolError) => void) | undefined;
 }
 export function secureRandomBytes(length: number): Uint8Array {
   if (!globalThis.crypto?.getRandomValues)

@@ -26,9 +26,9 @@ export type SideChatChildState = "idle" | "creating" | "live" | "cleanup" | "fai
 export interface SideChatChildSession {
   readonly panelId: string;
   readonly sourceSessionId: string;
-  readonly targetSessionId?: string;
+  readonly targetSessionId?: string | undefined;
   readonly state: SideChatChildState;
-  readonly throughEventId?: string;
+  readonly throughEventId?: string | undefined;
 }
 
 export type SideChatErrorCode =
@@ -140,6 +140,7 @@ export function SideChatWorkbarPanel({
     if (resourceRequest) openResources(resourceRequest.kind);
   }, [resourceRequest]);
   const commandMenu = useCommandSuggestions(draft, onDraftChange, commands, resources, editableRef);
+  const { ref: commandInputRef, ...commandInputProps } = commandMenu.inputProps;
   const commandInput =
     Boolean(commands) &&
     !parseComposerDraft(draft).references.length &&
@@ -280,7 +281,8 @@ export function SideChatWorkbarPanel({
           elevation="none"
           input={
             <ChatComposerInput
-              {...commandMenu.inputProps}
+              {...commandInputProps}
+              {...(commandInputRef ? { ref: commandInputRef } : {})}
               handleRef={editorRef}
               className="pico-chat-input"
               label="发送给临时分支"

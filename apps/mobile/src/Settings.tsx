@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, BackHandler, Text, View } from "react-native";
 import { getRemoteMethodSpec, type RemoteMethod } from "@pico/protocol/remote";
 import { Button, Card, Detail, Label, s } from "./ui";

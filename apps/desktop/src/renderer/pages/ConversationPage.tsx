@@ -917,6 +917,7 @@ export function ConversationPage() {
         decision === "replan_execution")
     ) {
       if (!sessionId) return;
+      const planFeedback = feedback ?? pendingApproval.planFeedback;
       void actions.respondPlan({
         planId: pendingApproval.planId,
         sessionId,
@@ -924,9 +925,7 @@ export function ConversationPage() {
         expectedRevision: pendingApproval.expectedRevision,
         expectedSessionSequence: pendingApproval.expectedSessionSequence,
         controlEpoch: pendingApproval.controlEpoch,
-        ...(feedback || pendingApproval.planFeedback
-          ? { feedback: feedback ?? pendingApproval.planFeedback }
-          : {}),
+        ...(planFeedback === undefined ? {} : { feedback: planFeedback }),
       });
       return;
     }

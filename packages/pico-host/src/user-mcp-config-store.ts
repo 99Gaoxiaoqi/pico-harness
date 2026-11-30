@@ -44,9 +44,9 @@ export interface UserMcpMutationResult {
 }
 
 export interface UserMcpConfigStoreOptions {
-  readonly picoHome?: string;
-  readonly lockTimeoutMs?: number;
-  readonly staleLockMs?: number;
+  readonly picoHome?: string | undefined;
+  readonly lockTimeoutMs?: number | undefined;
+  readonly staleLockMs?: number | undefined;
 }
 
 export class UserMcpRevisionConflictError extends Error {

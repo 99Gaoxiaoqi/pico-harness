@@ -104,7 +104,10 @@ test("overview renders actual token and recorded-duration rings with textual fac
 });
 
 test("unknown, invalid and zero totals never invent chart shares or cache reuse", () => {
-  const missing = renderUsage({ outputTokens: undefined, toolDurationMs: undefined });
+  const missingSummary = { ...summary };
+  delete missingSummary.outputTokens;
+  delete missingSummary.toolDurationMs;
+  const missing = renderUsage(missingSummary);
   assert.doesNotMatch(chart(missing, "会话 Token 组成"), /data-segment=/);
   assert.doesNotMatch(chart(missing, "累计记录耗时组成"), /data-segment=/);
   assert.match(missing, /<strong>未知<\/strong>/);

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
 import type { RuntimeSessionTask } from "@pico/protocol/mobile";
@@ -31,8 +31,8 @@ export function Workbar({
 }: {
   sessionId: string;
   initialTab?: WorkbarTab;
-  onReturnToConversation?: () => void;
-  onSession?: (id: string) => void;
+  onReturnToConversation?: (() => void) | undefined;
+  onSession?: ((id: string) => void) | undefined;
 }) {
   const [tab, setTab] = useState<WorkbarTab>(initialTab);
   return (
@@ -228,7 +228,9 @@ function ResourcePanel({
       const x = await pico.request("session.trace.query", {
         sessionId,
         limit: 30,
-        ...(more && after !== undefined ? { afterSequence: after, throughSequence: through } : {}),
+        ...(more && after !== undefined && through !== undefined
+          ? { afterSequence: after, throughSequence: through }
+          : {}),
       });
       if (!isCurrent()) return;
       setValue((old: unknown) => (more ? mergeCollection(old, x) : x));

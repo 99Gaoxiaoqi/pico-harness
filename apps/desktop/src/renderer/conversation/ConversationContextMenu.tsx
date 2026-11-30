@@ -15,7 +15,7 @@ export function ConversationContextMenu({
   readonly onSelect: (activation: {
     readonly kind: "skill" | "agent";
     readonly name: string;
-    readonly subagentId?: string;
+    readonly subagentId?: string | undefined;
   }) => void;
   readonly onClose: () => void;
 }) {

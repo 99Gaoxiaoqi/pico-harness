@@ -45,18 +45,18 @@ export function memoryRecallSelectedItem(input: {
 export function createMemoryRecallTrace(input: {
   readonly mode: MemoryRecallTrace["mode"];
   readonly workspaceKey: string;
-  readonly settingsVersion?: number;
-  readonly query?: string;
-  readonly queryRef?: MemoryRecallTrace["queryRef"];
-  readonly queryPolicyVersion?: number;
+  readonly settingsVersion?: number | undefined;
+  readonly query?: string | undefined;
+  readonly queryRef?: MemoryRecallTrace["queryRef"] | undefined;
+  readonly queryPolicyVersion?: number | undefined;
   readonly outcome: MemoryRecallTrace["outcome"];
-  readonly block?: string;
-  readonly stages?: MemoryRecallTrace["stages"];
+  readonly block?: string | undefined;
+  readonly stages?: MemoryRecallTrace["stages"] | undefined;
   readonly budget: MemoryRecallTrace["budget"];
-  readonly counts?: MemoryRecallTrace["counts"];
-  readonly selected?: readonly MemoryRecallSelectedItem[];
-  readonly diagnostics?: readonly MemoryRecallDiagnostic[];
-  readonly elapsedMs?: number;
+  readonly counts?: MemoryRecallTrace["counts"] | undefined;
+  readonly selected?: readonly MemoryRecallSelectedItem[] | undefined;
+  readonly diagnostics?: readonly MemoryRecallDiagnostic[] | undefined;
+  readonly elapsedMs?: number | undefined;
 }): MemoryRecallTrace {
   const selected = (input.selected ?? []).map(selectedMetadata);
   if (selected.length > 10) throw new Error("Recall trace exceeds selected identity limit");
@@ -215,24 +215,26 @@ export function memoryRecallCaseSelectedItem(input: {
 
 export function createCaseRecallTrace(input: {
   readonly workspaceKey: string;
-  readonly query?: string;
-  readonly queryRef?: MemoryRecallTrace["queryRef"];
-  readonly queryPolicyVersion?: number;
-  readonly settingsVersion?: number;
-  readonly block?: string;
-  readonly selected?: readonly MemoryRecallCaseSelectedItem[];
-  readonly summary?: {
-    readonly candidates: number;
-    readonly matched: number;
-    readonly selected: number;
-    readonly budget: number;
-    readonly itemLimit: number;
-    readonly usedTokens: number;
-    readonly limited: boolean;
-    readonly truncated: boolean;
-  };
-  readonly outcome?: MemoryRecallTrace["outcome"];
-  readonly elapsedMs?: number;
+  readonly query?: string | undefined;
+  readonly queryRef?: MemoryRecallTrace["queryRef"] | undefined;
+  readonly queryPolicyVersion?: number | undefined;
+  readonly settingsVersion?: number | undefined;
+  readonly block?: string | undefined;
+  readonly selected?: readonly MemoryRecallCaseSelectedItem[] | undefined;
+  readonly summary?:
+    | {
+        readonly candidates: number;
+        readonly matched: number;
+        readonly selected: number;
+        readonly budget: number;
+        readonly itemLimit: number;
+        readonly usedTokens: number;
+        readonly limited: boolean;
+        readonly truncated: boolean;
+      }
+    | undefined;
+  readonly outcome?: MemoryRecallTrace["outcome"] | undefined;
+  readonly elapsedMs?: number | undefined;
 }): MemoryRecallTrace {
   const selected = (input.selected ?? []).map((item) => ({
     candidateId: item.candidateId,

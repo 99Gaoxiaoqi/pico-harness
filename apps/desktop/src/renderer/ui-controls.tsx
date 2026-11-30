@@ -5,6 +5,22 @@ import { Switch } from "@astryxdesign/core/Switch";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import type { ComponentProps, CSSProperties } from "react";
 
+type TextAreaProps = ComponentProps<typeof TextArea>;
+type SelectorProps = {
+  readonly className?: string | undefined;
+  readonly style?: CSSProperties | undefined;
+  readonly title?: string | undefined;
+  readonly "aria-invalid"?: ComponentProps<"input">["aria-invalid"];
+  readonly "aria-describedby"?: string | undefined;
+  readonly value?: string | undefined;
+};
+type SwitchProps = ComponentProps<typeof Switch>;
+type CheckboxInputProps = ComponentProps<typeof CheckboxInput>;
+
+/** Astryx props are exact-optional; drop absent native props instead of forwarding undefined. */
+const withoutUndefined = <T,>(props: object): T =>
+  Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as T;
+
 interface FieldBase {
   readonly label: string;
   readonly className?: string | undefined;
@@ -33,22 +49,28 @@ export function TextField({
   onChange,
   onValueChange,
   type = "text",
+  ref,
+  placeholder,
+  width,
   ...props
 }: TextFieldProps) {
+  const status =
+    props["aria-invalid"] === true || props["aria-invalid"] === "true"
+      ? ({ type: "error" } as const)
+      : undefined;
   return (
     <TextInput
-      {...props}
-      status={
-        props["aria-invalid"] === true || props["aria-invalid"] === "true"
-          ? { type: "error" }
-          : undefined
-      }
+      {...withoutUndefined<TextInputProps>(props)}
+      {...(ref ? { ref } : {})}
+      {...(placeholder === undefined ? {} : { placeholder })}
+      {...(width === undefined ? {} : { width })}
+      {...(status ? { status } : {})}
       label={label}
       isLabelHidden
       // TextInput forwards type to its native input; keep URL/search validation.
-      type={type as TextInputProps["type"]}
+      type={type as NonNullable<TextInputProps["type"]>}
       size="lg"
-      htmlName={name}
+      {...(name === undefined ? {} : { htmlName: name })}
       isDisabled={disabled ?? false}
       isRequired={required ?? false}
       isReadOnly={readOnly ?? false}
@@ -78,19 +100,27 @@ export function TextAreaField({
   className = "",
   onChange,
   onValueChange,
+  ref,
+  placeholder,
+  rows,
+  onPaste,
   ...props
 }: TextAreaFieldProps) {
+  const status =
+    props["aria-invalid"] === true || props["aria-invalid"] === "true"
+      ? ({ type: "error" } as const)
+      : undefined;
   return (
     <TextArea
-      {...props}
-      status={
-        props["aria-invalid"] === true || props["aria-invalid"] === "true"
-          ? { type: "error" }
-          : undefined
-      }
+      {...withoutUndefined<TextAreaProps>(props)}
+      {...(ref ? { ref } : {})}
+      {...(placeholder === undefined ? {} : { placeholder })}
+      {...(rows === undefined ? {} : { rows })}
+      {...(onPaste === undefined ? {} : { onPaste })}
+      {...(status ? { status } : {})}
       label={label}
       isLabelHidden
-      htmlName={name}
+      {...(name === undefined ? {} : { htmlName: name })}
       isDisabled={disabled ?? false}
       isRequired={required ?? false}
       isReadOnly={readOnly ?? false}
@@ -120,20 +150,22 @@ export function SelectField({
   className = "",
   options,
   onValueChange,
+  placeholder,
   ...props
 }: SelectFieldProps) {
+  const status =
+    props["aria-invalid"] === true || props["aria-invalid"] === "true"
+      ? ({ type: "error" } as const)
+      : undefined;
   return (
     <Selector
-      {...props}
-      status={
-        props["aria-invalid"] === true || props["aria-invalid"] === "true"
-          ? { type: "error" }
-          : undefined
-      }
+      {...withoutUndefined<SelectorProps>(props)}
+      {...(placeholder === undefined ? {} : { placeholder })}
+      {...(status ? { status } : {})}
       label={label}
       isLabelHidden
       size="lg"
-      htmlName={name}
+      {...(name === undefined ? {} : { htmlName: name })}
       isDisabled={disabled ?? false}
       isRequired={required ?? false}
       options={[...options]}
@@ -160,18 +192,18 @@ export function SwitchField({
   className = "",
   ...props
 }: BooleanFieldProps) {
+  const status =
+    props["aria-invalid"] === true || props["aria-invalid"] === "true"
+      ? ({ type: "error" } as const)
+      : undefined;
   return (
     <Switch
-      {...props}
-      status={
-        props["aria-invalid"] === true || props["aria-invalid"] === "true"
-          ? { type: "error" }
-          : undefined
-      }
+      {...withoutUndefined<SwitchProps>(props)}
+      {...(status ? { status } : {})}
       label={label}
       isLabelHidden={labelHidden}
       value={checked}
-      htmlName={name}
+      {...(name === undefined ? {} : { htmlName: name })}
       isDisabled={disabled ?? false}
       isRequired={required ?? false}
       onChange={onCheckedChange}
@@ -191,18 +223,18 @@ export function CheckboxField({
   className = "",
   ...props
 }: BooleanFieldProps) {
+  const status =
+    props["aria-invalid"] === true || props["aria-invalid"] === "true"
+      ? ({ type: "error" } as const)
+      : undefined;
   return (
     <CheckboxInput
-      {...props}
-      status={
-        props["aria-invalid"] === true || props["aria-invalid"] === "true"
-          ? { type: "error" }
-          : undefined
-      }
+      {...withoutUndefined<CheckboxInputProps>(props)}
+      {...(status ? { status } : {})}
       label={label}
       isLabelHidden={labelHidden}
       value={checked}
-      htmlName={name}
+      {...(name === undefined ? {} : { htmlName: name })}
       isDisabled={disabled ?? false}
       isRequired={required ?? false}
       onChange={onCheckedChange}

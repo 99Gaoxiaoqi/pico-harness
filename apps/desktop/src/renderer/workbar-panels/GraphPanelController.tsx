@@ -231,8 +231,8 @@ export function parseGraphDetail(value: unknown): WorkbarGraphDetail {
 
 export function graphClaimDisplayState(input: {
   readonly controlState: string;
-  readonly runtimeStatus?: string;
-  readonly outputStatus?: "success" | "failure";
+  readonly runtimeStatus?: string | undefined;
+  readonly outputStatus?: "success" | "failure" | undefined;
 }): string {
   // Finishing a Graph cancels control claims for cleanup, including completed runs.
   // Durable execution outcomes remain authoritative after that control transition.

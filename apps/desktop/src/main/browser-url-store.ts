@@ -136,11 +136,14 @@ export class BrowserUrlStore {
         version: BROWSER_URL_STATE_VERSION,
         sessions: [...new Set([...this.#urls.keys(), ...this.#generationFloors.keys()])]
           .sort((left, right) => left.localeCompare(right))
-          .map((sessionId) => ({
-            sessionId,
-            generationFloor: this.#generationFloors.get(sessionId) ?? 0,
-            ...(this.#urls.get(sessionId) ? { url: this.#urls.get(sessionId) } : {}),
-          })),
+          .map((sessionId) => {
+            const url = this.#urls.get(sessionId);
+            return {
+              sessionId,
+              generationFloor: this.#generationFloors.get(sessionId) ?? 0,
+              ...(url === undefined ? {} : { url }),
+            };
+          }),
       } satisfies StoredBrowserUrlState;
       this.#writeFlight = this.#writeState(this.filePath, state)
         .then(() => {

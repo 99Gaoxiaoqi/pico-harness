@@ -94,7 +94,8 @@ export interface ModelResponseDiagnostic {
     | "UND_ERR_SOCKET"
     | `UND_ERR_${string}`
     | `ERR_SSL_${string}`
-    | `ERR_TLS_${string}`;
+    | `ERR_TLS_${string}`
+    | undefined;
 }
 
 /** Safe diagnostics retain enough transport facts for the explicit, bounded retry policy. */

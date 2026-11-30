@@ -105,8 +105,8 @@ class FixtureRuntime implements GatewayRuntimeClient {
   mutateBetweenMcpReads = false;
   mcpReads = 0;
   readonly calls: { method: RuntimeMethod; params: unknown }[] = [];
-  listener?: (notification: RuntimeNotification) => void;
-  frames?: (frame: RuntimeSessionSubscriptionFrame) => void;
+  listener?: ((notification: RuntimeNotification) => void) | undefined;
+  frames?: ((frame: RuntimeSessionSubscriptionFrame) => void) | undefined;
   closed = false;
   disposed = 0;
   corruptArtifact = false;

@@ -206,7 +206,6 @@ test("settled request snapshot is atomic, immutable, monotonic, repairable and i
     const latest = settle(
       make("latest", {
         model: "model-b",
-        requestDiagnostic: undefined,
         contextFacts: { version: 1, routeId: "q/model-b", connectionId: "q" },
       }),
       "2026-09-23T00:00:06.000Z",

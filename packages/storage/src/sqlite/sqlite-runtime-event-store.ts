@@ -4614,7 +4614,7 @@ export interface SqliteSessionCatalogEntry {
 }
 
 export interface SqliteSessionCatalogPageOptions {
-  readonly after?: SqliteSessionCatalogCursor;
+  readonly after?: SqliteSessionCatalogCursor | undefined;
   /** 默认 32,硬上限 128。 */
   readonly limit?: number;
 }

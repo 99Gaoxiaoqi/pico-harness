@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
-import { generateText, jsonSchema, tool } from "ai";
+import { generateText, jsonSchema, tool, type ToolSet } from "ai";
 import { fromAiSdkContent, toAiSdkMessages } from "@pico/pico-host/provider/ai-sdk-messages";
 import type { Message } from "@pico/core";
 import { projectMediaTextForModel } from "@pico/core/media";
@@ -291,7 +291,7 @@ test("AI SDK clients round-trip signed thinking, Responses metadata, images and 
         required: ["path"],
       }),
     }),
-  };
+  } as unknown as ToolSet;
   const first = await generateText({
     model: anthropic("claude-sonnet-4-5"),
     tools,

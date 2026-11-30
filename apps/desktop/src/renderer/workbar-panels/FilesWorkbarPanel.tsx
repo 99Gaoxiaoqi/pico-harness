@@ -26,7 +26,7 @@ function PanelErrorRow({
   onRetry,
 }: {
   readonly message: string;
-  readonly diagnostic?: string | null;
+  readonly diagnostic?: string | null | undefined;
   readonly onRetry?: (() => void) | undefined;
 }) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
@@ -102,15 +102,15 @@ export interface ArtifactChunkProgress {
 
 export interface FilesWorkbarPanelProps {
   readonly artifacts: readonly WorkbarArtifact[];
-  readonly selectedArtifactId?: string;
-  readonly content?: WorkbarArtifactContent | null;
+  readonly selectedArtifactId?: string | undefined;
+  readonly content?: WorkbarArtifactContent | null | undefined;
   readonly loading: boolean;
   readonly contentLoading?: boolean;
-  readonly error?: string | null;
-  readonly errorDiagnostic?: string | null;
-  readonly contentError?: string | null;
-  readonly contentDiagnostic?: string | null;
-  readonly notice?: string | null;
+  readonly error?: string | null | undefined;
+  readonly errorDiagnostic?: string | null | undefined;
+  readonly contentError?: string | null | undefined;
+  readonly contentDiagnostic?: string | null | undefined;
+  readonly notice?: string | null | undefined;
   readonly onRefresh: () => void;
   readonly onRetryError?: () => void;
   readonly onRetryContent?: () => void;

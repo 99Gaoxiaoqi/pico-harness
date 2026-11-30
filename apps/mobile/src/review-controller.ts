@@ -15,19 +15,19 @@ export type ReviewState = {
   source: ReviewSource;
   gitSource: RuntimeGitReviewSource;
   runs: RuntimeResult<"runs.list">["runs"];
-  runId?: string;
-  changes?: RuntimeResult<"changes.list">;
-  snapshot?: RuntimeResult<"git.review.snapshot">;
-  path?: string;
-  diff?: { path: string; patch: string; truncated: boolean };
+  runId?: string | undefined;
+  changes?: RuntimeResult<"changes.list"> | undefined;
+  snapshot?: RuntimeResult<"git.review.snapshot"> | undefined;
+  path?: string | undefined;
+  diff?: { path: string; patch: string; truncated: boolean } | undefined;
   loading: boolean;
   diffLoading: boolean;
-  pending?: "approve" | "request_changes" | "apply";
+  pending?: "approve" | "request_changes" | "apply" | undefined;
   stale: boolean;
   unknown: boolean;
-  recovery?: PendingReviewRequest;
-  error?: string;
-  notice?: string;
+  recovery?: PendingReviewRequest | undefined;
+  error?: string | undefined;
+  notice?: string | undefined;
 };
 
 /** Coordinates remote review targets. A connection fence alone cannot fence Run/file switches. */
@@ -47,7 +47,7 @@ export class MobileReview {
   #listeners = new Set<(state: ReviewState) => void>();
   #restored?: Promise<void>;
   readonly recoveryStorage: ReviewRequestStorage;
-  #disposeClear?: () => void;
+  #disposeClear: (() => void) | undefined;
   constructor(
     readonly port: RuntimePort,
     readonly workspaceId: string,

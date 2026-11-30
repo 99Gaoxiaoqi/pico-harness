@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -47,7 +47,7 @@ export function Conversation({
   sessionId: string;
   keyboardOffset: number;
   onSession: (id: string, parentSessionId?: string, kind?: "sideChat" | "child") => void;
-  sideParentSessionId?: string;
+  sideParentSessionId?: string | undefined;
   parentIsSideChat?: boolean;
   onPanel: (tab?: WorkbarTab) => void;
 }) {

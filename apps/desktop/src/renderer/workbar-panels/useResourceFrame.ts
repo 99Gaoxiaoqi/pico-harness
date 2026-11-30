@@ -6,8 +6,8 @@ export interface WorkbarResourceGate {
   readonly active: boolean;
   readonly sessionId: string;
   readonly resource: "tasks" | "artifacts" | "trace" | "context";
-  readonly revision?: number;
-  readonly watermark?: number;
+  readonly revision?: number | undefined;
+  readonly watermark?: number | undefined;
 }
 
 export function shouldRefreshWorkbarResource(

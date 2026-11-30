@@ -19,10 +19,10 @@ export interface RealModel {
 
 export interface LoadUserDefaultRealModelOptions {
   /** Explicit user-configured route for an authorized test run; does not change defaults. */
-  readonly modelRouteId?: string;
-  readonly picoHome?: string;
-  readonly workDir?: string;
-  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly modelRouteId?: string | undefined;
+  readonly picoHome?: string | undefined;
+  readonly workDir?: string | undefined;
+  readonly env?: Readonly<Record<string, string | undefined>> | undefined;
 }
 
 let configuredModelPromise: Promise<RealModel> | undefined;

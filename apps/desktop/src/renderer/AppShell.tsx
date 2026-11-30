@@ -502,7 +502,7 @@ function SettingsSidebar({
   workspacePath,
   onKeyDown,
 }: {
-  readonly workspacePath?: string;
+  readonly workspacePath?: string | undefined;
   readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
   const returnTo = window.sessionStorage.getItem("pico.settings-return-to");
@@ -585,7 +585,7 @@ function SidebarTasks({
   readonly runs: readonly RunView[];
   readonly approvals: readonly ApprovalView[];
   readonly prompts: readonly PromptView[];
-  readonly activeWorkspacePath?: string;
+  readonly activeWorkspacePath?: string | undefined;
   readonly busy: boolean;
   readonly onArchiveSession: (session: SessionView) => void;
   readonly onDeleteSession: (session: SessionView) => void;
@@ -948,7 +948,7 @@ function SidebarNav({
   }[];
   readonly label: string;
   readonly caption?: string;
-  readonly workspacePath?: string;
+  readonly workspacePath?: string | undefined;
 }) {
   return (
     <nav className="sidebar-nav" aria-label={label}>

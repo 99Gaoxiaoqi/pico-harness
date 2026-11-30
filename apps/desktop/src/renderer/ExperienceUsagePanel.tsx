@@ -15,11 +15,11 @@ import {
 
 interface ExperienceUsagePanelProps {
   readonly uses: readonly ExperienceUse[];
-  readonly learningVersion?: 2 | 3;
-  readonly presentation?: "inline" | "drawer";
-  readonly sessionId?: string;
-  readonly diagnostics?: readonly ExperienceDiagnostic[];
-  readonly workspacePath?: string;
+  readonly learningVersion?: 2 | 3 | undefined;
+  readonly presentation?: "inline" | "drawer" | undefined;
+  readonly sessionId?: string | undefined;
+  readonly diagnostics?: readonly ExperienceDiagnostic[] | undefined;
+  readonly workspacePath?: string | undefined;
   readonly onDetail: (useId: string) => Promise<ExperienceUseDetail>;
   readonly onFeedback: (request: ExperienceUseFeedbackRequest) => Promise<ExperienceUse>;
 }

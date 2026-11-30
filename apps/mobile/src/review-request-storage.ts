@@ -80,7 +80,7 @@ export async function clearReviewHost(storage: ReviewStoragePort, hostId: string
 /** A persisted send is uncertain until its original receipt has been received. */
 export class ReviewRequestStorage {
   readonly key: string;
-  readonly hostId?: string;
+  readonly hostId: string | undefined;
   readonly #generation: number;
   constructor(
     readonly storage: ReviewStoragePort,

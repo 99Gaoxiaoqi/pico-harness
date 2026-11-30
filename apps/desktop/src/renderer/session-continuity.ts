@@ -44,9 +44,9 @@ interface Binding {
   advanceAgain: boolean;
   reopening: boolean;
   retryAttempt: number;
-  retryTimer?: ReturnType<typeof setTimeout>;
+  retryTimer: ReturnType<typeof setTimeout> | undefined;
   disposed: boolean;
-  planControl?: RuntimePlanControlSnapshot;
+  planControl: RuntimePlanControlSnapshot | undefined;
 }
 
 /** Renderer-owned v2 continuity controller. Host frames remain a distinct wire channel. */
@@ -80,6 +80,8 @@ export class DesktopSessionContinuity {
       advanceAgain: false,
       reopening: false,
       retryAttempt: 0,
+      retryTimer: undefined,
+      planControl: undefined,
       disposed: false,
       ...(previous?.planControl ? { planControl: previous.planControl } : {}),
     };

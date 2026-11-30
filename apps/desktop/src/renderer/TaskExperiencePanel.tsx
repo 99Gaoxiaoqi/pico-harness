@@ -56,7 +56,7 @@ function experienceReasonLabel(reason?: string): string | undefined {
 }
 export interface TaskExperiencePanelProps {
   readonly items: readonly TaskExperienceCandidate[];
-  readonly learningVersion?: 2 | 3;
+  readonly learningVersion?: 2 | 3 | undefined;
   readonly receipts?: readonly {
     operationId: string;
     sessionId: string;
@@ -64,26 +64,30 @@ export interface TaskExperiencePanelProps {
     createdItemCount: number;
   }[];
   readonly reuse: readonly TaskExperienceReuse[];
-  readonly mode?: "memory" | "conversation";
-  readonly filter?: "pending" | "saved" | "archived";
+  readonly mode?: "memory" | "conversation" | undefined;
+  readonly filter?: "pending" | "saved" | "archived" | undefined;
   /** Optional settings layout slots; review and correction state stays owned by this panel. */
   readonly supplementalRows?: ReactNode;
   readonly supplementalDetail?: ReactNode;
   readonly searchQuery?: string;
-  readonly onSelectExperience?: () => void;
-  readonly onDraftStateChange?: (editing: boolean) => void;
+  readonly onSelectExperience?: (() => void) | undefined;
+  readonly onDraftStateChange?: ((editing: boolean) => void) | undefined;
   readonly selectionLocked?: boolean;
-  readonly sessionId?: string;
-  readonly workspacePath?: string;
-  readonly showSummary?: boolean;
-  readonly summaryRunId?: string;
-  readonly target?: {
-    readonly key: string;
-    readonly detail: ExperienceDetail;
-    readonly reference: ExperienceManagementTarget;
-  };
-  readonly unavailableTarget?: { readonly key: string; readonly candidateId?: string };
-  readonly targetNavigationKey?: string;
+  readonly sessionId?: string | undefined;
+  readonly workspacePath?: string | undefined;
+  readonly showSummary?: boolean | undefined;
+  readonly summaryRunId?: string | undefined;
+  readonly target?:
+    | {
+        readonly key: string;
+        readonly detail: ExperienceDetail;
+        readonly reference: ExperienceManagementTarget;
+      }
+    | undefined;
+  readonly unavailableTarget?:
+    | { readonly key: string; readonly candidateId?: string | undefined }
+    | undefined;
+  readonly targetNavigationKey?: string | undefined;
   readonly onDetail: (candidateId: string) => Promise<ExperienceDetail>;
   readonly onReview: (request: ExperienceReviewRequest) => Promise<TaskExperienceCandidate>;
   readonly onFeedback: (request: ExperienceFeedbackRequest) => Promise<TaskExperienceCandidate>;
@@ -792,7 +796,7 @@ function ConversationReviewCard({
   onReview,
 }: Pick<TaskExperiencePanelProps, "onDetail" | "onReview"> & {
   readonly candidate: TaskExperienceCandidate;
-  readonly workspacePath?: string;
+  readonly workspacePath?: string | undefined;
 }) {
   const location = useLocation();
   const [current, setCurrent] = useState(candidate);
@@ -1030,7 +1034,7 @@ interface ExperienceDraft {
   readonly tools: string;
   readonly conditions: string;
   readonly base: TaskExperienceCandidate;
-  readonly representation?: "case" | "method";
+  readonly representation?: "case" | "method" | undefined;
 }
 function draftFrom(candidate: TaskExperienceCandidate): ExperienceDraft {
   return {
@@ -1070,10 +1074,10 @@ function ExperienceDetailCard({
 }: Pick<TaskExperiencePanelProps, "onDetail" | "onReview" | "learningVersion"> & {
   readonly candidate: TaskExperienceCandidate;
   readonly correction?: boolean;
-  readonly onSaved?: (candidate: TaskExperienceCandidate) => void;
-  readonly initialDetail?: ExperienceDetail;
-  readonly reference?: ExperienceManagementTarget;
-  readonly onDraftChange?: (present: boolean) => void;
+  readonly onSaved?: ((candidate: TaskExperienceCandidate) => void) | undefined;
+  readonly initialDetail?: ExperienceDetail | undefined;
+  readonly reference?: ExperienceManagementTarget | undefined;
+  readonly onDraftChange?: ((present: boolean) => void) | undefined;
   readonly targetUnavailable?: boolean;
 }) {
   const v3 = learningVersion === 3 || Boolean(candidate.usagePolicy);
@@ -1693,7 +1697,7 @@ function ExperienceReference({
   workspacePath,
 }: Pick<TaskExperiencePanelProps, "onDetail" | "onReview" | "onFeedback" | "workspacePath"> & {
   readonly reference: TaskExperienceReuse;
-  readonly candidate?: TaskExperienceCandidate;
+  readonly candidate?: TaskExperienceCandidate | undefined;
 }) {
   const [current, setCurrent] = useState(candidate);
   const [correcting, setCorrecting] = useState(false);

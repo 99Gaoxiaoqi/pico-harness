@@ -53,12 +53,12 @@ export interface ConversationTranscriptProps {
   readonly renderItem?:
     | ((item: ConversationItemView, fallback: ReactNode) => ReactNode)
     | undefined;
-  readonly onEditUserMessage?: (
-    item: Extract<ConversationItemView, { kind: "userMessage" }>,
-  ) => void;
-  readonly onQuoteSelection?: (text: string) => void;
-  readonly onAskInSideChat?: (text: string) => void;
-  readonly renderRunFooter?: (runId: string) => ReactNode;
+  readonly onEditUserMessage?:
+    | ((item: Extract<ConversationItemView, { kind: "userMessage" }>) => void)
+    | undefined;
+  readonly onQuoteSelection?: ((text: string) => void) | undefined;
+  readonly onAskInSideChat?: ((text: string) => void) | undefined;
+  readonly renderRunFooter?: ((runId: string) => ReactNode) | undefined;
 }
 
 interface ConversationTurnView {
@@ -307,7 +307,7 @@ function SubagentRow({
       isDisabled={!canOpen}
       aria-label={canOpen ? `查看${item.name}的会话` : `${item.name} · ${metadata}`}
       tooltip={summary}
-      onClick={canOpen ? () => onOpenItem?.(item) : undefined}
+      {...(canOpen ? { onClick: () => onOpenItem?.(item) } : {})}
     >
       <span className="conversation-subagent-row__identity">
         <GitBranch className="conversation-subagent-row__icon" aria-hidden="true" />

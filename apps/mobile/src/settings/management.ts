@@ -107,7 +107,11 @@ export function modelChoices(providers: readonly RuntimeProviderProfile[]) {
 export async function saveUserDefaults(
   port: RuntimePort,
   config: { config: { defaults: RuntimeUserDefaults }; revision: string },
-  patch: Partial<Pick<RuntimeUserDefaults, "modelRouteId" | "thinkingEffort" | "webSearch">>,
+  patch: {
+    readonly modelRouteId?: string | undefined;
+    readonly thinkingEffort?: string | undefined;
+    readonly webSearch?: RuntimeUserDefaults["webSearch"] | undefined;
+  },
 ) {
   const defaults = Object.fromEntries(
     Object.entries({ ...config.config.defaults, ...patch }).filter(

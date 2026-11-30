@@ -267,13 +267,13 @@ export interface AgentGraphSupervisorWakeRecord {
   readonly version: number;
   readonly createdAt: number;
   readonly updatedAt: number;
-  readonly deliveredAt?: number;
-  readonly lastError?: string;
-  readonly yieldPermitId?: string;
-  readonly attentionVersion?: number;
-  readonly needsAttentionAt?: number;
-  readonly attentionResolvedAt?: number;
-  readonly lastRetryOperationId?: string;
+  readonly deliveredAt?: number | undefined;
+  readonly lastError?: string | undefined;
+  readonly yieldPermitId?: string | undefined;
+  readonly attentionVersion?: number | undefined;
+  readonly needsAttentionAt?: number | undefined;
+  readonly attentionResolvedAt?: number | undefined;
+  readonly lastRetryOperationId?: string | undefined;
 }
 
 export type AgentGraphDiagnosticPhase =

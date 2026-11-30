@@ -55,18 +55,20 @@ export interface RemoteSocket {
 export interface RemoteClientOptions {
   publicUrl: string;
   deviceToken: string;
-  gatewayId?: string;
-  relay?: RemoteRelayEndpoint;
-  randomBytes?: RelayRandomBytes;
-  fetch?: typeof fetch;
-  createWebSocket?: (url: string, headers: Readonly<Record<string, string>>) => RemoteSocket;
-  onState?: (state: RemoteConnectionState, error?: RemoteProtocolError) => void;
-  makeRequestId?: () => string;
+  gatewayId?: string | undefined;
+  relay?: RemoteRelayEndpoint | undefined;
+  randomBytes?: RelayRandomBytes | undefined;
+  fetch?: typeof fetch | undefined;
+  createWebSocket?:
+    | ((url: string, headers: Readonly<Record<string, string>>) => RemoteSocket)
+    | undefined;
+  onState?: ((state: RemoteConnectionState, error?: RemoteProtocolError) => void) | undefined;
+  makeRequestId?: (() => string) | undefined;
 }
 export interface RemoteRequestOptions {
-  workspaceId?: string;
-  idempotencyKey?: string;
-  secretEdits?: RemoteSecretEdits;
+  workspaceId?: string | undefined;
+  idempotencyKey?: string | undefined;
+  secretEdits?: RemoteSecretEdits | undefined;
 }
 export type RemotePairingTransportOptions = Pick<
   RemoteClientOptions,

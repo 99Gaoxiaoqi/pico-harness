@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import type {
   RuntimeConversationItem,
@@ -20,7 +20,7 @@ export function ProcessGroup({
 }: {
   records: readonly RuntimeTranscriptItemRecord[];
   sessionId: string;
-  syncReason?: string;
+  syncReason?: string | undefined;
   onResize: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -122,7 +122,7 @@ export function TranscriptItem({
 }: {
   item: RuntimeConversationItem;
   sessionId: string;
-  syncReason?: string;
+  syncReason?: string | undefined;
   visible: boolean;
   onReview?: () => void;
   onOpenChild?: (sessionId: string, workspacePath: string) => void;
@@ -363,7 +363,7 @@ export function PlanCard({
 }: {
   plan: RuntimePlanControlSnapshot;
   sessionId: string;
-  syncReason?: string;
+  syncReason?: string | undefined;
 }) {
   const pico = usePico();
   const [feedback, setFeedback] = useState("");

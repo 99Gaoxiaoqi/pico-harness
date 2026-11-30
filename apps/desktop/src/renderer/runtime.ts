@@ -598,7 +598,11 @@ export interface RuntimeActions {
   ): Promise<RuntimeMemoryConsolidationUndoResult>;
   queryTaskExperiences(
     workspacePath: string,
-    options?: { sessionId?: string; review?: ExperienceReview; representation?: "case" | "method" },
+    options?: {
+      sessionId?: string | undefined;
+      review?: ExperienceReview | undefined;
+      representation?: "case" | "method";
+    },
   ): Promise<RuntimeResult<"memory.learning.query">>;
   detailTaskExperience(
     workspacePath: string,
@@ -3707,7 +3711,14 @@ export function useRuntimeStore(): RuntimeStore {
           if (!preview) {
             try {
               await invoke(bridge, "config.user.update", {
-                defaults: { ...providerConfig.userDefaults, webSearch },
+                defaults: {
+                  ...Object.fromEntries(
+                    Object.entries(providerConfig.userDefaults).filter(
+                      ([, value]) => value !== undefined,
+                    ),
+                  ),
+                  webSearch,
+                },
                 expectedRevision: providerConfig.revision,
               });
             } finally {
@@ -4131,12 +4142,8 @@ export function useRuntimeStore(): RuntimeStore {
         const current = dataRef.current;
         const workspacePath = current.workspacePath;
         const page = current.memory.pageInfo;
-        if (
-          !workspacePath ||
-          !current.trusted ||
-          current.memory.status !== "ready" ||
-          !page?.nextCursor
-        )
+        const cursor = page?.nextCursor;
+        if (!workspacePath || !current.trusted || current.memory.status !== "ready" || !cursor)
           return;
         const read = ++memoryLoadGenerationRef.current;
         setData((data) => ({
@@ -4149,7 +4156,7 @@ export function useRuntimeStore(): RuntimeStore {
               workspacePath,
               paged: true,
               limit: 50,
-              cursor: page.nextCursor,
+              cursor,
               lifecycleStates: ["active", "archived"],
               ...(runtimeCapabilitiesRef.current.has(TASK_EXPERIENCE_CAPABILITY) ||
               runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)

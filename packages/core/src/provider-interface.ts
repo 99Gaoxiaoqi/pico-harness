@@ -51,14 +51,14 @@ export interface ProviderAttemptLifecycleSnapshot extends ProviderAttemptFailure
   readonly model: string;
   readonly startedAt: string;
   readonly status: "prepared" | "observed" | "succeeded" | "failed" | "cancelled" | "interrupted";
-  readonly completedAt?: string;
-  readonly latencyMs?: number;
-  readonly timeToFirstTokenMs?: number;
-  readonly httpStatus?: number;
-  readonly finishReason?: string;
-  readonly usage?: Usage;
+  readonly completedAt?: string | undefined;
+  readonly latencyMs?: number | undefined;
+  readonly timeToFirstTokenMs?: number | undefined;
+  readonly httpStatus?: number | undefined;
+  readonly finishReason?: string | undefined;
+  readonly usage?: Usage | undefined;
   readonly usageBasis: "reported" | "partial" | "missing";
-  readonly error?: string;
+  readonly error?: string | undefined;
 }
 
 /** Harness facts frozen before dispatch; never inferred from later configuration. */
@@ -84,20 +84,24 @@ export interface RequestContextFacts {
 }
 
 export interface LLMProviderRequestOptions {
-  readonly contextFacts?: RequestContextFacts;
+  readonly contextFacts?: RequestContextFacts | undefined;
   /** Harness identity, shared by every retry of one logical model step. */
-  logicalCallId?: string;
+  logicalCallId?: string | undefined;
   /** Must resolve before HTTP dispatch. Failure is local and must not be retried as a provider error. */
-  onProviderAttemptStart?: (snapshot: ProviderAttemptLifecycleSnapshot) => Promise<void>;
+  onProviderAttemptStart?:
+    | ((snapshot: ProviderAttemptLifecycleSnapshot) => Promise<void>)
+    | undefined;
   /** Observed and terminal revisions; sink failures must never cause another provider request. */
-  onProviderAttemptUpdate?: (snapshot: ProviderAttemptLifecycleSnapshot) => Promise<void>;
-  retryAttempt?: number;
+  onProviderAttemptUpdate?:
+    | ((snapshot: ProviderAttemptLifecycleSnapshot) => Promise<void>)
+    | undefined;
+  retryAttempt?: number | undefined;
   /** Secret-free, settled physical dispatch facts for the canonical event ledger. */
-  onProviderAttempt?: (attempt: ProviderPhysicalAttempt) => void;
+  onProviderAttempt?: ((attempt: ProviderPhysicalAttempt) => void) | undefined;
   /** 宿主中止信号。Provider 应将它与自身超时合并后传给网络请求。 */
-  signal?: AbortSignal;
+  signal?: AbortSignal | undefined;
   /** 宿主显式指定的单次硬期限；省略时，普通流式请求使用 120 秒无有效进展超时。 */
-  timeoutMs?: number;
+  timeoutMs?: number | undefined;
   /** 单次生成的输出 token 上限；Provider 取它与路线输出上限的较小值。 */
   maxOutputTokens?: number;
   /**

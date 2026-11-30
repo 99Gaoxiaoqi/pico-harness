@@ -70,10 +70,7 @@ test("network session scope survives the approval wire", () => {
 
 test("buildApprovalRequestedPayload omits absent optionals and never infers Plan from tool name", () => {
   // bash 无 diff/无 sessionScope（引擎 computeApprovalDiff 对非编辑工具返回 undefined）。
-  const toolPayload = buildApprovalRequestedPayload(
-    toolNotice({ toolName: "bash", diff: undefined, sessionScope: undefined, preview: undefined }),
-    "run_1",
-  );
+  const toolPayload = buildApprovalRequestedPayload(toolNotice({ toolName: "bash" }), "run_1");
   const toolRequest = toolPayload["request"] as Record<string, unknown>;
   assert.ok(!("diff" in toolRequest));
   assert.ok(!("sessionScope" in toolRequest));

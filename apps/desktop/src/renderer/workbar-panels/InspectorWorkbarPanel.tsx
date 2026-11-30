@@ -29,18 +29,18 @@ export interface InspectorTraceItem {
     | "other";
   readonly runId?: string;
   readonly title: string;
-  readonly summary?: string;
-  readonly status?: "pending" | "running" | "completed" | "failed" | "interrupted";
-  readonly durationMs?: number;
+  readonly summary?: string | undefined;
+  readonly status?: "pending" | "running" | "completed" | "failed" | "interrupted" | undefined;
+  readonly durationMs?: number | undefined;
   readonly toolCallId?: string;
 }
 
 export interface InspectorTraceGroup {
   readonly id: string;
   readonly label: string;
-  readonly createdAt?: string;
-  readonly status?: InspectorTraceItem["status"];
-  readonly durationMs?: number;
+  readonly createdAt?: string | undefined;
+  readonly status?: InspectorTraceItem["status"] | undefined;
+  readonly durationMs?: number | undefined;
   readonly items: readonly InspectorTraceItem[];
 }
 
@@ -55,28 +55,28 @@ export interface InspectorToolPreview {
 }
 
 export interface InspectorWorkbarPanelProps {
-  readonly summary?: RuntimeExecutionSummary;
+  readonly summary?: RuntimeExecutionSummary | undefined;
   readonly summaryLoading?: boolean;
-  readonly summaryError?: string;
+  readonly summaryError?: string | undefined;
   readonly loadingEarlier?: boolean;
   readonly canHideEarlier?: boolean;
-  readonly onHideEarlier?: () => void;
-  readonly execution?: RuntimeExecutionPage;
-  readonly contextError?: string;
+  readonly onHideEarlier?: (() => void) | undefined;
+  readonly execution?: RuntimeExecutionPage | undefined;
+  readonly contextError?: string | undefined;
   readonly contextLoading?: boolean;
-  readonly selectedTab?: "timeline" | "overview";
-  readonly onTabChange?: (tab: "timeline" | "overview") => void;
-  readonly context?: InspectorContextSnapshot;
+  readonly selectedTab?: "timeline" | "overview" | undefined;
+  readonly onTabChange?: ((tab: "timeline" | "overview") => void) | undefined;
+  readonly context?: InspectorContextSnapshot | undefined;
   readonly trace: readonly InspectorTraceItem[];
-  readonly selectedTraceId?: string;
-  readonly preview?: InspectorToolPreview | null;
+  readonly selectedTraceId?: string | undefined;
+  readonly preview?: InspectorToolPreview | null | undefined;
   readonly loading: boolean;
-  readonly error?: string | null;
+  readonly error?: string | null | undefined;
   readonly hasMore?: boolean;
   readonly onRefresh: () => void;
   readonly onSelectTrace: (traceId: string | undefined) => void;
-  readonly onLoadMore?: () => void;
-  readonly onOpenPreview?: (traceId: string) => void;
+  readonly onLoadMore?: (() => void) | undefined;
+  readonly onOpenPreview?: ((traceId: string) => void) | undefined;
 }
 
 export function contextUsagePercent(context?: InspectorContextSnapshot): number | undefined {
