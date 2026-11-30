@@ -34,7 +34,7 @@
     @pico/cli           apps/desktop                       │
                                                            ▼
                                                  @pico/remote-relay
-                                                 （仅 ws，无 @pico/* 依赖）
+                                                 （core 纯契约 + ws）
 ```
 
 包级无环；`core` 是唯一零 workspace 依赖的基础层。
