@@ -5,7 +5,7 @@ import { chmod, mkdir, readFile, realpath, rename, unlink, writeFile } from "nod
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { isPicoIsolatedTemporaryWorkspace, resolvePicoHome } from "./pico-paths.js";
 import { logger } from "./logger.js";
-import { canonicalizeWorkspacePath } from "./workspace-registry.js";
+import { resolveWorkspaceTopLevel } from "./workspace-registry.js";
 
 const FILE_MODE = 0o600;
 const DIRECTORY_MODE = 0o700;
@@ -103,7 +103,7 @@ export class WorkspaceRegistrationStore {
 
   async register(workspacePath: string): Promise<string> {
     const picoHome = dirname(this.filePath);
-    const canonical = await canonicalizeWorkspacePath(workspacePath, picoHome);
+    const canonical = await resolveWorkspaceTopLevel(workspacePath, picoHome);
     const identity = await resolveProjectIdentity(canonical, picoHome, (message) =>
       this.addDiagnostic(message),
     );
@@ -436,14 +436,14 @@ async function reconcilePendingProjects(
 async function unregisterCandidates(workspacePath: string, picoHome: string): Promise<string[]> {
   const absolute = resolve(workspacePath);
   try {
-    return [await canonicalizeWorkspacePath(absolute, picoHome)];
+    return [await resolveWorkspaceTopLevel(absolute, picoHome)];
   } catch (error) {
     if (!isErrno(error, "ENOENT")) throw error;
   }
 
   const ancestor = await nearestExistingAncestor(absolute);
   if (!ancestor) return [absolute];
-  const canonicalAncestor = await canonicalizeWorkspacePath(ancestor.physical, picoHome);
+  const canonicalAncestor = await resolveWorkspaceTopLevel(ancestor.physical, picoHome);
   const physicalTarget = resolve(ancestor.physical, relative(ancestor.logical, absolute));
   return [...new Set([canonicalAncestor, physicalTarget, absolute])];
 }
@@ -473,7 +473,7 @@ async function normalizeRegistrations(
     entries.map(async (entry) => {
       try {
         return {
-          workspacePath: await canonicalizeWorkspacePath(entry.workspacePath, picoHome),
+          workspacePath: await resolveWorkspaceTopLevel(entry.workspacePath, picoHome),
           projectId: entry.projectId,
         };
       } catch (error) {

@@ -1,6 +1,7 @@
 import { logger } from "./logger.js";
 import { RuntimeSessionManager, type RuntimeSessionManagerLease } from "@pico/runtime";
-import { sessionEntryKey } from "./session-manager-state.js";
+import { canonicalSessionEntryKey } from "@pico/runtime/session-manager-state";
+import { resolvePicoPaths } from "./pico-paths.js";
 import type { Session, SessionOptions } from "./session.js";
 
 export interface SessionManagerOptions {
@@ -36,7 +37,14 @@ export class SessionManager extends RuntimeSessionManager<Session, SessionOption
       ...(options.ttlMs === undefined ? {} : { ttlMs: options.ttlMs }),
       createSession: factory,
       entryKey: (id, workDir, identity) =>
-        sessionEntryKey(id, workDir, identity?.picoHome, identity?.runtimeStorageRoot),
+        canonicalSessionEntryKey(
+          identity?.runtimeStorageRoot ??
+            resolvePicoPaths(
+              workDir,
+              identity?.picoHome === undefined ? {} : { picoHome: identity.picoHome },
+            ).workspace.root,
+          id,
+        ),
       onDrainError: ({ key, error }) => {
         logger.warn({ key, error: String(error) }, "[session] 驱逐时持久化 drain 失败");
       },

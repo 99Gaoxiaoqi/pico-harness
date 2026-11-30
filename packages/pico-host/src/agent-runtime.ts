@@ -51,7 +51,7 @@ import { AgentEngine, isPlanProviderTool } from "@pico/pico-host/agent-engine";
 import { PlanHandoffController } from "@pico/runtime/plan-handoff";
 import type { GoalManager } from "@pico/runtime/goal-manager";
 import { globalSessionManager, type Session } from "@pico/pico-host/session";
-import { sessionEntryKey } from "@pico/pico-host/session-manager-state";
+import { canonicalSessionEntryKey } from "@pico/runtime/session-manager-state";
 import type { SessionManagerLease } from "@pico/pico-host/session-manager";
 import {
   reconcileUnfinishedSessionForksOrThrow,
@@ -963,11 +963,10 @@ export async function executeAgentRuntime(
   if (
     dependencies.configuredSubagentChild &&
     liveConfiguredChildAdmissions.has(
-      sessionEntryKey(
+      canonicalSessionEntryKey(
+        dependencies.runtimeSession?.runtimeStorageRoot ??
+          resolvePicoPaths(workDir, { picoHome }).workspace.root,
         sessionSelection.sessionId,
-        workDir,
-        picoHome,
-        dependencies.runtimeSession?.runtimeStorageRoot,
       ),
     )
   ) {
@@ -1092,11 +1091,9 @@ export async function executeAgentRuntime(
       ) {
         throw new Error("Configured child execution boundary ceiling changed");
       }
-      const configuredChildAdmission = sessionEntryKey(
-        session.id,
-        session.workDir,
-        session.picoHome,
+      const configuredChildAdmission = canonicalSessionEntryKey(
         session.runtimeStorageRoot,
+        session.id,
       );
       if (liveConfiguredChildAdmissions.has(configuredChildAdmission)) {
         throw new Error("Configured child session already has an active admission");

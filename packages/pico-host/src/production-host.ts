@@ -119,7 +119,7 @@ import {
   type JsonObject,
 } from "@pico/protocol";
 import { LocalDaemonHost } from "./local-daemon-host.js";
-import { canonicalizeWorkspacePath } from "./workspace-registry.js";
+import { resolveWorkspaceTopLevel } from "./workspace-registry.js";
 import { WorkspaceRegistrationStore } from "./workspace-registration.js";
 import { WorkspaceRuntimeService } from "./workspace-runtime-service.js";
 import { INTERRUPTED_DAEMON_RUN_ERROR } from "./workspace-run-lifecycle.js";
@@ -1836,7 +1836,7 @@ export function createProductionRuntimeServices(
     reconcilePlanControl,
     planControl: {
       respond: async (input) => {
-        const workspacePath = await canonicalizeWorkspacePath(input.workspacePath);
+        const workspacePath = await resolveWorkspaceTopLevel(input.workspacePath);
         const operationId = planReviewOperationId({
           sessionId: input.sessionId,
           planId: input.planId,
@@ -2024,7 +2024,7 @@ export function createProductionRuntimeServices(
     },
     interactions: {
       respondApproval: async (input) => {
-        const workspacePath = await canonicalizeWorkspacePath(input.workspacePath);
+        const workspacePath = await resolveWorkspaceTopLevel(input.workspacePath);
         const respond = async () => {
           const key = interactionKey(workspacePath, input.approvalId);
           const pending = pendingApprovals.get(key);
@@ -2084,7 +2084,7 @@ export function createProductionRuntimeServices(
         return outcome.result;
       },
       respondPrompt: async (input) => {
-        const workspacePath = await canonicalizeWorkspacePath(input.workspacePath);
+        const workspacePath = await resolveWorkspaceTopLevel(input.workspacePath);
         const respond = async () => {
           const key = interactionKey(workspacePath, input.promptId);
           const pending = pendingPrompts.get(key);
@@ -2136,7 +2136,7 @@ export function createProductionRuntimeServices(
         return outcome.result;
       },
       cancelPrompt: async (input) => {
-        const workspacePath = await canonicalizeWorkspacePath(input.workspacePath);
+        const workspacePath = await resolveWorkspaceTopLevel(input.workspacePath);
         const key = interactionKey(workspacePath, input.promptId);
         const pending = pendingPrompts.get(key);
         if (!pending) {

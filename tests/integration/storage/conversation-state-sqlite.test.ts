@@ -5,10 +5,8 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import test from "node:test";
 import type { JsonObject } from "@pico/protocol";
-import {
-  FIRST_SEND_CLAIM_RETENTION_MS,
-  normalizeWorkspacePath,
-} from "../../../packages/pico-host/src/desktop-conversation-state.js";
+import { FIRST_SEND_CLAIM_RETENTION_MS } from "../../../packages/pico-host/src/desktop-conversation-state.js";
+import { canonicalizeWorkspacePath } from "@pico/storage/workspace-path";
 import { closeAllOperationalDatabasesForTest } from "@pico/storage";
 import { SqliteDesktopConversationStateStore } from "../../../packages/pico-host/src/sqlite-desktop-conversation-state-store.js";
 import { ALL_WORKSPACE_SQLITE_SCOPES } from "../../../packages/storage/src/sqlite/workspace-scopes.js";
@@ -87,7 +85,7 @@ test("sqlite conversation state supports queue and first-send claim lifecycle", 
       now: () => (clock += 10),
       generateId: () => `queue-${++sequence}`,
     });
-    const canonical = normalizeWorkspacePath(fixture.workspaceA);
+    const canonical = canonicalizeWorkspacePath(fixture.workspaceA);
 
     await store.enqueue(fixture.workspaceA, "session-1", { kind: "text", text: "hello" });
     await store.enqueue(fixture.workspaceA, "session-1", {
