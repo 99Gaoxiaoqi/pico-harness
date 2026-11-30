@@ -302,25 +302,21 @@ surface adapter，不合并成一套 ViewModel。
 **语义**：把任意路径规范成稳定的工作区身份（绝对、physical、大小写、NFC）；从路径派生
 worktree 顶层；派生 storage root/session key。
 
-**实现**：
+**实现（GOV-19 后）**：
 
-- `storage/workspace-path.ts` `canonicalizeWorkspacePath`：同步 realpath + normalize +
-  Windows 小写；被 runtime/host/CLI 20+ 处使用。
-- `pico-host/workspace-registry.ts:165` **同名** `canonicalizeWorkspacePath`：异步 realpath +
-  git top-level；4 处使用（`desktop-rewind-service`、`local-daemon-host` 等）。
-- `pico-host/desktop-conversation-state.ts:182` `normalizeWorkspacePath`：resolve + NFC，
-  无 realpath/小写。
-- Session key：`runtime/session-manager-state.canonicalSessionEntryKey(storageRoot, sessionId)`；
-  `pico-host/session-manager-state.ts` 同名 `sessionEntryKey`（`@deprecated` 适配）；
-  `desktop/renderer/workspace-session.ts` `workspaceSessionKey` = JSON tuple。
+- `storage/workspace-path.ts` `canonicalizeWorkspacePath`：**唯一**物理身份；同步 realpath +
+  normalize + NFC + Windows 小写；被 runtime/host/CLI 20+ 处使用。
+- `pico-host/workspace-registry.ts` `resolveWorkspaceTopLevel(workspacePath, picoHome?)`：
+  异步 realpath + git top-level，语义是 Git 路由身份，不是 storage identity；供
+  `WorkspaceRuntimeRegistry`、daemon 注册、Desktop runtime service 使用。
+- `pico-host/desktop-conversation-state` 的 SQLite store 行键/列值直接使用
+  `canonicalizeWorkspacePath`，无第三种归一化。
+- Session key：`runtime/session-manager-state.canonicalSessionEntryKey(storageRoot, sessionId)`
+  是唯一入口；`desktop/renderer/workspace-session.ts` `workspaceSessionKey` = JSON tuple（UI key）。
 
-**建议保留**：`storage/workspace-path.canonicalizeWorkspacePath` 为唯一“物理身份”；
-host 异步版**改名** `resolveWorkspaceTopLevel(workspacePath, picoHome?)`（语义是 git 顶层，
-不是 canonical identity）；Desktop 的 `normalizeWorkspacePath` 若只用于显示/路由，改名
-`normalizeRoutePath` 或委托 canonical（先测试差异）。
-
-**删除**：`@deprecated` `sessionEntryKey` 适配（调用方改 `canonicalSessionEntryKey`）；
-同名但语义不同的导出。
+**已收敛**：host 异步同名版本改名为 `resolveWorkspaceTopLevel`；Desktop 第三种归一化删除并
+委托 storage canonical；`pico-host/session-manager-state.ts` 的 `sessionEntryKey` 适配删除，
+调用方直接使用 `canonicalSessionEntryKey`。
 
 **基线**：`tests/integration/runtime/daemon-stale-workspace.test.ts`、
 `tests/integration/runtime/pico-local-path-retirement.test.ts`、

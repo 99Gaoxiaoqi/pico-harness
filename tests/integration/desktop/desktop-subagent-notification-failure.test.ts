@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { globalSessionManager } from "@pico/pico-host/session";
-import { cp, mkdir, mkdtemp, readFile, rename, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
@@ -33,10 +34,23 @@ test(
     const faultyWorkspace = await registrationStore.register(join(root, "a-unadopted"));
     const healthyWorkspace = await registrationStore.register(join(root, "z-healthy"));
     // Recreate the reported physical-root mismatch using only disposable fixture data.
+    // Rewriting the recorded binding is deterministic; copying the directory used to
+    // race SQLite's transient -wal/-shm files and occasionally produced a fresh
+    // binding (so the refusal never triggered).
     const faultyRoot = resolvePicoPaths(faultyWorkspace, { picoHome }).workspace.root;
     prepareCurrentWorkspaceSqliteStorageSync(faultyRoot).lease.release();
-    await rename(faultyRoot, `${faultyRoot}-original`);
-    await cp(`${faultyRoot}-original`, faultyRoot, { recursive: true });
+    const faultyDatabase = new DatabaseSync(operationalDatabasePath(faultyRoot));
+    try {
+      const updated = faultyDatabase
+        .prepare(
+          `UPDATE workspace_storage_binding SET device = '0', inode = '0' WHERE singleton = 1`,
+        )
+        .run();
+      assert.equal(updated.changes, 1, "fixture must rebind the faulty workspace storage");
+      faultyDatabase.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    } finally {
+      faultyDatabase.close();
+    }
     assert.throws(
       () => prepareCurrentWorkspaceSqliteStorageSync(faultyRoot),
       /requires explicit adoption/u,

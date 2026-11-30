@@ -1,4 +1,3 @@
-import { resolve } from "node:path";
 import { isRecord } from "@pico/core/json";
 import type { JsonObject, RuntimeUserInput } from "@pico/protocol";
 import { parseStrictRuntimeParams, isSafeSubagentPresetId } from "@pico/protocol";
@@ -178,10 +177,6 @@ export function parseDesktopQueuedInputRecord(value: unknown): RuntimeUserInput 
     throw new Error("Desktop conversation queue row contains an invalid input payload");
   }
   return parseStoredInput({ input: value }, "desktop_input_queue");
-}
-
-export function normalizeWorkspacePath(workspacePath: string): string {
-  return resolve(requireNonEmpty(workspacePath, "workspacePath")).normalize("NFC");
 }
 
 export function requireNonEmpty(value: string, field: string): string {

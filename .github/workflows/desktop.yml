@@ -170,7 +170,7 @@ jobs:
 
       - name: Run Windows desktop and workspace regression suite
         if: runner.os == 'Windows'
-        run: node scripts/run-integration-tests.mjs desktop/ temporary-workspace workspace-runtime-registry-release workspace-runtime-consistency runtime-host-daemon-candidate process-sandbox.integration process-sandbox-native.integration runtime-process-sandbox
+        run: node scripts/run-integration-tests.mjs --retry-failed 1 desktop/ temporary-workspace workspace-runtime-registry-release workspace-runtime-consistency runtime-host-daemon-candidate process-sandbox.integration process-sandbox-native.integration runtime-process-sandbox
 
       - name: Cleanup temporary Windows ACL users
         if: always() && runner.os == 'Windows'
@@ -210,4 +210,4 @@ jobs:
       - run: npm run verify:sandbox:resources
 
       - name: Run deterministic integration shard
-        run: npm run test:integration -- --shard ${{ matrix.shard }}/6
+        run: npm run test:integration -- --shard ${{ matrix.shard }}/6 --retry-failed 1

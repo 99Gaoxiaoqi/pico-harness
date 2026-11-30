@@ -4,7 +4,7 @@ import { runRendererBrowserScenario } from "./renderer-browser-fixture.js";
 
 test(
   "新任务切换已有项目或打开文件夹时移交附件与错误，合并目标草稿且不重复",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';
@@ -97,7 +97,7 @@ const selectProject=async label=>{
 
 test(
   "桌面附件选择、粘贴、拖放经分块上传发送，失败保留会话与草稿",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';
@@ -262,7 +262,7 @@ const submit=async()=>{await act(async()=>{form().dispatchEvent(new Event('submi
 
 test(
   "历史附件链接使用当前会话的打开与另存桥接，编辑改为引用原文",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';

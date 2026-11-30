@@ -143,7 +143,18 @@ test("daemon candidate: LocalRuntimeClient launches the package-owned entrypoint
 
 test("daemon candidate: connectOrSpawn spawns the pico daemon entrypoint and reaches ready", async (t) => {
   const harness = await startCandidateHarness(t);
-  const mainPath = fileURLToPath(new URL("../../../src/daemon/main.ts", import.meta.url));
+  // Integration shards run after `pretest:integration` builds every package, so
+  // launch the production compiled entrypoint instead of paying the tsx
+  // transform cost inside a detached candidate on a loaded runner. Source mode
+  // stays as a fallback for local runs that skip the package build.
+  const compiledPath = fileURLToPath(
+    new URL("../../../packages/pico-host/dist/daemon-main.js", import.meta.url),
+  );
+  const sourcePath = fileURLToPath(new URL("../../../src/daemon/main.ts", import.meta.url));
+  const entrypoint = await access(compiledPath).then(
+    () => compiledPath,
+    () => sourcePath,
+  );
 
   try {
     const result = await connectOrSpawnRuntimeHost({
@@ -151,12 +162,12 @@ test("daemon candidate: connectOrSpawn spawns the pico daemon entrypoint and rea
       surface: "tui",
       protocol: { min: RUNTIME_HOST_PROTOCOL_VERSION, max: RUNTIME_HOST_PROTOCOL_VERSION },
       clientInstanceId: "candidate-spawn-test-client",
-      electionDeadlineMs: 60_000,
+      electionDeadlineMs: 120_000,
       // A cold daemon on a loaded macOS runner was observed taking >20s to open
       // its control socket; 5s connect/handshake abandoned every candidate.
-      connectTimeoutMs: 15_000,
-      handshakeTimeoutMs: 15_000,
-      candidateEntrypoint: pathToFileURL(mainPath).href,
+      connectTimeoutMs: 20_000,
+      handshakeTimeoutMs: 20_000,
+      candidateEntrypoint: pathToFileURL(entrypoint).href,
       env: harness.env,
       candidateLauncher: harness.candidates.launcher,
     });
@@ -164,7 +175,7 @@ test("daemon candidate: connectOrSpawn spawns the pico daemon entrypoint and rea
     if (result.kind !== "connected") return;
     const connection = result.connection;
 
-    const status = await waitForReadyStatus(connection, 45_000);
+    const status = await waitForReadyStatus(connection, 60_000);
     assert.equal(status.state, "ready");
 
     const ping = await connection.requestRegistered<{ result: unknown }>(

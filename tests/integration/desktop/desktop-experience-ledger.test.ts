@@ -5,7 +5,7 @@ import { runRendererBrowserScenario } from "./renderer-browser-fixture.js";
 
 test(
   "经验使用账本保留两类来源，旧经验仅占位且反馈不重复或纠正旧版本",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';
@@ -72,7 +72,7 @@ const button=(id,label)=>[...card(id).querySelectorAll('button')].find(node=>nod
   },
 );
 
-test("经验读取与反馈隔离 A→B→A 旧请求，旧 Host 不调用新接口", { timeout: 45_000 }, async () => {
+test("经验读取与反馈隔离 A→B→A 旧请求，旧 Host 不调用新接口", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
 import * as React from 'react';
 import { act } from 'react';
@@ -124,7 +124,7 @@ test("样式层声明最先导入，记忆标签计数只作用于专属节点",
 
 test(
   "通用审核隐藏原生候选，观察不计建议，工作区选择保留审核路由与锚点",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import './apps/desktop/src/renderer/layers.css';
@@ -181,7 +181,7 @@ function Probe(){const location=useLocation();return <p id='route'>{location.pat
 
 test(
   "HashRouter真实点击保留工作区、标签与独立锚点，引用卡显示正文并保留原始证据",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';

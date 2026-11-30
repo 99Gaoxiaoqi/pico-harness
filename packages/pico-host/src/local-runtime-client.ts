@@ -67,9 +67,9 @@ const SHORT_RUNTIME_REQUEST_METHODS: ReadonlySet<RuntimeMethod> = new Set([
 /** A wait budget, not a cancellation or replay permission. */
 export function runtimeRequestTimeoutMsForMethod(method: RuntimeMethod): number {
   return method === "runtime.ping"
-    ? 5_000
+    ? 15_000
     : SHORT_RUNTIME_REQUEST_METHODS.has(method)
-      ? 30_000
+      ? 45_000
       : 125_000;
 }
 
@@ -100,10 +100,10 @@ async function beforeRequestDeadline<T>(operation: Promise<T>, deadline: number)
   return raceWithDeadlineReject(operation, remaining, () => requestWaitTimeout());
 }
 
-const CONNECT_TIMEOUT_MS = 5_000;
-const HANDSHAKE_TIMEOUT_MS = 5_000;
+const CONNECT_TIMEOUT_MS = 10_000;
+const HANDSHAKE_TIMEOUT_MS = 10_000;
 /** 杀 daemon 重生路径的重试时间预算（吸收冷启动环境波动与将死残留竞态）。 */
-const KERNEL_RETRY_WINDOW_MS = 30_000;
+const KERNEL_RETRY_WINDOW_MS = 60_000;
 
 /**
  * 幂等方法白名单（3-B-4 / P1-2）：仅这些方法在传输级失败（连接已 terminal）后

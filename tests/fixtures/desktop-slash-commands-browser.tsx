@@ -524,6 +524,14 @@ const root = createRoot(app);
 async function wait() {
   await new Promise((resolve) => setTimeout(resolve, 35));
 }
+/** A loaded runner needs more than fixed sleeps to project async Run state into the DOM. */
+async function waitFor(condition: () => boolean, message: string, timeoutMs = 5_000) {
+  const deadline = performance.now() + timeoutMs;
+  while (!condition()) {
+    if (performance.now() >= deadline) throw new Error(message);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
 function TestRoute({ side }: { side: boolean }) {
   const { sessionId } = useParams();
   navigateTest = useNavigate();
@@ -771,6 +779,10 @@ async function planExitConfirm(decision: "取消" | "退出 Plan") {
       updatedAt: Date.now(),
     });
     await mount();
+    await waitFor(
+      () => Boolean(document.querySelector('[aria-label="Pico 正在处理"]')),
+      "运行态未投影到输入区",
+    );
     await type("/");
     check(
       commandLabels().join() ===
@@ -806,14 +818,23 @@ async function planExitConfirm(decision: "取消" | "退出 Plan") {
       ["/rewind cp1", "确认回退", "rewind.apply"],
     ] as const) {
       await command(text);
+      // The dialog mounts before the run projection reaches it on a slow runner;
+      // wait for the disabled action instead of sampling one frame.
+      await waitFor(() => {
+        const candidates = [...document.querySelectorAll<HTMLButtonElement>("button")];
+        const action = candidates.find(
+          (button) =>
+            button.textContent.trim() === label || button.getAttribute("aria-label") === label,
+        );
+        return Boolean(
+          action && (action.disabled || action.getAttribute("aria-disabled") === "true"),
+        );
+      }, "运行中的检查点查看允许写入：" + text);
       const action = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
         (button) =>
           button.textContent.trim() === label || button.getAttribute("aria-label") === label,
       );
-      check(
-        action?.disabled || action?.getAttribute("aria-disabled") === "true",
-        "运行中的检查点查看允许写入：" + text,
-      );
+      check(action, "缺少检查点操作 " + label);
       await click(label);
       check(!calls.some((item) => item.method === method), "运行中的检查点查看触发写入：" + text);
       await click("关闭");

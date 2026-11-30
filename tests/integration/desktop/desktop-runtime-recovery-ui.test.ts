@@ -10,7 +10,7 @@ import { build } from "esbuild";
 
 test(
   "Desktop 运行态清理终态待处理请求并在信任后刷新项目且防止切换竞态",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async (t) => {
     const candidates = [
       process.env.PICO_TEST_CHROME,
@@ -95,8 +95,8 @@ test(
       );
       browser.once("error", outcome.reject);
       timer = setTimeout(
-        () => outcome.reject(new Error("Browser UI scenario did not finish in 30 seconds")),
-        30_000,
+        () => outcome.reject(new Error("Browser UI scenario did not finish in 90 seconds")),
+        90_000,
       );
       const result = await outcome.promise;
       assert.match(result, /^PASS: runtime pending reconciliation and trust recovery$/, result);

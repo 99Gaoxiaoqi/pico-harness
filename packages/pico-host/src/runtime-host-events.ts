@@ -6,7 +6,7 @@ import {
   type RuntimeNotification,
   type RuntimeNotificationPage,
 } from "@pico/protocol";
-import { canonicalizeWorkspacePath } from "./workspace-registry.js";
+import { resolveWorkspaceTopLevel } from "./workspace-registry.js";
 import { transportSafeRuntimeNotificationWithin } from "./runtime-notification-transport.js";
 import type { RuntimeNotificationCursor } from "./local-runtime-service.js";
 import {
@@ -96,7 +96,7 @@ export function createRuntimeHostEventBridge(
         subscriptions.delete(connectionId);
         previousDispose();
       }
-      const workspacePath = await canonicalizeWorkspacePath(input.workspacePath);
+      const workspacePath = await resolveWorkspaceTopLevel(input.workspacePath);
       const dispose = eventSource.subscribe((event) => {
         if (event.scope.workspacePath !== workspacePath) return;
         deliverLiveEvent(event, pushEvent, () => releaseConnection(connectionId));
@@ -116,7 +116,7 @@ export function createRuntimeHostEventBridge(
     input: EventsReplayBridgeInput,
   ): Promise<EventBridgeOutcome<EventsReplayBridgeOutput>> => {
     try {
-      const workspacePath = await canonicalizeWorkspacePath(input.workspacePath);
+      const workspacePath = await resolveWorkspaceTopLevel(input.workspacePath);
       const page = await eventSource.replayEvents({ ...input, workspacePath });
       return { ok: true, result: packReplayPageForBridge(page) };
     } catch (error) {

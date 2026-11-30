@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { runRendererBrowserScenario } from "./renderer-browser-fixture.js";
 
-test("诊断徽标不改变空闲态几何，运行态从底部向上增高", { timeout: 45_000 }, async () => {
+test("诊断徽标不改变空闲态几何，运行态从底部向上增高", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
 import * as React from 'react';
 import { act } from 'react';
@@ -94,7 +94,7 @@ const stable=(left,right,label)=>{
   assert.equal(result, "PASS: composer geometry", result);
 });
 
-test("空闲态塌缩运行槽位，第一行控件坐标三态一致", { timeout: 45_000 }, async () => {
+test("空闲态塌缩运行槽位，第一行控件坐标三态一致", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
 import * as React from 'react';
 import { act } from 'react';

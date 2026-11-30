@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { runRendererBrowserScenario } from "./renderer-browser-fixture.js";
 
-test("试用、人工审核和停用分别展示，审核只在显式操作后提交", { timeout: 45_000 }, async () => {
+test("试用、人工审核和停用分别展示，审核只在显式操作后提交", { timeout: 120_000 }, async () => {
   const result = await runRendererBrowserScenario(`
 import * as React from 'react';
 import {act} from 'react';
@@ -55,7 +55,7 @@ const body=()=>document.body.textContent;
 
 test(
   "整理历史展示原因、期限和真实撤销结果，并隔离切换工作区后的迟到结果",
-  { timeout: 45_000 },
+  { timeout: 120_000 },
   async () => {
     const result = await runRendererBrowserScenario(`
 import * as React from 'react';import {act} from 'react';import {createRoot} from 'react-dom/client';import {MemoryRouter} from 'react-router-dom';

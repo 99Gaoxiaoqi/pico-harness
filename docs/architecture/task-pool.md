@@ -376,6 +376,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### GOV-19 工作区身份/路径命名收敛
 
+- **状态**：✅ 已完成（`gov/w2-workspace-identity`）。host 异步版改名 `resolveWorkspaceTopLevel`（含 `WorkspaceRuntimeService` 方法）并迁移全部调用；Desktop `normalizeWorkspacePath` 删除，SQLite 列键改用 storage `canonicalizeWorkspacePath`（补 NFC）；`sessionEntryKey` 适配删除，调用方直接使用 `canonicalSessionEntryKey`；新增 engineering 结构门禁 + identity golden 测试。
 - **涉及**：`storage/src/workspace-path.ts`、`pico-host/src/workspace-registry.ts`、`desktop-conversation-state.ts`、`session-manager-state.ts`、`apps/desktop/src/renderer/workspace-session.ts`。
 - **原则**：P1、P5。
 - **现状**：两个同名 `canonicalizeWorkspacePath`（同步 canonical vs 异步 git top-level）；Desktop `normalizeWorkspacePath` 第三种；`sessionEntryKey` 已 `@deprecated`。

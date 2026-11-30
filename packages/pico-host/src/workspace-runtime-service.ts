@@ -56,7 +56,7 @@ import {
   type RuntimeNotificationEventRecord,
 } from "@pico/storage/runtime-control-types";
 import {
-  canonicalizeWorkspacePath,
+  resolveWorkspaceTopLevel,
   resolveGitBranch,
   WorkspaceRuntimeRegistry,
 } from "./workspace-registry.js";
@@ -325,12 +325,12 @@ export class WorkspaceRuntimeService implements DisposableLocalRuntimeService {
           }
         },
       },
-      (workspacePath) => this.canonicalizeWorkspacePath(workspacePath),
+      (workspacePath) => this.resolveWorkspaceTopLevel(workspacePath),
     );
   }
 
-  canonicalizeWorkspacePath(workspacePath: string): Promise<string> {
-    return canonicalizeWorkspacePath(workspacePath, this.picoHome);
+  resolveWorkspaceTopLevel(workspacePath: string): Promise<string> {
+    return resolveWorkspaceTopLevel(workspacePath, this.picoHome);
   }
 
   async handle(request: RuntimeRequest): Promise<JsonValue> {
@@ -626,7 +626,7 @@ export class WorkspaceRuntimeService implements DisposableLocalRuntimeService {
     workspacePath: string,
     input: { commandType: string; idempotencyKey: string; request: Record<string, unknown> },
   ): Promise<DaemonIdempotentCommandResult<Result> | undefined> {
-    const canonical = await this.canonicalizeWorkspacePath(workspacePath);
+    const canonical = await this.resolveWorkspaceTopLevel(workspacePath);
     const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKey);
     const exists = this.eventStore(canonical)
       .listDaemonCommands(input.commandType)
@@ -696,7 +696,7 @@ export class WorkspaceRuntimeService implements DisposableLocalRuntimeService {
     workspacePath: string,
     sessionId?: string,
   ): Promise<readonly DurablePlanReviewRunIntent[]> {
-    const canonical = await this.canonicalizeWorkspacePath(workspacePath);
+    const canonical = await this.resolveWorkspaceTopLevel(workspacePath);
     return this.eventStore(canonical)
       .listDaemonCommands("plan.review.start")
       .flatMap((command) => {
@@ -708,7 +708,7 @@ export class WorkspaceRuntimeService implements DisposableLocalRuntimeService {
   }
 
   async replayEvents(cursor: RuntimeNotificationCursor): Promise<RuntimeNotificationPage> {
-    const workspacePath = await this.canonicalizeWorkspacePath(cursor.workspacePath);
+    const workspacePath = await this.resolveWorkspaceTopLevel(cursor.workspacePath);
     const store = this.eventStore(workspacePath);
     if (cursor.afterEventId && !store.hasRuntimeEvent(cursor.afterEventId, workspacePath)) {
       throw new RuntimeProtocolError(
@@ -808,7 +808,7 @@ export class WorkspaceRuntimeService implements DisposableLocalRuntimeService {
   async getWorkspaceAgentGraphApplicationService(
     workspacePath: string,
   ): Promise<AgentGraphApplicationService | undefined> {
-    const canonical = await this.canonicalizeWorkspacePath(workspacePath);
+    const canonical = await this.resolveWorkspaceTopLevel(workspacePath);
     return this.agentGraphApplications.get(canonical);
   }
 
@@ -837,7 +837,7 @@ export class WorkspaceRuntimeService implements DisposableLocalRuntimeService {
     execute: () => { result: Result; resourceId?: string },
     rollback?: () => void,
   ): Promise<DaemonIdempotentCommandResult<Result>> {
-    const canonical = await this.canonicalizeWorkspacePath(workspacePath);
+    const canonical = await this.resolveWorkspaceTopLevel(workspacePath);
     const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKey);
     try {
       const store = this.eventStore(canonical);

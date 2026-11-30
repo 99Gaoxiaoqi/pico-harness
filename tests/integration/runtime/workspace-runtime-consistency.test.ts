@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createRuntimeRequest, RUNTIME_ERROR_CODES, RuntimeProtocolError } from "@pico/protocol";
-import { canonicalizeWorkspacePath, resolveGitBranch } from "@pico/pico-host/workspace-registry";
+import { resolveWorkspaceTopLevel, resolveGitBranch } from "@pico/pico-host/workspace-registry";
 import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registration";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import type { WorkspaceTaskRuntime } from "@pico/pico-host/workspace-task-runtime";
@@ -50,8 +50,8 @@ test("linked Git worktree keeps its own canonical Runtime identity", async (cont
   );
   await mkdir(linkedChild, { recursive: true });
 
-  const mainIdentity = await canonicalizeWorkspacePath(fixture.workspace);
-  const linkedIdentity = await canonicalizeWorkspacePath(linkedChild);
+  const mainIdentity = await resolveWorkspaceTopLevel(fixture.workspace);
+  const linkedIdentity = await resolveWorkspaceTopLevel(linkedChild);
   assert.equal(mainIdentity, await realpath(fixture.workspace));
   assert.equal(linkedIdentity, await realpath(linkedWorktree));
   assert.notEqual(linkedIdentity, mainIdentity);
@@ -70,11 +70,11 @@ test("Git discovery ignores inherited repository-selection environment", async (
   process.env.GIT_WORK_TREE = fixture.workspace;
   try {
     assert.equal(
-      await canonicalizeWorkspacePath(ordinaryWorkspace),
+      await resolveWorkspaceTopLevel(ordinaryWorkspace),
       await realpath(ordinaryWorkspace),
     );
     assert.equal(
-      await canonicalizeWorkspacePath(fixture.workspace),
+      await resolveWorkspaceTopLevel(fixture.workspace),
       await realpath(fixture.workspace),
     );
   } finally {

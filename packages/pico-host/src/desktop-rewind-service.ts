@@ -14,7 +14,7 @@ import {
 } from "./desktop-review.js";
 import type { DesktopConversationStateStoreLike } from "./desktop-conversation-state.js";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";
-import { canonicalizeWorkspacePath } from "./workspace-registry.js";
+import { resolveWorkspaceTopLevel } from "./workspace-registry.js";
 
 export type DesktopRewindMode = RuntimeParams<"rewind.apply">["mode"];
 
@@ -81,7 +81,7 @@ export class DesktopRewindService<FileHistory, RuntimePort> {
   constructor(private readonly options: DesktopRewindServiceOptions<FileHistory, RuntimePort>) {}
 
   async apply(params: RuntimeParams<"rewind.apply">): Promise<RuntimeResult<"rewind.apply">> {
-    const canonical = await canonicalizeWorkspacePath(params.workspacePath);
+    const canonical = await resolveWorkspaceTopLevel(params.workspacePath);
     const requestFingerprint = desktopRewindRequestFingerprint({
       ...params,
       workspacePath: canonical,

@@ -17,7 +17,8 @@ export interface WorkspaceRuntimeFactory<T extends WorkspaceRuntime> {
   create(workspacePath: string): Promise<T>;
 }
 
-export type WorkspacePathCanonicalizer = (workspacePath: string) => Promise<string>;
+/** Resolves a folder to the identity the registry keys runtimes by (Git worktree top level). */
+export type WorkspacePathResolver = (workspacePath: string) => Promise<string>;
 
 /** Owns one runtime per canonical Git worktree or physical folder. */
 export class WorkspaceRuntimeRegistry<T extends WorkspaceRuntime> {
@@ -29,70 +30,70 @@ export class WorkspaceRuntimeRegistry<T extends WorkspaceRuntime> {
 
   constructor(
     private readonly factory: WorkspaceRuntimeFactory<T>,
-    private readonly canonicalize: WorkspacePathCanonicalizer = canonicalizeWorkspacePath,
+    private readonly resolveWorkspacePath: WorkspacePathResolver = resolveWorkspaceTopLevel,
   ) {}
 
   async get(workspacePath: string): Promise<T> {
     this.assertOpen();
-    const canonicalPath = await this.canonicalize(workspacePath);
-    const activeRelease = this.releases.get(canonicalPath);
+    const resolvedPath = await this.resolveWorkspacePath(workspacePath);
+    const activeRelease = this.releases.get(resolvedPath);
     if (activeRelease) await activeRelease;
     this.assertOpen();
-    let runtime = this.runtimes.get(canonicalPath);
+    let runtime = this.runtimes.get(resolvedPath);
     if (!runtime) {
       runtime = Promise.resolve().then(() => {
         this.assertOpen();
-        return this.factory.create(canonicalPath);
+        return this.factory.create(resolvedPath);
       });
-      this.runtimes.set(canonicalPath, runtime);
+      this.runtimes.set(resolvedPath, runtime);
     }
     try {
       const resolved = await runtime;
       this.assertOpen();
       // await 期间该 runtime 可能被并发 release 删除并开始 close；若注册项已不是
       // 当初读到的 runtime，绝不把正在 close 的实例交出去，重走 get 取最新实例。
-      if (this.runtimes.get(canonicalPath) !== runtime) {
+      if (this.runtimes.get(resolvedPath) !== runtime) {
         return this.get(workspacePath);
       }
       return resolved;
     } catch (error) {
-      if (this.runtimes.get(canonicalPath) === runtime) this.runtimes.delete(canonicalPath);
+      if (this.runtimes.get(resolvedPath) === runtime) this.runtimes.delete(resolvedPath);
       throw error;
     }
   }
 
   /** Read-only lookup that never constructs or replaces a workspace runtime. */
   async peek(workspacePath: string): Promise<T | undefined> {
-    const canonicalPath = await this.canonicalize(workspacePath);
-    const runtime = this.runtimes.get(canonicalPath);
+    const resolvedPath = await this.resolveWorkspacePath(workspacePath);
+    const runtime = this.runtimes.get(resolvedPath);
     if (!runtime) return undefined;
     const resolved = await runtime;
-    return this.runtimes.get(canonicalPath) === runtime ? resolved : undefined;
+    return this.runtimes.get(resolvedPath) === runtime ? resolved : undefined;
   }
 
   /** Release one workspace without closing the process-wide registry. */
   async release(workspacePath: string): Promise<void> {
     this.assertOpen();
-    let canonicalPath: string;
+    let resolvedPath: string;
     try {
-      canonicalPath = await this.canonicalize(workspacePath);
+      resolvedPath = await this.resolveWorkspacePath(workspacePath);
     } catch (error) {
       if (!isNodeCode(error, "ENOENT")) throw error;
       // Registrations store canonical absolute paths. A workspace may be deleted
       // before unregister, so release the previously indexed key without realpath.
-      canonicalPath = resolve(workspacePath);
+      resolvedPath = resolve(workspacePath);
     }
-    const activeRelease = this.releases.get(canonicalPath);
+    const activeRelease = this.releases.get(resolvedPath);
     if (activeRelease) return activeRelease;
-    const runtime = this.runtimes.get(canonicalPath);
+    const runtime = this.runtimes.get(resolvedPath);
     if (!runtime) return;
-    if (this.runtimes.get(canonicalPath) === runtime) this.runtimes.delete(canonicalPath);
+    if (this.runtimes.get(resolvedPath) === runtime) this.runtimes.delete(resolvedPath);
     const release = this.closeRuntimes([runtime], true);
-    this.releases.set(canonicalPath, release);
+    this.releases.set(resolvedPath, release);
     // On rejection the line below is not reached, intentionally keeping a failed
     // fence: ownership was not proven released, so replacement must fail closed.
     await release;
-    if (this.releases.get(canonicalPath) === release) this.releases.delete(canonicalPath);
+    if (this.releases.get(resolvedPath) === release) this.releases.delete(resolvedPath);
   }
 
   close(): Promise<void> {
@@ -159,7 +160,13 @@ export class WorkspaceRuntimeRegistry<T extends WorkspaceRuntime> {
   }
 }
 
-export async function canonicalizeWorkspacePath(
+/**
+ * Resolve the Git worktree top level a workspace path belongs to, or the physical
+ * folder itself when it is not inside a worktree. This is a Git-aware routing
+ * identity, not the storage workspace identity: use
+ * `@pico/storage/workspace-path` `canonicalizeWorkspacePath` for storage keys.
+ */
+export async function resolveWorkspaceTopLevel(
   workspacePath: string,
   picoHome?: string,
 ): Promise<string> {

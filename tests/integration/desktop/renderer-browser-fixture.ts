@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
+const SCENARIO_TIMEOUT_MS = 90_000;
+
 /** Run the same isolated Chrome/Chromium renderer used by the Astryx interaction tests. */
 export async function runRendererBrowserScenario(contents: string): Promise<string> {
   const windowsChromeRoots = [
@@ -123,9 +125,24 @@ export async function runRendererBrowserScenario(contents: string): Promise<stri
       { stdio: "ignore" },
     );
     browser.once("error", outcome.reject);
+    // A cold Chrome/Chromium start on a loaded runner regularly exceeds the old
+    // 30 s budget even though the scenario itself is healthy. The scenario still
+    // fails fast when the browser exits without posting a result.
+    browser.once("exit", (code, signal) => {
+      outcome.reject(
+        new Error(
+          `Renderer browser exited before reporting (code=${String(code)} signal=${String(signal)})`,
+        ),
+      );
+    });
     timer = setTimeout(
-      () => outcome.reject(new Error("Renderer browser scenario did not finish in 30 seconds")),
-      30_000,
+      () =>
+        outcome.reject(
+          new Error(
+            `Renderer browser scenario did not finish in ${SCENARIO_TIMEOUT_MS / 1_000} seconds`,
+          ),
+        ),
+      SCENARIO_TIMEOUT_MS,
     );
     return await outcome.promise;
   } finally {

@@ -119,7 +119,8 @@ import { LeaseConflictError, OwnerLease } from "./owner-lease.js";
 import { sessionOwnerLeaseDirectory } from "@pico/storage";
 import { SessionMessageLedger } from "@pico/runtime";
 import { configureDefaultSessionFactory, SessionManager } from "./session-manager.js";
-import { registerSessionDrain, sessionEntryKey } from "./session-manager-state.js";
+import { registerSessionDrain } from "./session-manager-state.js";
+import { canonicalSessionEntryKey } from "@pico/runtime/session-manager-state";
 
 type RuntimeEvent = CoreRuntimeEvent<DurableTranscriptEvent>;
 
@@ -1929,7 +1930,7 @@ export class Session
         if (closeError) throw closeError;
       });
     this.closePromise = registerSessionDrain(
-      sessionEntryKey(this.id, this.workDir, this.picoHome, this.runtimeStorageRoot),
+      canonicalSessionEntryKey(this.runtimeStorageRoot, this.id),
       drain,
     );
     return this.closePromise;
