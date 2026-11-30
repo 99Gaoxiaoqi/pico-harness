@@ -19,7 +19,7 @@ import { safeGatewayError } from "@pico/remote-gateway";
 import { RelayError } from "@pico/remote-relay";
 
 /**
- * GOV-27 / ADR-0016：错误类别在 core 定义，各层只投影 wire code。
+ * GOV-27 / ADR-0017：错误类别在 core 定义，各层只投影 wire code。
  * 旧实现没有类别导出，本文件在导入阶段即失败。
  */
 

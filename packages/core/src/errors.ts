@@ -22,7 +22,7 @@ export function isNodeCode(error: unknown, code: string): boolean {
 }
 
 /**
- * 跨层稳定错误类别（ADR-0016）。
+ * 跨层稳定错误类别（ADR-0017）。
  *
  * 类别描述调用方“应如何处理”失败；具体 wire code 仍由各协议拥有并投影到类别。
  * 新增类别必须同时定义 profile，避免各层各自发明 HTTP 状态与重试语义。

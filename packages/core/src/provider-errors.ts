@@ -45,7 +45,7 @@ const COMMUNICATION_MESSAGES = {
 export type ModelCommunicationCategory = keyof typeof COMMUNICATION_MESSAGES;
 
 /**
- * 归一化的模型终止原因（ADR-0016）。
+ * 归一化的模型终止原因（ADR-0017）。
  *
  * Provider 适配器在写入 providerData / attempt 证据前必须归一化 SDK 原始值；
  * 业务层只比较这里的稳定值，不直接比较 SDK 字面量。

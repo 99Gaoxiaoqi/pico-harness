@@ -1,7 +1,7 @@
 import { ERROR_CATEGORY_PROFILES, type ErrorCategory } from "@pico/core";
 
 /**
- * Remote wire code → core category (ADR-0016).
+ * Remote wire code → core category (ADR-0017).
  *
  * Every remote/gateway/client layer projects its own wire names through this table;
  * status and retry defaults come from the core category profile, not local copies.
