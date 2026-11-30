@@ -10,7 +10,7 @@ import {
   SqliteAgentGraphOutputLedger,
   agentOutputRuntimeEventId,
   type AgentGraphOutputOwnerFencePort,
-} from "@pico/runtime/agent-graph-output-ledger";
+} from "@pico/runtime/agent-graph";
 import { RuntimeEventStoreOwnerFenceError } from "@pico/storage/runtime-event-store-contracts";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import { RuntimeEventDecodeError, decodeRuntimeEvent } from "@pico/storage/runtime-event";

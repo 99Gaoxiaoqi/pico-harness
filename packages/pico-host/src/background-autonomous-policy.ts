@@ -26,7 +26,7 @@ import type {
 } from "@pico/pico-host/tool-registry-contract";
 import { WorkspaceRoots, workspaceAccessesFromCall } from "@pico/pico-host/workspace-roots";
 import { isToolSupportedForHost } from "@pico/runtime/tool-surface";
-import { verifyBackgroundMcpConfig } from "@pico/pico-host/background-mcp-policy";
+import { verifyBackgroundMcpConfig } from "./background-mcp-policy.js";
 import {
   evaluateWorkspaceToolCall,
   type SandboxNetworkPolicy,

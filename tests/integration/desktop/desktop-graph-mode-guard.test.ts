@@ -17,15 +17,15 @@ import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { SqliteAgentGraphControlStore } from "@pico/storage/sqlite/agent-graph-control-store";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
-import { createAgentGraphApplicationService } from "@pico/runtime/agent-graph-service";
-import type { AgentGraphApplicationService } from "@pico/runtime/agent-graph-service";
+import { createAgentGraphApplicationService } from "@pico/runtime/agent-graph";
+import type { AgentGraphApplicationService } from "@pico/runtime/agent-graph";
 import {
   agentOutputRecordIdFor,
   intentIdFor,
   operatorIdFor,
 } from "@pico/core/agent-graph-identities";
 import { createBuiltinAgentGraphOperatorProfileCatalog } from "@pico/runtime";
-import { AgentGraphReconciler } from "@pico/runtime/agent-graph-reconciler";
+import { AgentGraphReconciler } from "@pico/runtime/agent-graph";
 import { SqliteAgentGraphControlStoreAdapter } from "@pico/runtime";
 import { writeDesktopModelRouting } from "../../fixtures/desktop-model-routing.js";
 

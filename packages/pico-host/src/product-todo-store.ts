@@ -1,4 +1,4 @@
-import { WorkspaceTodoStore } from "@pico/pico-host/workspace-todo-store";
+import { WorkspaceTodoStore } from "./workspace-todo-store.js";
 import type { ResolvePicoPathsOptions } from "@pico/storage/pico-paths";
 import { logger } from "@pico/pico-host/logger";
 

@@ -23,9 +23,9 @@
       "types": "./dist/cost-tracker.d.ts",
       "import": "./dist/cost-tracker.js"
     },
-    "./agent-graph-tools": {
-      "types": "./dist/agent-graph-tools.d.ts",
-      "import": "./dist/agent-graph-tools.js"
+    "./agent-graph": {
+      "types": "./dist/agent-graph.d.ts",
+      "import": "./dist/agent-graph.js"
     },
     ".": {
       "types": "./dist/index.d.ts",
@@ -43,14 +43,6 @@
       "types": "./dist/approval-policy.d.ts",
       "import": "./dist/approval-policy.js"
     },
-    "./agent-graph-reconciler": {
-      "types": "./dist/agent-graph-reconciler.d.ts",
-      "import": "./dist/agent-graph-reconciler.js"
-    },
-    "./agent-graph-service": {
-      "types": "./dist/agent-graph-service.d.ts",
-      "import": "./dist/agent-graph-service.js"
-    },
     "./agent-output-tool": {
       "types": "./dist/agent-output-tool.d.ts",
       "import": "./dist/agent-output-tool.js"
@@ -58,30 +50,6 @@
     "./agent-swarm-status-tool": {
       "types": "./dist/agent-swarm-status-tool.d.ts",
       "import": "./dist/agent-swarm-status-tool.js"
-    },
-    "./agent-graph-exact-run-inspection": {
-      "types": "./dist/agent-graph-exact-run-inspection.d.ts",
-      "import": "./dist/agent-graph-exact-run-inspection.js"
-    },
-    "./agent-graph-host-policy": {
-      "types": "./dist/agent-graph-host-policy.d.ts",
-      "import": "./dist/agent-graph-host-policy.js"
-    },
-    "./agent-graph-output-ledger": {
-      "types": "./dist/agent-graph-output-ledger.d.ts",
-      "import": "./dist/agent-graph-output-ledger.js"
-    },
-    "./agent-graph-resource-authority": {
-      "types": "./dist/agent-graph-resource-authority.d.ts",
-      "import": "./dist/agent-graph-resource-authority.js"
-    },
-    "./agent-graph-root-wake-port": {
-      "types": "./dist/agent-graph-root-wake-port.d.ts",
-      "import": "./dist/agent-graph-root-wake-port.js"
-    },
-    "./agent-graph-root-run-settlement": {
-      "types": "./dist/agent-graph-root-run-settlement.d.ts",
-      "import": "./dist/agent-graph-root-run-settlement.js"
     },
     "./session-runtime-projection": {
       "types": "./dist/session-runtime-projection.d.ts",
@@ -115,10 +83,6 @@
       "types": "./dist/runtime-compaction-checkpoint.d.ts",
       "import": "./dist/runtime-compaction-checkpoint.js"
     },
-    "./configured-subagent-record": {
-      "types": "./dist/configured-subagent-record.d.ts",
-      "import": "./dist/configured-subagent-record.js"
-    },
     "./configured-subagent-continuation": {
       "types": "./dist/configured-subagent-continuation.d.ts",
       "import": "./dist/configured-subagent-continuation.js"
@@ -138,10 +102,6 @@
     "./configured-subagent-tools": {
       "types": "./dist/configured-subagent-tools.d.ts",
       "import": "./dist/configured-subagent-tools.js"
-    },
-    "./safe-compaction-boundary": {
-      "types": "./dist/safe-compaction-boundary.d.ts",
-      "import": "./dist/safe-compaction-boundary.js"
     },
     "./safe-boundary-resume": {
       "types": "./dist/safe-boundary-resume.d.ts",
@@ -275,10 +235,6 @@
       "types": "./dist/session-manager-state.d.ts",
       "import": "./dist/session-manager-state.js"
     },
-    "./session-manager": {
-      "types": "./dist/session-manager.d.ts",
-      "import": "./dist/session-manager.js"
-    },
     "./session-fork-runtime-port": {
       "types": "./dist/session-fork-runtime-port.d.ts",
       "import": "./dist/session-fork-runtime-port.js"
@@ -290,10 +246,6 @@
     "./subagent-activity-reporter": {
       "types": "./dist/subagent-activity-reporter.d.ts",
       "import": "./dist/subagent-activity-reporter.js"
-    },
-    "./subagent-budget": {
-      "types": "./dist/subagent-budget.d.ts",
-      "import": "./dist/subagent-budget.js"
     },
     "./tool-access": {
       "types": "./dist/tool-access.d.ts",
@@ -490,10 +442,6 @@
     "./tool-result-archive-resource": {
       "types": "./dist/tool-result-archive-resource.d.ts",
       "import": "./dist/tool-result-archive-resource.js"
-    },
-    "./tool-message-pairs": {
-      "types": "./dist/tool-message-pairs.d.ts",
-      "import": "./dist/tool-message-pairs.js"
     },
     "./inline-message-media": {
       "types": "./dist/inline-message-media.d.ts",

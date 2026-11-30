@@ -20,7 +20,7 @@ import {
 import {
   agentGraphInputRuntimeEventId,
   inspectAgentGraphExactRun,
-} from "@pico/runtime/agent-graph-exact-run-inspection";
+} from "@pico/runtime/agent-graph";
 import type { StartExactAgentGraphRunInput } from "@pico/pico-host/agent-graph-runtime-adapter";
 import { RuntimeRunExecutor } from "@pico/pico-host/product-runtime-run-executor";
 import { currentRuntimeRun, RuntimeRun } from "@pico/pico-host/product-runtime-run";

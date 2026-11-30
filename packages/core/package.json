@@ -107,10 +107,6 @@
       "types": "./dist/durable-transcript-contract.d.ts",
       "import": "./dist/durable-transcript-contract.js"
     },
-    "./checkpoint-digest": {
-      "types": "./dist/checkpoint-digest.d.ts",
-      "import": "./dist/checkpoint-digest.js"
-    },
     "./claude-tool-compat": {
       "types": "./dist/claude-tool-compat.d.ts",
       "import": "./dist/claude-tool-compat.js"
@@ -147,10 +143,6 @@
       "types": "./dist/session-identity.d.ts",
       "import": "./dist/session-identity.js"
     },
-    "./session-selection": {
-      "types": "./dist/session-selection.d.ts",
-      "import": "./dist/session-selection.js"
-    },
     "./session-fork-contract": {
       "types": "./dist/session-fork-contract.d.ts",
       "import": "./dist/session-fork-contract.js"
@@ -179,10 +171,6 @@
       "types": "./dist/recoverable-task-identities.d.ts",
       "import": "./dist/recoverable-task-identities.js"
     },
-    "./tool-recovery-contract": {
-      "types": "./dist/tool-recovery-contract.d.ts",
-      "import": "./dist/tool-recovery-contract.js"
-    },
     "./tool-argument-audit": {
       "types": "./dist/tool-argument-audit.d.ts",
       "import": "./dist/tool-argument-audit.js"
@@ -190,10 +178,6 @@
     "./tool-permission-policy": {
       "types": "./dist/tool-permission-policy.d.ts",
       "import": "./dist/tool-permission-policy.js"
-    },
-    "./transcript-entry-contract": {
-      "types": "./dist/transcript-entry-contract.d.ts",
-      "import": "./dist/transcript-entry-contract.js"
     },
     "./transcript-tool-start": {
       "types": "./dist/transcript-tool-start.d.ts",

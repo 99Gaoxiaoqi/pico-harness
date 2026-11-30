@@ -2,7 +2,7 @@ import {
   ISOLATED_HEADLESS_COMPLETION_CONTRACT,
   PromptComposer as HostPromptComposer,
   type PromptLayers,
-} from "@pico/pico-host/prompt-composer";
+} from "./prompt-composer.js";
 import type { GoalManager } from "@pico/runtime/goal-manager";
 import { hostShellDialect } from "@pico/runtime/host-shell";
 import { logger } from "@pico/pico-host/logger";
@@ -16,7 +16,7 @@ export type {
   PromptGoalManager,
   PromptSkillLoader,
   PromptTodoStore,
-} from "@pico/pico-host/prompt-composer";
+} from "./prompt-composer.js";
 
 /** Engine compatibility inputs for Pico Host's prompt assembly policy. */
 export interface PromptComposerOptions {

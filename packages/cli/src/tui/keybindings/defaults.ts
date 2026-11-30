@@ -1,4 +1,4 @@
-import type { KeybindingMap } from "@pico/cli/keybindings-schema";
+import type { KeybindingMap } from "@pico/core/keybindings-schema";
 
 export const DEFAULT_KEYBINDINGS: KeybindingMap = {
   Global: {
