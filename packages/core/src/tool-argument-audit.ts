@@ -2,6 +2,7 @@ import { MAX_TOOL_ARGUMENT_AUDIT_BYTES } from "./tool-recovery-contract.js";
 
 export { MAX_TOOL_ARGUMENT_AUDIT_BYTES };
 const REDACTED = "[REDACTED]";
+/** @process-local-cache 已审计拒绝的 Error 对象标记；Error 实例仅存在于当前进程。 */
 const auditRefusals = new WeakSet<Error>();
 
 /** Only this deterministic, pre-storage audit may mint a dispatch refusal. */

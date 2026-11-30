@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { errorMessage } from "@pico/core/errors";
 import { randomUUID } from "node:crypto";
 import { chmod, mkdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -591,10 +592,6 @@ function isProjectRegistryState(value: unknown): value is ProjectRegistryState {
       (workspace as RegisteredWorkspace).projectId === null ||
       projectIds.has((workspace as RegisteredWorkspace).projectId!),
   );
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function isErrno(error: unknown, code: string): boolean {

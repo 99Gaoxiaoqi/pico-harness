@@ -26,6 +26,7 @@ interface PendingConfirm {
 
 let nextId = 0;
 let queue: readonly PendingConfirm[] = [];
+/** @process-local-cache 全局确认框订阅者集合；随页面/组件树重建。 */
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {

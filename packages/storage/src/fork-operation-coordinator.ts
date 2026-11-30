@@ -1,8 +1,11 @@
-import { createHash } from "node:crypto";
+import { computeBackoffDelay } from "@pico/core";
+import { errorMessage, isNodeCode } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { lstat, mkdir, readFile, rm } from "node:fs/promises";
 import { isAbsolute, join, parse, relative, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { readVersionedJson, writeJsonAtomic } from "./atomic-json.js";
+import { sha256Hex } from "./hash.js";
 import { LeaseConflictError, OwnerLease, type OwnerLeaseRecord } from "./owner-lease.js";
 import {
   isTerminalStorageOperation,
@@ -409,10 +412,11 @@ export class ForkOperationCoordinator {
         });
       }
 
-      const exponentialDelay = Math.min(
-        this.leaseRetryMaxMs,
-        this.leaseRetryInitialMs * 2 ** Math.min(attempts - 1, 30),
-      );
+      const exponentialDelay = computeBackoffDelay({
+        attempt: Math.min(attempts - 1, 30),
+        baseMs: this.leaseRetryInitialMs,
+        maxMs: this.leaseRetryMaxMs,
+      });
       const jitter = 0.5 + clampRandom(this.random());
       const waitMs = Math.max(1, Math.min(deadline - now, Math.round(exponentialDelay * jitter)));
       await delay(waitMs, undefined, options.signal ? { signal: options.signal } : undefined);
@@ -561,7 +565,7 @@ export class ForkOperationCoordinator {
       targetSessionId: operation.targetSessionId,
       stagingDirectory,
       stagedBundlePath,
-      contentSha256: sha256(contents),
+      contentSha256: sha256Hex(contents),
       sizeBytes: contents.byteLength,
     } satisfies ForkPreparedBundle;
     await writeJsonAtomic(this.manifestPath(operation), {
@@ -585,7 +589,7 @@ export class ForkOperationCoordinator {
   ): Promise<ForkPreparedBundle> {
     validateBundleForOperation(bundle, operation);
     const contents = await readRegularFile(bundle.stagedBundlePath);
-    if (contents.byteLength !== bundle.sizeBytes || sha256(contents) !== bundle.contentSha256) {
+    if (contents.byteLength !== bundle.sizeBytes || sha256Hex(contents) !== bundle.contentSha256) {
       throw new ForkOperationConflictError(
         "Frozen fork payload no longer matches its durable bundle manifest",
         "staging_corrupt",
@@ -878,14 +882,6 @@ async function pathExists(path: string): Promise<boolean> {
   }
 }
 
-function sha256(contents: Buffer): string {
-  return createHash("sha256").update(contents).digest("hex");
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
@@ -912,12 +908,4 @@ function assertFinite(value: number, name: string): number {
 function clampRandom(value: number): number {
   if (!Number.isFinite(value)) return 0.5;
   return Math.min(1, Math.max(0, value));
-}
-
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

@@ -1,7 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { constants, type BigIntStats } from "node:fs";
 import { link, lstat, mkdir, open, unlink, type FileHandle } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { sha256Hex } from "./hash.js";
 
 const SHA256_DIGEST_RE = /^[a-f0-9]{64}$/u;
 const READ_CHUNK_BYTES = 64 * 1024;
@@ -258,7 +261,7 @@ export class EvidenceBlobStore {
     const bytes = Buffer.from(content, "utf8");
     const ref: EvidenceBlobRef = {
       algorithm: "sha256",
-      digest: sha256(bytes),
+      digest: sha256Hex(bytes),
       sizeBytes: bytes.byteLength,
       encoding: "utf8",
     };
@@ -423,7 +426,7 @@ export class EvidenceBlobStore {
           `expected ${ref.sizeBytes} bytes, found ${bytes.byteLength}`,
         );
       }
-      const actualDigest = sha256(bytes);
+      const actualDigest = sha256Hex(bytes);
       if (actualDigest !== ref.digest) {
         throw this.integrityError(ref, directory, `expected ${ref.digest}, found ${actualDigest}`);
       }
@@ -710,10 +713,6 @@ function noFollowFlag(): number {
     : 0;
 }
 
-function sha256(bytes: Uint8Array): string {
-  return createHash("sha256").update(bytes).digest("hex");
-}
-
 function fileVersionKey(stats: BigIntStats): string {
   return [stats.dev, stats.ino, stats.size, stats.mtimeNs, stats.ctimeNs].map(String).join(":");
 }
@@ -735,10 +734,6 @@ function isUtf8ContinuationByte(byte: number): boolean {
   return (byte & 0xc0) === 0x80;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isMissing(error: unknown): boolean {
   return (error as NodeJS.ErrnoException).code === "ENOENT";
 }
@@ -755,8 +750,4 @@ function isSymlinkOpenError(error: unknown): boolean {
 function isUnsupportedDirectorySync(error: unknown): boolean {
   const code = (error as NodeJS.ErrnoException).code;
   return new Set(["EACCES", "EINVAL", "EISDIR", "ENOTSUP", "EPERM"]).has(code ?? "");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

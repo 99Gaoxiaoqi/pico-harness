@@ -105,7 +105,7 @@ export function Button({
 }: {
   title: string;
   onPress: () => void;
-  reason?: string;
+  reason?: string | undefined;
   secondary?: boolean;
   quiet?: boolean;
   reasonDetail?: boolean;

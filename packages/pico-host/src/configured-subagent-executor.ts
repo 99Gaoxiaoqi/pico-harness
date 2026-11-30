@@ -69,6 +69,7 @@ export interface CreateConfiguredSubagentExecutorOptions {
   readonly executeChild: AgentRuntime["execute"];
   readonly catalog?: ConfiguredSubagentCatalogPort;
 }
+/** @process-local-lock 本进程仍在执行的 configured child；durable 会话/run 在 storage，重启后重建。 */
 const continuingChildren = new Set<string>();
 
 /** Reuses durable Session + RuntimeRun and the existing worktree lifecycle, without another loop. */

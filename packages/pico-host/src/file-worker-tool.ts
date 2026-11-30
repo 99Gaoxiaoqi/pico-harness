@@ -5,7 +5,7 @@ import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url";
 import { parseToolResultArchiveRef } from "@pico/runtime/tool-result-archive";
 import { ToolAccesses } from "@pico/runtime/tool-access";
-import { scheduleDeadline } from "@pico/runtime/deadline";
+import { scheduleDeadline } from "@pico/core/async";
 import type { BaseTool, ToolExecutionContext } from "./tool-registry-contract.js";
 import { NO_FILE_SIDE_EFFECTS } from "./tool-registry-contract.js";
 import type { WorkspaceRoots } from "./workspace-roots.js";

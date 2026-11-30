@@ -52,6 +52,7 @@ export class CodeCellAdmission {
   }
 }
 
+/** @process-local-lock 存活 runtime 所有者的准入记录；跨 Registry 重建保持，进程重启后重建。 */
 const ownerAdmissions = new WeakMap<object, CodeCellAdmission>();
 
 /** Stable live-runtime ownership survives Registry rebuilds without blocking other Sessions. */

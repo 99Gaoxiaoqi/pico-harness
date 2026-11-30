@@ -13,9 +13,9 @@ export interface WorkbarPanelHostProps {
   readonly instanceId: string;
   readonly active: boolean;
   readonly readOnly: boolean;
-  readonly terminalTitle?: string;
-  readonly inspectorTab?: "timeline" | "overview";
-  readonly onInspectorTabChange?: (tab: "timeline" | "overview") => void;
+  readonly terminalTitle?: string | undefined;
+  readonly inspectorTab?: "timeline" | "overview" | undefined;
+  readonly onInspectorTabChange?: ((tab: "timeline" | "overview") => void) | undefined;
 }
 
 export interface WorkbarScope {

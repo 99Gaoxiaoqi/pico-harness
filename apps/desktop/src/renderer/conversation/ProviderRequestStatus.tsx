@@ -61,15 +61,15 @@ export function ProviderFailureCard({
   providerDetail,
   diagnosticText,
 }: {
-  readonly notice?: ProviderRetryNotice;
-  readonly httpStatus?: number;
+  readonly notice?: ProviderRetryNotice | undefined;
+  readonly httpStatus?: number | undefined;
   readonly title: string;
   readonly canRetry: boolean;
   readonly onRetry: () => void;
   readonly onDiagnostics: () => void;
-  readonly failureDetail?: string;
-  readonly providerDetail?: string;
-  readonly diagnosticText?: string;
+  readonly failureDetail?: string | undefined;
+  readonly providerDetail?: string | undefined;
+  readonly diagnosticText?: string | undefined;
 }) {
   const [copyStatus, setCopyStatus] = React.useState("");
   const detail = failureDetail ?? providerFailureDescription(notice, httpStatus);

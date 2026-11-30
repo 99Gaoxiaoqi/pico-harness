@@ -1,4 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import {
   DEFAULT_EVENT_LOG_RETENTION_POLICY,
   allowsEventLogWrite,
@@ -530,7 +532,7 @@ function readStorageStatusLocked(
   addGroupedBytes(database, breakdowns, "controlBytes", controlByteQueries());
 
   const blobRefs = readBlobReferences(database);
-  const blobTotals = attributeExclusiveBlobBytes(database, breakdowns, blobRefs);
+  const blobTotals = attributeExclusiveBlobBytes(breakdowns, blobRefs);
   const sessions = rows.map((row): EventLogSessionStorageStatus => {
     const sessionId = requireString(row["session_id"], "sessions.session_id");
     const breakdown = breakdowns.get(sessionId)!;
@@ -1049,7 +1051,6 @@ function extractBlobReferences(sessionId: string, value: unknown): BlobReference
 }
 
 function attributeExclusiveBlobBytes(
-  database: DatabaseSync,
   breakdowns: Map<string, MutableBreakdown>,
   snapshots: BlobReferenceSnapshot,
 ): { readonly sharedBytes: number } {
@@ -1325,12 +1326,4 @@ function safeAdd(left: number, right: number, field: string): number {
   const sum = left + right;
   if (!Number.isSafeInteger(sum)) throw new RangeError(`${field} exceeds safe integer range`);
   return sum;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

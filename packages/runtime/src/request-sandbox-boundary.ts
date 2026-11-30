@@ -1,4 +1,5 @@
 import type { ToolDefinition } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import {
   MAX_SANDBOX_BOUNDARY_FILESYSTEM_ENTRIES,
   MAX_SANDBOX_BOUNDARY_PATH_CHARS,
@@ -194,10 +195,6 @@ function optionalNonEmptyString(input: unknown, field: string): string | undefin
     throw new Error(`request_sandbox_boundary handler returned an invalid ${field}.`);
   }
   return input.trim();
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function hasUnexpectedKeys(record: Record<string, unknown>, allowed: readonly string[]): boolean {

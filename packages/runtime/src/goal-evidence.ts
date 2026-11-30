@@ -34,14 +34,16 @@ export interface GoalEvidenceTool {
   readonly excerpt: string;
   readonly truncated: boolean;
   readonly projectionMode: "full" | "preview" | "synthetic";
-  readonly executionFacts?: ForegroundProcessFacts;
-  readonly recoveryClassification?: "indeterminate" | "not_dispatched";
-  readonly start?: {
-    readonly eventId: string;
-    readonly sequence: number;
-    readonly argumentsJson: string;
-    readonly argumentsTruncated: boolean;
-  };
+  readonly executionFacts?: ForegroundProcessFacts | undefined;
+  readonly recoveryClassification?: "indeterminate" | "not_dispatched" | undefined;
+  readonly start?:
+    | {
+        readonly eventId: string;
+        readonly sequence: number;
+        readonly argumentsJson: string;
+        readonly argumentsTruncated: boolean;
+      }
+    | undefined;
 }
 
 export interface GoalEvidenceMessage {
@@ -57,16 +59,16 @@ export interface GoalEvidenceMessage {
 export interface GoalEvidenceRunSlice {
   readonly throughSequence: number;
   readonly identity: {
-    readonly started?: GoalEvidenceRunAnchor;
-    readonly terminal?: GoalEvidenceRunAnchor;
+    readonly started?: GoalEvidenceRunAnchor | undefined;
+    readonly terminal?: GoalEvidenceRunAnchor | undefined;
   };
   readonly tools: readonly GoalEvidenceTool[];
   readonly messages: readonly GoalEvidenceMessage[];
-  readonly finalReply?: GoalEvidenceMessage;
+  readonly finalReply?: GoalEvidenceMessage | undefined;
   readonly toolResultCount: number;
   readonly messageCount: number;
   readonly incompleteToolCallCount: number;
-  readonly latestPotentialMutationSequence?: number;
+  readonly latestPotentialMutationSequence?: number | undefined;
   readonly potentialMutationCount: number;
   readonly potentialMutations: readonly {
     readonly eventId: string;

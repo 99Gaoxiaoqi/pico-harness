@@ -1,4 +1,5 @@
 import type { DurableTranscriptEvent, ToolResultEnvelope } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { projectTranscriptEvents, type TranscriptEvent } from "./transcript-event-store.js";
 
 export interface CanonicalTranscriptToolResult {
@@ -201,10 +202,6 @@ function parseJsonObject(text: string): Record<string, unknown> | undefined {
   } catch {
     return undefined;
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function stringField(value: Record<string, unknown>, key: string): string | undefined {

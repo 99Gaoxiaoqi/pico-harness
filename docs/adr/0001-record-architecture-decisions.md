@@ -33,7 +33,8 @@ PR 描述里。结果是同一约束被不同文档重复解释，冲突时无�
    功能决策仍可在 `docs/decisions/`，但涉及上述触发条件时必须引用对应 ADR。
 6. PR/评审检查项（轻量）：
    - 本次改动是否新增了跨层边？若是，ADR 编号：\_\_
-   - 是否新增进程内可变状态？重建来源：\_\_
+   - 是否新增进程内可变状态？分类（`@process-local-cache` / `@process-local-lock` /
+     `@durable-authority`）：\_\_；重建来源：\_\_
    - 是否新增第二套实现？删除计划：\_\_
 
 ## 初始 ADR 索引
@@ -51,7 +52,8 @@ PR 描述里。结果是同一约束被不同文档重复解释，冲突时无�
 | [0010](./0010-runtime-base-product-adapters.md)      | Runtime 基类 + pico-host 产品适配器         | Accepted           |
 | [0011](./0011-enforceable-architecture-gates.md)     | 可执行架构门禁与活体不变量                  | Accepted           |
 | [0012](./0012-core-pure-primitives.md)               | core 承载无依赖纯原语                       | Accepted           |
-| [0013](./0013-memory-experience-domain-ownership.md) | 记忆/经验四域所有权（执行学习并为证据子域） | Proposed（待确认） |
+| [0013](./0013-process-local-state-classification.md) | 进程级共享状态分类与标记                    | Accepted           |
+| [0014](./0014-memory-experience-domain-ownership.md) | 记忆/经验四域所有权（执行学习并为证据子域） | Proposed（待确认） |
 
 ## 后果
 

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { computeBackoffDelay } from "@pico/core";
 import { deterministicFingerprint, wakeIdFor } from "@pico/core/agent-graph-identities";
 import type {
   AgentGraphRecord,
@@ -630,7 +631,7 @@ function stableId(prefix: string, wakeId: string, attemptNumber: number): string
 }
 
 function defaultRetryDelayMs(attemptNumber: number): number {
-  return Math.min(60_000, 1_000 * 2 ** Math.min(Math.max(0, attemptNumber - 1), 6));
+  return computeBackoffDelay({ attempt: attemptNumber - 1, baseMs: 1_000, maxMs: 60_000 });
 }
 
 function requireId(value: string, field: string): string {

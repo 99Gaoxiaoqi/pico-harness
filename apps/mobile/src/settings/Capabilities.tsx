@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { usePico } from "../store";
 import { Button, Card, Chips, Detail, Field, Label, s } from "../ui";

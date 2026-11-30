@@ -1,4 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
+import { waitForDelay } from "@pico/core/async";
+import { isNodeCode } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { lstat, mkdir, readFile, rename, rm } from "node:fs/promises";
 import { hostname } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -107,7 +110,7 @@ export class OwnerLease {
       let current = await readLeaseRecord(this.ownerPath);
       if (current?.leaseId !== this.leaseId) {
         for (let attempt = 0; attempt < 5 && current === undefined; attempt += 1) {
-          await new Promise((resolve) => setTimeout(resolve, 100 * (attempt + 1)));
+          await waitForDelay(100 * (attempt + 1));
           current = await readLeaseRecord(this.ownerPath);
           if (current?.leaseId === this.leaseId) return;
         }
@@ -430,9 +433,7 @@ async function readLeaseRecord(path: string): Promise<OwnerLeaseRecord | undefin
         "code" in error &&
         TRANSIENT_RECORD_READ_CODES[String(error.code)]
       ) {
-        const retryDelay = Promise.withResolvers<void>();
-        setTimeout(retryDelay.resolve, 10 * (attempt + 1));
-        await retryDelay.promise;
+        await waitForDelay(10 * (attempt + 1));
         continue;
       }
       throw error;
@@ -485,10 +486,6 @@ function isProcessAlive(pid: number): boolean {
   }
 }
 
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
-}
-
 async function pathExists(path: string): Promise<boolean> {
   try {
     await lstat(path);
@@ -497,8 +494,4 @@ async function pathExists(path: string): Promise<boolean> {
     if (isNodeCode(error, "ENOENT")) return false;
     throw error;
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

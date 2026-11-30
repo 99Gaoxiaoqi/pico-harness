@@ -4,7 +4,7 @@ import type { ApprovalView } from "../model.js";
 /** Preserve the same authorized scope and preview on live notifications and replay. */
 export function parseDesktopToolApproval(
   payload: unknown,
-  context: { readonly runId: string; readonly sessionId?: string },
+  context: { readonly runId: string; readonly sessionId?: string | undefined },
 ): ApprovalView | undefined {
   const approval = parseApprovalRequestedPayload(payload);
   if (!approval || approval.kind === "plan" || approval.runId !== context.runId) return undefined;

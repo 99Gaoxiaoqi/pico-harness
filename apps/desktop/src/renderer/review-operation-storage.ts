@@ -13,6 +13,7 @@ export interface ReviewOperationStoragePort {
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
 }
+/** @process-local-cache 无 window 环境的内存回退；浏览器 durable 源是 localStorage。 */
 const memory = new Map<string, string>();
 const serverStorage: ReviewOperationStoragePort = {
   getItem: (key) => memory.get(key) ?? null,

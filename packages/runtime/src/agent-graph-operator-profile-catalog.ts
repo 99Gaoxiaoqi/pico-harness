@@ -1,4 +1,5 @@
 import type { RuntimeSubagentPresetContract, SubagentProfile } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import {
   SUBAGENT_CAPABILITIES,
   requireSubagentCapability,
@@ -346,10 +347,6 @@ function assertExactKeys(value: Record<string, unknown>, keys: readonly string[]
   ) {
     throw new Error("Agent Graph Operator profile snapshot has unexpected fields");
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Presets have fixed IDs; legacy YAML/built-in choices retain their own selectors. */

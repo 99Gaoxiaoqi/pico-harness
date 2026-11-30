@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type {
-  PersistedGoalState as GoalState,
-  PersistedGoalContinuationIntent as GoalContinuationIntent,
-  PersistedGoalExecutionRef as GoalExecutionRef,
+import {
+  computeBackoffDelay,
+  type PersistedGoalState as GoalState,
+  type PersistedGoalContinuationIntent as GoalContinuationIntent,
+  type PersistedGoalExecutionRef as GoalExecutionRef,
 } from "@pico/core";
 import type { GoalManager, GoalEvaluation } from "@pico/runtime/goal-manager";
 import type { GoalEvidenceTrace } from "@pico/runtime/goal-evaluator";
@@ -360,10 +361,11 @@ export class GoalContinuationCoordinator {
   }
   private scheduleWait(lane: Lane): void {
     if (this.closed || lane.timer) return;
-    const delay = Math.min(
-      (this.deps.initialWaitMs ?? 5_000) * 2 ** Math.min(6, Math.max(0, lane.waitCount - 1)),
-      300_000,
-    );
+    const delay = computeBackoffDelay({
+      attempt: Math.min(6, Math.max(0, lane.waitCount - 1)),
+      baseMs: this.deps.initialWaitMs ?? 5_000,
+      maxMs: 300_000,
+    });
     lane.timer = setTimeout(() => {
       lane.timer = undefined;
       void this.deps
@@ -435,6 +437,7 @@ export class GoalContinuationCoordinator {
           lane.waitCount = 1;
           this.scheduleWait(lane);
         }
+        return;
       },
     );
     if (completion) await this.finish(workspace, sessionId, completion);

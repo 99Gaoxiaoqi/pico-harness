@@ -5,9 +5,9 @@ export function CurrentModelHistory({
   loading,
   error,
 }: {
-  context?: RuntimeSessionContextSnapshot;
-  loading?: boolean;
-  error?: string;
+  context?: RuntimeSessionContextSnapshot | undefined;
+  loading?: boolean | undefined;
+  error?: string | undefined;
 }) {
   const history = context?.modelHistory;
   return (

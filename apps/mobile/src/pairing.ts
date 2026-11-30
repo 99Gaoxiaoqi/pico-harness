@@ -114,10 +114,10 @@ export class RecoverablePairing {
   private epoch = 0;
   private cancellation = 0;
   private starting = false;
-  private startingGatewayId?: string;
+  private startingGatewayId: string | undefined;
   private foreground = true;
   private tail: Promise<unknown> = Promise.resolve();
-  private operation?: { epoch: number; promise: Promise<SavedHost | undefined> };
+  private operation: { epoch: number; promise: Promise<SavedHost | undefined> } | undefined;
   constructor(
     private readonly storage: SecurePort,
     private readonly port: PairingPort,

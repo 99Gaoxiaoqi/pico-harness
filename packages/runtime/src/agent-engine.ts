@@ -65,8 +65,8 @@ import {
 import type { GoalManager } from "@pico/runtime/goal-manager";
 import type { AgentRunOutcome, AgentRunStopReason } from "./runtime-contract.js";
 export type { AgentRunOutcome, AgentRunStopReason } from "./runtime-contract.js";
-import { Tracer, truncate, type Span } from "./trace.js";
-import { createToolResultEnvelope, type ToolResultEnvelope } from "@pico/core";
+import { Tracer, type Span } from "./trace.js";
+import { createToolResultEnvelope, truncateCodePoints, type ToolResultEnvelope } from "@pico/core";
 import type { CanonicalTranscriptToolStart } from "@pico/core/transcript-tool-start";
 import { PlanHandoffController } from "@pico/runtime/plan-handoff";
 
@@ -77,7 +77,7 @@ import {
   snapshotToolDefinitions,
 } from "@pico/runtime/prompt-cache";
 
-import { raceWithDeadline } from "@pico/runtime/deadline";
+import { raceWithDeadline } from "@pico/core/async";
 
 /**
  * 工具批次 settle 兜底超时:仅依赖工具协作收口(settleOnAbort/Promise.allSettled)
@@ -249,7 +249,7 @@ function toolProtocolFailureFrom(error: unknown, signal?: AbortSignal): ToolProt
   const detail = error instanceof Error ? error.message : String(error);
   return {
     status: "interrupted",
-    reason: `工具批次异常中止: ${truncate(detail, 500)}`,
+    reason: `工具批次异常中止: ${truncateCodePoints(detail, 500)}`,
   };
 }
 
@@ -376,12 +376,10 @@ export interface AgentEngineOptions {
     | ((messages: readonly Message[]) => Promise<RequestContextFacts["memoryRecall"]>)
     | undefined;
   /**
-   * 当前模型的原生思考档位。
-   * 控制 provider 向模型发送 reasoning_effort / thinking.budget_tokens 参数。
-   * 此字段在 engine 层仅用于子代理继承;provider 的实际参数注入在构造时已完成。
+   * 当前模型的原生思考档位；由宿主在构造 Provider 时注入实际参数，engine 不再读取。
    */
   thinkingEffort?: string | undefined;
-  /** 当前主会话的稳定模型路由标识。 */
+  /** 当前主会话的稳定模型路由标识；由宿主解析 Provider，engine 不再读取。 */
   modelRouteId?: string | undefined;
   /** Runtime-owned dynamic collaboration mode. */
   collaborationMode?: (() => "agent" | "plan" | "research") | undefined;
@@ -505,8 +503,6 @@ export class AgentEngine {
   private readonly systemPrompt: string;
   private readonly systemPromptFactory?: (() => Promise<string>) | undefined;
   private readonly promptLayersFactory?: AgentEngineOptions["promptLayersFactory"] | undefined;
-  private readonly thinkingEffort: string;
-  private readonly modelRouteId?: string | undefined;
   private readonly contextBudget?: ContextBudget | undefined;
   private readonly contextRouteIdentity: string | undefined;
   private compactionAttemptedThisRun = false;
@@ -584,8 +580,6 @@ export class AgentEngine {
     this.systemPromptFactory = opts.systemPromptFactory;
     this.promptLayersFactory = opts.promptLayersFactory;
     this.memoryRecallContext = opts.memoryRecallContext;
-    this.thinkingEffort = opts.thinkingEffort ?? "off";
-    this.modelRouteId = opts.modelRouteId;
     this.contextBudget = opts.contextBudget;
     this.memoryHooks = opts.memoryHooks;
     this.contextRouteIdentity = opts.contextRouteIdentity;
@@ -2189,9 +2183,9 @@ export class AgentEngine {
       try {
         toolSpan?.addAttributes({
           isError: result.isError,
-          outputPreview: truncate(message.content, 500),
+          outputPreview: truncateCodePoints(message.content, 500),
           rawOutputPreview:
-            finalOutput === result.output ? undefined : truncate(result.output, 500),
+            finalOutput === result.output ? undefined : truncateCodePoints(result.output, 500),
         });
       } catch (error) {
         this.diagnostics.warn(
@@ -2437,7 +2431,7 @@ function recordLlmResponse(span: Span | undefined, response: Message): void {
 function recordTraceError(span: Span | undefined, error: unknown): void {
   span?.addAttributes({
     isError: true,
-    outputPreview: truncate(error instanceof Error ? error.message : String(error), 500),
+    outputPreview: truncateCodePoints(error instanceof Error ? error.message : String(error), 500),
   });
 }
 

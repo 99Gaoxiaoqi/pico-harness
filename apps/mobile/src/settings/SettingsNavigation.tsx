@@ -1,4 +1,3 @@
-import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { color, Label, s } from "../ui";
 
@@ -11,7 +10,7 @@ export function SettingsRow({
   title: string;
   description?: string;
   onPress: () => void;
-  reason?: string;
+  reason?: string | undefined;
 }) {
   return (
     <Pressable

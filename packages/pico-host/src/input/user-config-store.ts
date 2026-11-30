@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { waitForDelay } from "@pico/runtime/deadline";
+import { isRecord } from "@pico/core/json";
+import { waitForDelay } from "@pico/core/async";
 import {
   chmod,
   link,
@@ -70,9 +71,9 @@ export interface UserConfigWriteOptions {
 }
 
 export interface UserConfigStoreOptions {
-  readonly picoHome?: string;
-  readonly lockTimeoutMs?: number;
-  readonly staleLockMs?: number;
+  readonly picoHome?: string | undefined;
+  readonly lockTimeoutMs?: number | undefined;
+  readonly staleLockMs?: number | undefined;
 }
 
 export class UserConfigRevisionConflictError extends Error {
@@ -731,10 +732,6 @@ function isUnsupportedDirectorySync(error: unknown): boolean {
 
 function configError(configPath: string, field: string, detail: string): Error {
   return new Error(`${configPath}: ${field} ${detail}`);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isErrnoCode(error: unknown, code: string): boolean {

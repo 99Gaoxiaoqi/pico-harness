@@ -28,9 +28,13 @@ export async function startRuntimeHostCandidate(
   if (!owner) return { kind: "loser" };
   const host = await RuntimeHostKernel.start({
     owner,
-    idleGraceMs: options.idleGraceMs,
-    handshakeTimeoutMs: options.handshakeTimeoutMs,
-    operationDeadlineMs: options.operationDeadlineMs,
+    ...(options.idleGraceMs === undefined ? {} : { idleGraceMs: options.idleGraceMs }),
+    ...(options.handshakeTimeoutMs === undefined
+      ? {}
+      : { handshakeTimeoutMs: options.handshakeTimeoutMs }),
+    ...(options.operationDeadlineMs === undefined
+      ? {}
+      : { operationDeadlineMs: options.operationDeadlineMs }),
   });
   return { kind: "winner", host };
 }

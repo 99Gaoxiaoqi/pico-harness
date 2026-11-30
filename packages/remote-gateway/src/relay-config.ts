@@ -22,9 +22,9 @@ import {
 
 export interface ConfigureRelayGatewayInput {
   readonly relayUrl: string;
-  readonly invitation?: string;
-  readonly workspaces: readonly { readonly path: string; readonly name?: string }[];
-  readonly runtimeHostRootPath?: string;
+  readonly invitation?: string | undefined;
+  readonly workspaces: readonly { readonly path: string; readonly name?: string | undefined }[];
+  readonly runtimeHostRootPath?: string | undefined;
 }
 export interface GatewayConfigurationSummary {
   readonly configured: boolean;

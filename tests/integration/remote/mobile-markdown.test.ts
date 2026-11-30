@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { RuntimeMediaReference } from "@pico/protocol/mobile";
+import { registeredMedia, type RuntimeMediaReference } from "@pico/protocol/mobile";
 import {
   parseMarkdown,
   referencedMediaIds,
-  registeredMedia,
   type MarkdownBlock,
   type MarkdownInline,
 } from "../../../apps/mobile/src/markdown.js";

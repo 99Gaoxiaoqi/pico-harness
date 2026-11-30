@@ -233,6 +233,7 @@ export function ConversationComposer({
     [onValueChange, value],
   );
   const commandMenu = useCommandSuggestions(value, onValueChange, commands, resources, editableRef);
+  const { ref: commandInputRef, ...commandInputProps } = commandMenu.inputProps;
   const statusId = useId();
   const canSubmit =
     (value.trim().length > 0 || files.length > 0) &&
@@ -383,7 +384,8 @@ export function ConversationComposer({
         elevation="none"
         input={
           <ChatComposerInput
-            {...commandMenu.inputProps}
+            {...commandInputProps}
+            {...(commandInputRef ? { ref: commandInputRef } : {})}
             handleRef={editorRef}
             className="pico-chat-input"
             value={value}
@@ -439,9 +441,10 @@ export function ConversationComposer({
                 isLabelHidden
                 variant="ghost"
                 size="sm"
-                value={selectedOption}
+                hasClear={false}
+                {...(selectedOption === undefined ? {} : { value: selectedOption })}
                 isDisabled={disabled || !onOptionChange}
-                onChange={onOptionChange}
+                {...(onOptionChange ? { onChange: onOptionChange } : {})}
                 options={options.map(({ value, label }) => ({ value, label }))}
               />
             )}
@@ -456,6 +459,7 @@ export function ConversationComposer({
                 isLabelHidden
                 variant="ghost"
                 size="sm"
+                hasClear={false}
                 value={effectiveBehavior}
                 isDisabled={disabled || !onBehaviorChange}
                 onChange={(next) => onBehaviorChange?.(next as ComposerBehavior)}

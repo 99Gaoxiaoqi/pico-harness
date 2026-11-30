@@ -1,7 +1,7 @@
 import type { RuntimeExecutionSummary } from "@pico/protocol";
 import { useState } from "react";
 
-type Slice = { id: string; label: string; value?: number; color: string };
+type Slice = { id: string; label: string; value?: number | undefined; color: string };
 const valid = (value?: number): value is number =>
   value !== undefined && Number.isFinite(value) && value >= 0;
 const tokens = (value?: number) => (valid(value) ? value.toLocaleString("zh-CN") : "未知");
@@ -136,7 +136,12 @@ export function ExecutionUsageSummary({ summary }: { summary: RuntimeExecutionSu
         },
       ]
     : [
-        { id: "input", label: "输入", value: summary.inputTokens, color: "--inspector-teal" },
+        {
+          id: "input",
+          label: "输入",
+          value: summary.inputTokens,
+          color: "--inspector-teal",
+        },
         {
           id: "output",
           label: "输出（含推理）",

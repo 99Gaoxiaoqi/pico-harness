@@ -2,15 +2,29 @@
 
 从仓库根目录运行。构建和 CI 的稳定入口见根 `package.json`。
 
-| 位置                                       | 负责内容                                                |
-| ------------------------------------------ | ------------------------------------------------------- |
-| `run-integration-tests.mjs`                | 递归发现集成测试，按稳定顺序串行运行；支持名称/路径筛选 |
-| `check-*.mjs`                              | 存储能力与架构依赖检查                                  |
-| `build-*.mjs`、`verify-*.mjs`              | 跨平台 sandbox 构建与包资源校验                         |
-| `run-desktop-forge.mjs`                    | Desktop 开发与打包入口                                  |
-| `model-pricing/`、`sync-model-pricing.mjs` | 价格快照与生成数据同步                                  |
-| `terminal-bench/`                          | 独立 benchmark 运行、采集与校验                         |
-| `diagnostics/`                             | 手动诊断与压力复现，不由常规测试自动执行                |
+| 位置                                                 | 负责内容                                                |
+| ---------------------------------------------------- | ------------------------------------------------------- |
+| `run-integration-tests.mjs`                          | 递归发现集成测试，按稳定顺序串行运行；支持名称/路径筛选 |
+| `check-*.mjs`                                        | 存储能力、架构依赖与生成物 freshness 检查               |
+| `build-*.mjs`、`verify-*.mjs`                        | 跨平台 sandbox 构建与包资源校验                         |
+| `run-desktop-forge.mjs`                              | Desktop 开发与打包入口                                  |
+| `model-pricing/`、`sync-model-pricing.mjs`           | 价格快照与生成数据同步                                  |
+| `model-capabilities/`、`sync-model-capabilities.mjs` | 能力目录快照与生成数据同步                              |
+| `terminal-bench/`                                    | 独立 benchmark 运行、采集与校验                         |
+| `diagnostics/`                                       | 手动诊断与压力复现，不由常规测试自动执行                |
+
+## 生成物 freshness
+
+`npm run check:freshness`（`check-generated-freshness.mjs`）让每个被跟踪的生成物用
+`--check` 重新生成到内存并逐字节比较，过期即失败并打印文件名与重建命令。CI 在 `npm test` 前运行它，工程测试
+`tests/integration/engineering/generated-artifact-freshness.test.ts` 校验覆盖面。
+
+- `node scripts/sync-model-pricing.mjs --check`：从 `scripts/model-pricing/snapshot.json` 离线重建。
+- `node scripts/sync-model-capabilities.mjs --check`：从 `scripts/model-capabilities/snapshot.json` 离线重建。
+  两者加 `--refresh` 才联网刷新 models.dev 快照。
+- `node scripts/build-astryx-theme.mjs --check`：重新构建 Astryx 主题并比较 `pico.css`/`pico.js`/`pico.d.ts`。
+
+手工修改生成物会让门禁失败；先改生成器或快照，再运行对应命令重建。
 
 测试入口：
 

@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { raceWithDeadline } from "./deadline.js";
+import { raceWithDeadline } from "@pico/core/async";
 import { isWindows } from "./host-shell.js";
 
 const TASKKILL_TIMEOUT_MS = 1_000;

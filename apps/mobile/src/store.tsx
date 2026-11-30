@@ -29,17 +29,17 @@ import { clearHostLocalData } from "./local-data";
 
 type Store = RuntimePort & {
   hosts: SavedHost[];
-  host?: SavedHost;
-  workspace?: Workspace;
+  host?: SavedHost | undefined;
+  workspace?: Workspace | undefined;
   workspaces: Workspace[];
   phase: ConnectionPhase;
   connected: boolean;
   generation: number;
   syncRevision: number;
-  capabilities?: RemoteCapabilities;
-  error?: string;
-  errorInfo?: ConnectionIssue;
-  pairing?: PairingProgress;
+  capabilities?: RemoteCapabilities | undefined;
+  error?: string | undefined;
+  errorInfo?: ConnectionIssue | undefined;
+  pairing?: PairingProgress | undefined;
   connect: (host: SavedHost) => Promise<void>;
   disconnect: () => void;
   chooseWorkspace: (workspace: Workspace) => void;
@@ -56,7 +56,7 @@ type Store = RuntimePort & {
   perform: (task: () => Promise<unknown>) => Promise<void>;
   onFrame: (listener: (frame: RuntimeSessionSubscriptionFrame) => void) => () => void;
   onNotification: (listener: (event: RuntimeNotification) => void) => () => void;
-  client?: RemoteRuntimeClient;
+  client?: RemoteRuntimeClient | undefined;
   requestWithSecrets: <M extends RemoteMethod>(
     method: M,
     params: RemoteParams<M>,

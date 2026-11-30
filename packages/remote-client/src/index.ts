@@ -1,3 +1,4 @@
+import { computeBackoffDelay } from "@pico/core/backoff";
 import {
   isRuntimeTerminalFrame,
   type RuntimeTerminalFrame,
@@ -55,18 +56,20 @@ export interface RemoteSocket {
 export interface RemoteClientOptions {
   publicUrl: string;
   deviceToken: string;
-  gatewayId?: string;
-  relay?: RemoteRelayEndpoint;
-  randomBytes?: RelayRandomBytes;
-  fetch?: typeof fetch;
-  createWebSocket?: (url: string, headers: Readonly<Record<string, string>>) => RemoteSocket;
-  onState?: (state: RemoteConnectionState, error?: RemoteProtocolError) => void;
-  makeRequestId?: () => string;
+  gatewayId?: string | undefined;
+  relay?: RemoteRelayEndpoint | undefined;
+  randomBytes?: RelayRandomBytes | undefined;
+  fetch?: typeof fetch | undefined;
+  createWebSocket?:
+    | ((url: string, headers: Readonly<Record<string, string>>) => RemoteSocket)
+    | undefined;
+  onState?: ((state: RemoteConnectionState, error?: RemoteProtocolError) => void) | undefined;
+  makeRequestId?: (() => string) | undefined;
 }
 export interface RemoteRequestOptions {
-  workspaceId?: string;
-  idempotencyKey?: string;
-  secretEdits?: RemoteSecretEdits;
+  workspaceId?: string | undefined;
+  idempotencyKey?: string | undefined;
+  secretEdits?: RemoteSecretEdits | undefined;
 }
 export type RemotePairingTransportOptions = Pick<
   RemoteClientOptions,
@@ -188,7 +191,7 @@ async function jsonRequest(
     const response = await fetcher(origin(publicUrl) + path, {
       method,
       headers,
-      body: payload,
+      ...(payload === undefined ? {} : { body: payload }),
       redirect: "error",
       signal: controller.signal,
     });
@@ -275,7 +278,7 @@ export class RemoteRuntimeClient {
     if (options.relay) {
       this.#relay = new RelayTransport({
         relay: options.relay,
-        randomBytes: options.randomBytes,
+        ...(options.randomBytes === undefined ? {} : { randomBytes: options.randomBytes }),
         createWebSocket: options.createWebSocket ?? defaultSocket,
         onFatal: (error) => this.#block("incompatible", error),
       });
@@ -586,7 +589,8 @@ export class RemoteRuntimeClient {
   #scheduleReconnect(): void {
     if (this.#closed || !this.#foreground || this.#reconnectTimer) return;
     const delay =
-      Math.min(30_000, 1000 * 2 ** Math.min(this.#attempt++, 5)) * (0.9 + Math.random() * 0.2);
+      computeBackoffDelay({ attempt: this.#attempt++, baseMs: 1_000, maxMs: 30_000 }) *
+      (0.9 + Math.random() * 0.2);
     this.#reconnectTimer = setTimeout(() => {
       this.#reconnectTimer = undefined;
       void this.connect().catch(() => undefined);
@@ -689,8 +693,8 @@ export class RemoteRuntimeClient {
     // to the listener. Never accumulate an entire workspace history in one array.
     if (subscription.resolve) {
       subscription.resolve({ ...first, hasMore: false });
-      subscription.resolve = undefined;
-      subscription.reject = undefined;
+      delete subscription.resolve;
+      delete subscription.reject;
       clearTimeout(subscription.timer);
       for (const event of first.events) {
         subscription.seen.add(event.eventId);
@@ -731,7 +735,7 @@ export class RemoteRuntimeClient {
     const subscription: Subscription = {
       id: requestId(),
       workspaceId: params.workspaceId,
-      lastEventId: params.afterEventId,
+      ...(params.afterEventId === undefined ? {} : { lastEventId: params.afterEventId }),
       listener,
       seen: new Set(),
       pending: [],
@@ -841,7 +845,13 @@ export class RemoteRuntimeClient {
     const value = await pairingRequest(
       checked.publicUrl,
       fetcher,
-      { ...transport, relay: checked.relay },
+      {
+        ...(transport.randomBytes === undefined ? {} : { randomBytes: transport.randomBytes }),
+        ...(transport.createWebSocket === undefined
+          ? {}
+          : { createWebSocket: transport.createWebSocket }),
+        ...(checked.relay === undefined ? {} : { relay: checked.relay }),
+      },
       (fetcher) =>
         jsonRequest(fetcher, checked.publicUrl, "/v1/pairings", undefined, {
           version: 1,

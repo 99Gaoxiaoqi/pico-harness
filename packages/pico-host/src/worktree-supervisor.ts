@@ -1,5 +1,6 @@
 /** Pico Host lifecycle owner for isolated Git worktree tasks. */
 import { execFile } from "node:child_process";
+import { errorMessage } from "@pico/core/errors";
 import { randomBytes } from "node:crypto";
 import { mkdir, realpath, stat } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
@@ -13,7 +14,7 @@ import {
   hardenGitArgs,
   UNSAFE_GIT_DRIVER_CONFIG_PATTERN,
 } from "@pico/runtime/git-safety";
-import { raceWithDeadline } from "@pico/runtime/deadline";
+import { raceWithDeadline } from "@pico/core/async";
 
 export type WorktreeTaskStatus =
   | "preparing"
@@ -1055,10 +1056,6 @@ function abortReason(signal: AbortSignal): string {
   return signal.reason instanceof Error
     ? signal.reason.message
     : String(signal.reason ?? "stopped");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function cloneResult(result: WorktreeRunnerResult): WorktreeRunnerResult {

@@ -22,6 +22,7 @@ import { BrowserUrlStore } from "./browser-url-store.js";
 
 export const PICO_BROWSER_PARTITION = "persist:pico-browser";
 
+/** @process-local-cache 已注入安全守卫的 BrowserWindow Session；随窗口/进程销毁。 */
 const guardedSessions = new WeakSet<Session>();
 
 export interface EmbeddedBrowserAuthority {

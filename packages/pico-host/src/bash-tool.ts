@@ -6,6 +6,7 @@
 // timeout 常量与 resolveBashTimeoutMs 经 registry-impl 门面 re-export,供测试消费。
 
 import type { ChildProcess } from "node:child_process";
+import { isRecord } from "@pico/core/json";
 import type { BaseTool, ToolExecutionContext } from "./tool-registry-contract.js";
 import { WORKSPACE_FILE_SIDE_EFFECTS } from "./tool-registry-contract.js";
 import type { ToolDefinition } from "@pico/core";
@@ -46,7 +47,7 @@ import {
   type SandboxBoundaryFilesystemEntry,
 } from "@pico/core/permission-profile";
 import { canonicalizeSandboxBoundaryExpansion } from "@pico/runtime/sandbox-boundary-path";
-import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime/deadline";
+import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
 import type { NativeProcessExecutionContext } from "./native-process-evidence.js";
 
 /** bash 命令默认执行时间与可信宿主可配置边界。 */
@@ -526,10 +527,6 @@ function sandboxBoundaryExpansionInputSchema(): Record<string, unknown> {
     anyOf: [{ required: ["filesystem"] }, { required: ["network"] }],
     additionalProperties: false,
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 interface ForegroundCommandResult {

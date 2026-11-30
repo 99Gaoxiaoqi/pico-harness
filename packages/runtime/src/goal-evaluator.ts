@@ -1,6 +1,6 @@
 import type { LLMProvider, Message } from "@pico/core";
 import type { GoalEvaluation } from "./goal-manager.js";
-import { scheduleDeadline } from "./deadline.js";
+import { scheduleDeadline } from "@pico/core/async";
 import {
   boundedEvidenceText,
   goalEvidenceTrace,

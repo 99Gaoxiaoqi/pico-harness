@@ -87,11 +87,11 @@ import {
 } from "./runtime-projections/configuration.js";
 import {
   booleanValue,
-  isRecord,
   numberValue,
   recordArray,
   stringValue,
 } from "./runtime-projections/values.js";
+import { isRecord } from "@pico/core/json";
 import {
   compareSessions,
   mergeRunViews,
@@ -168,7 +168,7 @@ export function isPreviewMode(): boolean {
 
 const UNKNOWN_ERROR_MESSAGE = "Runtime 返回了未知错误。";
 
-function errorMessage(error: unknown): string {
+function friendlyErrorMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : UNKNOWN_ERROR_MESSAGE;
   const code =
     typeof (error as { code?: unknown })?.code === "string"
@@ -259,7 +259,7 @@ async function optionalInvoke<Method extends DesktopRuntimeMethod>(
   try {
     return { value: await invoke(bridge, method, params) };
   } catch (error) {
-    return { error: errorMessage(error) };
+    return { error: friendlyErrorMessage(error) };
   }
 }
 
@@ -598,7 +598,11 @@ export interface RuntimeActions {
   ): Promise<RuntimeMemoryConsolidationUndoResult>;
   queryTaskExperiences(
     workspacePath: string,
-    options?: { sessionId?: string; review?: ExperienceReview; representation?: "case" | "method" },
+    options?: {
+      sessionId?: string | undefined;
+      review?: ExperienceReview | undefined;
+      representation?: "case" | "method";
+    },
   ): Promise<RuntimeResult<"memory.learning.query">>;
   detailTaskExperience(
     workspacePath: string,
@@ -924,7 +928,7 @@ export function useRuntimeStore(): RuntimeStore {
             ],
           }));
         },
-        onError: (error) => setMessage(errorMessage(error), "error"),
+        onError: (error) => setMessage(friendlyErrorMessage(error), "error"),
       });
       desktopContinuityBridgeRef.current = bridge;
       desktopContinuityRef.current = continuity;
@@ -934,7 +938,7 @@ export function useRuntimeStore(): RuntimeStore {
   );
 
   const reportFailure = useCallback((error: unknown, fallback?: string) => {
-    const message = errorMessage(error);
+    const message = friendlyErrorMessage(error);
     // Keep host-provided Chinese explanations; only replace opaque technical text
     // with an actionable fallback that says what was preserved and what to do.
     const technical = !/[\u4e00-\u9fff]/u.test(message) || message === UNKNOWN_ERROR_MESSAGE;
@@ -1190,7 +1194,7 @@ export function useRuntimeStore(): RuntimeStore {
         const detail =
           error instanceof RuntimeInvocationError && error.code === "FORBIDDEN"
             ? "该项目尚未信任，无法读取项目级能力；已继续显示用户级列表。"
-            : `${errorMessage(error)}；已继续显示用户级列表。`;
+            : `${friendlyErrorMessage(error)}；已继续显示用户级列表。`;
         setData((current) => ({
           ...current,
           ...(kind === "skills"
@@ -1311,7 +1315,7 @@ export function useRuntimeStore(): RuntimeStore {
               ...current.memory,
               workspacePath,
               status: "error",
-              error: errorMessage(error),
+              error: friendlyErrorMessage(error),
             },
           }));
         }
@@ -1445,7 +1449,7 @@ export function useRuntimeStore(): RuntimeStore {
               items: [],
               queuedCount: 0,
               session: current.conversations[conversationKey]?.session,
-              loadError: errorMessage(error),
+              loadError: friendlyErrorMessage(error),
             },
           },
         }));
@@ -1633,7 +1637,7 @@ export function useRuntimeStore(): RuntimeStore {
       ]);
       setConnection({ kind: "ready" });
     } catch (error) {
-      setConnection({ kind: "error", detail: errorMessage(error), retryable: true });
+      setConnection({ kind: "error", detail: friendlyErrorMessage(error), retryable: true });
     }
   }, [
     loadDesktopPreferences,
@@ -2126,7 +2130,7 @@ export function useRuntimeStore(): RuntimeStore {
       // Queue mutations do not advance the transcript watermark. Reopen the
       // replica immediately so later stream frames cannot restore its old queue.
       void loadConversation(bridge, ref.workspacePath, ref.sessionId).catch((cause) =>
-        setMessage(`队列操作已完成，但刷新失败：${errorMessage(cause)}`, "error"),
+        setMessage(`队列操作已完成，但刷新失败：${friendlyErrorMessage(cause)}`, "error"),
       );
     },
     [loadConversation],
@@ -2166,7 +2170,7 @@ export function useRuntimeStore(): RuntimeStore {
         try {
           await loadWorkspace(bridge, result.session.workspacePath);
         } catch (error) {
-          setMessage(`任务已导入，但工作区刷新失败：${errorMessage(error)}`, "error");
+          setMessage(`任务已导入，但工作区刷新失败：${friendlyErrorMessage(error)}`, "error");
         }
         return result.session;
       },
@@ -2582,7 +2586,7 @@ export function useRuntimeStore(): RuntimeStore {
               loadWorkspace(bridge, workspacePath),
             ]);
           })().catch((cause) =>
-            setMessage(`发送已确认，但原会话暂时不可用：${errorMessage(cause)}`, "error"),
+            setMessage(`发送已确认，但原会话暂时不可用：${friendlyErrorMessage(cause)}`, "error"),
           );
         });
         return {
@@ -2627,7 +2631,7 @@ export function useRuntimeStore(): RuntimeStore {
               return;
             await loadConversation(bridge, workspacePath, sessionId);
           })().catch((cause) => {
-            setMessage(`发送已确认，但原会话暂时不可用：${errorMessage(cause)}`, "error");
+            setMessage(`发送已确认，但原会话暂时不可用：${friendlyErrorMessage(cause)}`, "error");
           });
         });
         return { succeeded: succeeded && Boolean(recovered), ...recovered };
@@ -3484,7 +3488,7 @@ export function useRuntimeStore(): RuntimeStore {
         const workspacePath = dataRef.current.workspacePath;
         if (workspacePath) {
           void loadWorkspace(bridge, workspacePath).catch((cause: unknown) =>
-            setMessage(errorMessage(cause), "error"),
+            setMessage(friendlyErrorMessage(cause), "error"),
           );
         }
         return snapshot;
@@ -3707,7 +3711,14 @@ export function useRuntimeStore(): RuntimeStore {
           if (!preview) {
             try {
               await invoke(bridge, "config.user.update", {
-                defaults: { ...providerConfig.userDefaults, webSearch },
+                defaults: {
+                  ...Object.fromEntries(
+                    Object.entries(providerConfig.userDefaults).filter(
+                      ([, value]) => value !== undefined,
+                    ),
+                  ),
+                  webSearch,
+                },
                 expectedRevision: providerConfig.revision,
               });
             } finally {
@@ -4131,12 +4142,8 @@ export function useRuntimeStore(): RuntimeStore {
         const current = dataRef.current;
         const workspacePath = current.workspacePath;
         const page = current.memory.pageInfo;
-        if (
-          !workspacePath ||
-          !current.trusted ||
-          current.memory.status !== "ready" ||
-          !page?.nextCursor
-        )
+        const cursor = page?.nextCursor;
+        if (!workspacePath || !current.trusted || current.memory.status !== "ready" || !cursor)
           return;
         const read = ++memoryLoadGenerationRef.current;
         setData((data) => ({
@@ -4149,7 +4156,7 @@ export function useRuntimeStore(): RuntimeStore {
               workspacePath,
               paged: true,
               limit: 50,
-              cursor: page.nextCursor,
+              cursor,
               lifecycleStates: ["active", "archived"],
               ...(runtimeCapabilitiesRef.current.has(TASK_EXPERIENCE_CAPABILITY) ||
               runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
@@ -4196,7 +4203,7 @@ export function useRuntimeStore(): RuntimeStore {
             }
             setData((data) => ({
               ...data,
-              memory: { ...data.memory, status: "ready", error: errorMessage(error) },
+              memory: { ...data.memory, status: "ready", error: friendlyErrorMessage(error) },
             }));
             throw error;
           }

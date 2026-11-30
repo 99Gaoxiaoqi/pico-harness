@@ -1,5 +1,5 @@
 import { resolveModelRouteCapabilities } from "@pico/runtime";
-import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime/deadline";
+import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { unwatchFile, watchFile } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -45,14 +45,13 @@ import {
   type AutomationProviderReference,
 } from "./desktop-automation-service.js";
 import {
-  errorMessage,
   isJsonRecord,
-  isNodeCode,
   isOneOf,
   requireJsonRecord,
   requireText,
   toJsonValue,
 } from "./desktop-protocol-values.js";
+import { errorMessage, isNodeCode } from "@pico/core/errors";
 import {
   publicProviderEndpoint,
   RUNTIME_ERROR_CODES,

@@ -174,11 +174,19 @@ export class RuntimeHostKernel {
     try {
       host = new RuntimeHostKernel({
         owner,
-        idleGraceMs: options.idleGraceMs,
-        handshakeTimeoutMs: options.handshakeTimeoutMs,
-        shutdownGraceMs: options.shutdownGraceMs,
-        operationDeadlineMs: options.operationDeadlineMs,
-        compositionFactory: options.compositionFactory,
+        ...(options.idleGraceMs === undefined ? {} : { idleGraceMs: options.idleGraceMs }),
+        ...(options.handshakeTimeoutMs === undefined
+          ? {}
+          : { handshakeTimeoutMs: options.handshakeTimeoutMs }),
+        ...(options.shutdownGraceMs === undefined
+          ? {}
+          : { shutdownGraceMs: options.shutdownGraceMs }),
+        ...(options.operationDeadlineMs === undefined
+          ? {}
+          : { operationDeadlineMs: options.operationDeadlineMs }),
+        ...(options.compositionFactory === undefined
+          ? {}
+          : { compositionFactory: options.compositionFactory }),
       });
       await host.#start();
       return host;

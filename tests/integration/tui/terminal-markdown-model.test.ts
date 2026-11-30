@@ -129,10 +129,10 @@ function renderedRows(rendered: string): string[] {
 
 function collectStyledText(node: React.ReactNode): Array<{
   readonly text: string;
-  readonly bold?: boolean;
-  readonly italic?: boolean;
-  readonly strikethrough?: boolean;
-  readonly color?: string;
+  readonly bold?: boolean | undefined;
+  readonly italic?: boolean | undefined;
+  readonly strikethrough?: boolean | undefined;
+  readonly color?: string | undefined;
 }> {
   if (!React.isValidElement(node)) return [];
   const props = node.props as {

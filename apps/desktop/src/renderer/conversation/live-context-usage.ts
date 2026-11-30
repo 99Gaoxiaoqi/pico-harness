@@ -11,7 +11,7 @@ export interface ContextUsageTarget {
 }
 export interface ComposerContextUsage {
   readonly inputTokens: number;
-  readonly contextWindow?: number;
+  readonly contextWindow?: number | undefined;
   readonly basis: "latest_input" | "turn_anchor";
 }
 export function contextTargetKey(target: ContextUsageTarget): string {
@@ -76,8 +76,8 @@ export function composerContextUsage(
 
 export interface ContextUsageReading {
   readonly targetKey: string;
-  readonly snapshot?: RuntimeSessionContextSnapshot;
-  readonly error?: string;
+  readonly snapshot?: RuntimeSessionContextSnapshot | undefined;
+  readonly error?: string | undefined;
 }
 /** Target changes invalidate both standing data and in-flight reads; failures preserve same-target data. */
 export function createContextUsageTracker(options: {

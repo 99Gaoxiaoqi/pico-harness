@@ -1,5 +1,6 @@
 import {
   isSafeMarkdownHref,
+  registeredMedia,
   sanitizeMarkdownText,
   type RuntimeMediaReference,
 } from "@pico/protocol/mobile";
@@ -41,24 +42,6 @@ export type MarkdownBlock =
       readonly rows: readonly (readonly (readonly MarkdownInline[])[])[];
     }
   | { readonly type: "rule" };
-
-/** Exact registered destinations only; model-provided schemes never authorize a resource. */
-export function registeredMedia(
-  destination: string,
-  media: readonly RuntimeMediaReference[],
-): RuntimeMediaReference | undefined {
-  if (destination.startsWith("pico://artifact/"))
-    return media.find(
-      (reference) => destination === `pico://artifact/${encodeURIComponent(reference.artifactId)}`,
-    );
-  if (
-    !destination ||
-    (/^[a-z][a-z0-9+.-]*:/i.test(destination) && !destination.startsWith("file://")) ||
-    destination.startsWith("//")
-  )
-    return undefined;
-  return media.find((reference) => reference.source === destination);
-}
 
 /** Pure model shared by native rendering and transcript media deduplication. */
 export function parseMarkdown(

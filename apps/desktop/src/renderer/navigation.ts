@@ -36,7 +36,7 @@ export const settingsNavigationGroups = [
 ] as const;
 
 export function sortSidebarTasks<
-  T extends { readonly pinned?: boolean; readonly updatedAt: number },
+  T extends { readonly pinned?: boolean | undefined; readonly updatedAt: number },
 >(sessions: readonly T[]): T[] {
   return [...sessions].sort(
     (left, right) =>

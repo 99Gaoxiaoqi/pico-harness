@@ -8,7 +8,9 @@ export interface DraftFile {
 }
 
 // File objects deliberately never enter localStorage. Drafts survive route remounts only in memory.
+/** @process-local-cache 仅内存的附件草稿，路由重挂载期间保留；不持久化、不影响业务事实。 */
 const drafts = new Map<string, readonly DraftFile[]>();
+/** @process-local-cache useSyncExternalStore 订阅者集合；随组件树重建。 */
 const listeners = new Set<() => void>();
 const empty: readonly DraftFile[] = [];
 const subscribe = (listener: () => void) => {

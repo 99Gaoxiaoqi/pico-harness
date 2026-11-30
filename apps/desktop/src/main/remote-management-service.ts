@@ -1,4 +1,5 @@
-import { waitForDelay } from "@pico/runtime/deadline";
+import { computeBackoffDelay } from "@pico/core";
+import { waitForDelay } from "@pico/core/async";
 import { access } from "node:fs/promises";
 import {
   readGatewayServiceState,
@@ -166,7 +167,12 @@ export class RemoteManagementService {
             return;
           }
           await (this.dependencies.delay ?? waitForDelay)(
-            STARTUP_RECOVERY_BACKOFF_MS * 2 ** attempt,
+            computeBackoffDelay({
+              attempt,
+              baseMs: STARTUP_RECOVERY_BACKOFF_MS,
+              // 仅 attempt 0..2 可达（1s/2s/4s），封顶等于最后一次延迟。
+              maxMs: STARTUP_RECOVERY_BACKOFF_MS * 4,
+            }),
           );
         }
       }
@@ -207,18 +213,16 @@ export class RemoteManagementService {
     ].includes(string(relay.state))
       ? (relay.state as RemoteManagementSnapshot["relayState"])
       : undefined;
+    const lastConnectedAt = number(relay.lastConnectedAt);
+    const runtimeLastReachableAt = number(record(status.runtime).lastReachableAt);
     return {
       enabled,
       running: true,
       supervision: await this.supervision(status),
       configuration: this.publicConfiguration(configuration),
       ...(relayState ? { relayState } : {}),
-      ...(number(relay.lastConnectedAt) !== undefined
-        ? { lastConnectedAt: number(relay.lastConnectedAt) }
-        : {}),
-      ...(number(record(status.runtime).lastReachableAt) !== undefined
-        ? { runtimeLastReachableAt: number(record(status.runtime).lastReachableAt) }
-        : {}),
+      ...(lastConnectedAt === undefined ? {} : { lastConnectedAt }),
+      ...(runtimeLastReachableAt === undefined ? {} : { runtimeLastReachableAt }),
       ...(relayState === "unauthorized"
         ? { issue: "电脑尚未完成服务绑定或已解除，请完成部署初始化。" }
         : relay.lastError || status.lastError
@@ -226,6 +230,7 @@ export class RemoteManagementService {
           : {}),
       devices: list(record(deviceResult).devices).map((value): RemoteDevice => {
         const device = record(value);
+        const revokedAt = number(device.revokedAt);
         return {
           id: string(device.id),
           name: string(device.name),
@@ -235,9 +240,7 @@ export class RemoteManagementService {
           workspaceIds: list(device.workspaceIds).filter(
             (id): id is string => typeof id === "string",
           ),
-          ...(number(device.revokedAt) !== undefined
-            ? { revokedAt: number(device.revokedAt) }
-            : {}),
+          ...(revokedAt === undefined ? {} : { revokedAt }),
         };
       }),
       pending: list(pendingResult).map((value): RemotePending => {

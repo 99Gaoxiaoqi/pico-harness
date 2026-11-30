@@ -1,3 +1,4 @@
+import { computeBackoffDelay } from "@pico/core/backoff";
 import {
   type RuntimeParams,
   type RuntimePlanControlSnapshot,
@@ -44,9 +45,9 @@ interface Binding {
   advanceAgain: boolean;
   reopening: boolean;
   retryAttempt: number;
-  retryTimer?: ReturnType<typeof setTimeout>;
+  retryTimer: ReturnType<typeof setTimeout> | undefined;
   disposed: boolean;
-  planControl?: RuntimePlanControlSnapshot;
+  planControl: RuntimePlanControlSnapshot | undefined;
 }
 
 /** Renderer-owned v2 continuity controller. Host frames remain a distinct wire channel. */
@@ -80,6 +81,8 @@ export class DesktopSessionContinuity {
       advanceAgain: false,
       reopening: false,
       retryAttempt: 0,
+      retryTimer: undefined,
+      planControl: undefined,
       disposed: false,
       ...(previous?.planControl ? { planControl: previous.planControl } : {}),
     };
@@ -252,7 +255,11 @@ export class DesktopSessionContinuity {
 
   private scheduleRetry(binding: Binding): void {
     if (!this.isCurrent(binding) || binding.retryTimer) return;
-    const delay = Math.min(250 * 2 ** binding.retryAttempt, 5_000);
+    const delay = computeBackoffDelay({
+      attempt: binding.retryAttempt,
+      baseMs: 250,
+      maxMs: 5_000,
+    });
     binding.retryAttempt += 1;
     binding.retryTimer = setTimeout(() => {
       binding.retryTimer = undefined;

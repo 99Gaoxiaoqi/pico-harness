@@ -15,7 +15,7 @@ import type { Dirent } from "node:fs";
 import type { BaseTool, ToolExecutionContext } from "./tool-registry-contract.js";
 import type { ToolDefinition } from "@pico/core";
 import { ToolAccesses } from "@pico/runtime/tool-access";
-import { raceWithDeadline } from "@pico/runtime/deadline";
+import { raceWithDeadline } from "@pico/core/async";
 import { WorkspaceRoots } from "./workspace-roots.js";
 import { reportWorkspaceFileScans } from "@pico/runtime/file-scan-observer";
 import {

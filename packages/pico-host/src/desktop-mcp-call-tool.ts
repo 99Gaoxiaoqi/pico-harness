@@ -1,4 +1,5 @@
 import type { ToolDefinition } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { ToolPermissionCategory } from "@pico/core/tool-permission-policy";
 import { ToolAccesses } from "@pico/runtime/tool-access";
 import type { McpToolResult } from "./mcp-client-types.js";
@@ -81,8 +82,4 @@ function requireName(value: unknown, field: string): string {
     throw new Error(`Desktop MCP ${field} 名称无效`);
   }
   return value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

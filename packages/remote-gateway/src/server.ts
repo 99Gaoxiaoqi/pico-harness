@@ -14,7 +14,7 @@ import { lookup } from "node:dns/promises";
 import { join } from "node:path";
 import { realpath } from "node:fs/promises";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
-import { scheduleUnrefDeadline } from "@pico/runtime/deadline";
+import { scheduleUnrefDeadline } from "@pico/runtime-host/deadline";
 import { LocalRuntimeClient } from "@pico/pico-host/local-runtime-client";
 import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registration";
 import {
@@ -116,9 +116,9 @@ export class RemoteGateway {
   private lastError?: string;
   private closing = false;
   private startedAt = 0;
-  private runningBuildId?: string;
+  private runningBuildId: string | undefined;
   private runtimeLastReachableAt?: number;
-  private runtimeLastFailure?: string;
+  private runtimeLastFailure: string | undefined;
   private sweep?: NodeJS.Timeout;
   private relay?: GatewayRelay;
   private readonly relayEvents = new Map<string, RelayEventSocket>();
@@ -252,7 +252,9 @@ export class RemoteGateway {
           endpoint: this.config.relay,
           secretKey: identity.secretKey,
           token: identity.token,
-          createWebSocket: this.options.createRelayWebSocket,
+          ...(this.options.createRelayWebSocket === undefined
+            ? {}
+            : { createWebSocket: this.options.createRelayWebSocket }),
           onMessage: (channel, value) => this.handleRelay(channel, value),
           onClose: (channel) => {
             this.relayEvents.get(channel.id)?.finish();
@@ -840,7 +842,7 @@ export class RemoteGateway {
     });
     socket.on("error", () => undefined);
     socket.on("close", () => {
-      if (connection.socket === socket) connection.socket = undefined;
+      if (connection.socket === socket) delete connection.socket;
       events.close();
       // Event disconnection releases subscriptions, not running tasks or terminals.
     });

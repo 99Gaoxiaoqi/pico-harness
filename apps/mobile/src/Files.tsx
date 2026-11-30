@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image, Text, View } from "react-native";
 import * as Sharing from "expo-sharing";
 import { WebView } from "react-native-webview";
@@ -33,7 +33,7 @@ export function FilesPanel({ sessionId }: { sessionId: string }) {
       sessionId,
       action: "list",
       limit: 30,
-      ...(more && cursor ? { cursor, revision } : {}),
+      ...(more && cursor && revision !== undefined ? { cursor, revision } : {}),
     });
     if (version !== readVersion.current || readScope !== currentScope.current) return;
     setFiles((old) =>

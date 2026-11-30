@@ -15,7 +15,7 @@ import { createDesktopWindow } from "./window.js";
 import { configureAutoUpdates } from "./updater.js";
 import { installApplicationMenu } from "./menu.js";
 import { sleepForRetry } from "@pico/runtime/provider-retry";
-import { scheduleDeadline } from "@pico/runtime/deadline";
+import { scheduleDeadline } from "@pico/core/async";
 import { createEmbeddedBrowserAuthority } from "./browser-manager.js";
 import { ComputerUseExecutor } from "./computer-use-executor.js";
 import { DesktopMcpExecutor } from "./desktop-mcp-executor.js";

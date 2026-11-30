@@ -1,3 +1,4 @@
+import { isRecord } from "./json.js";
 import type {
   TranscriptEntryData,
   TranscriptSubagentActivity,
@@ -188,6 +189,20 @@ export function assertDurableTranscriptEvent(
   }
 }
 
+/** Structural guard for the single Transcript entry union (durable and live decoding). */
+export function assertTranscriptEntryData(value: unknown): asserts value is TranscriptEntryData {
+  if (!isRecord(value)) throw new Error("Transcript entry must be an object");
+  assertEntry(value);
+}
+
+/** Structural guard for subagent activity payloads; entry form may add `kind`. */
+export function assertTranscriptSubagentActivity(
+  value: unknown,
+): asserts value is Omit<TranscriptSubagentActivity, "activityId"> {
+  if (!isRecord(value)) throw new Error("Transcript subagent activity must be an object");
+  assertSubagentActivity(value);
+}
+
 function assertEntry(value: Record<string, unknown>): void {
   requiredString(value, "kind");
   switch (value["kind"]) {
@@ -295,7 +310,9 @@ function assertEntry(value: Record<string, unknown>): void {
 }
 
 function assertSubagentActivity(value: Record<string, unknown>): void {
+  // Entry form carries `kind`; the durable `subagent.activity.updated` payload does not.
   exactKeys(value, [
+    "kind",
     "task",
     "status",
     "agentName",
@@ -416,8 +433,4 @@ function optionalEnum(
   allowed: readonly string[],
 ): void {
   if (value[key] !== undefined) enumValue(value, key, allowed);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

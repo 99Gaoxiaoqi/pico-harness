@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, resolve } from "node:path";
-import { raceWithDeadlineReject } from "@pico/runtime/deadline";
+import { raceWithDeadlineReject } from "@pico/core/async";
 import type { ToolExecutionContext } from "./tool-registry-contract.js";
 import {
   createToolRegistrationOwner,

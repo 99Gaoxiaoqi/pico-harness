@@ -122,7 +122,7 @@ export function ConversationComposerMenu({
           <DropdownMenuItem
             label="选择子代理"
             icon={<Sparkles aria-hidden="true" />}
-            isDisabled={disabled}
+            isDisabled={disabled ?? false}
             onClick={onAttachAgent}
           />
         )}
@@ -130,7 +130,7 @@ export function ConversationComposerMenu({
           <DropdownMenuItem
             label="设置 Goal"
             icon={<Target aria-hidden="true" />}
-            isDisabled={disabled || goalDisabled}
+            isDisabled={Boolean(disabled || goalDisabled)}
             onClick={onSetGoal}
           />
         )}

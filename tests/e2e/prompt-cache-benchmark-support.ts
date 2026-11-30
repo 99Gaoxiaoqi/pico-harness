@@ -71,8 +71,8 @@ export interface MeasurePromptCacheBenchmarkRequest {
   readonly groupAttempt: number;
   readonly messages: Message[];
   readonly tools: ToolDefinition[];
-  readonly requestOptions?: LLMProviderRequestOptions;
-  readonly now?: () => number;
+  readonly requestOptions?: LLMProviderRequestOptions | undefined;
+  readonly now?: (() => number) | undefined;
 }
 
 export type PromptCacheBenchmarkFailureKind = "credential" | "quota" | "protocol" | "transport";

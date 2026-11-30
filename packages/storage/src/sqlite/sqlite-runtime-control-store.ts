@@ -4,6 +4,7 @@ import {
   type SessionUsageSnapshot,
   type Usage,
 } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { createHash, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { resolve } from "node:path";
@@ -134,6 +135,10 @@ type RuntimeEventInsert =
       readonly createdAt?: number;
     });
 
+/**
+ * @process-local-lock 同 storageRoot 的活跃控制写事务表，只用于嵌套写/回滚边界；
+ * durable 状态在 SQLite 事务提交后成立。
+ */
 const activeControlWrites = new Map<string, ControlWriteTx>();
 
 export class SqliteRuntimeControlStore {
@@ -2096,13 +2101,6 @@ export class SqliteRuntimeControlStore {
       | undefined;
   }
 
-  private getNumber(sql: string, ...params: unknown[]): number {
-    const row = this.getRow(sql, ...params);
-    const value = row?.["n"];
-    if (typeof value !== "number") throw corrupt("数值聚合结果");
-    return value;
-  }
-
   private seedControlMetadata(): void {
     this.mutate(
       `INSERT INTO control_metadata (key, value_json) VALUES (?, ?), (?, ?)
@@ -2779,10 +2777,6 @@ function compact<T extends object>(value: T): T {
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>).filter(([, current]) => current !== undefined),
   ) as T;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function corrupt(field: string): Error {

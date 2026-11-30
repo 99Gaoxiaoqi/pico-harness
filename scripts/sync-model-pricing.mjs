@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { artifactLabel, assertGeneratedArtifactFresh } from "./generated-artifacts.mjs";
 const snapshotPath = new URL("./model-pricing/snapshot.json", import.meta.url);
 const target = new URL("../packages/pico-host/src/model-pricing.generated.ts", import.meta.url);
 let snapshot = JSON.parse(await readFile(snapshotPath, "utf8"));
@@ -68,7 +69,21 @@ for (const row of snapshot.rows) {
 const payload = JSON.stringify(snapshot.rows);
 const hash = createHash("sha256").update(payload).digest("hex");
 const output = `// Generated from models.dev MIT data; Copyright (c) 2025 models.dev.\n// See resources/licenses/models-dev.txt. SHA-256: ${hash}\n// Regenerate: node scripts/sync-model-pricing.mjs (offline); add --refresh to update.\n// prettier-ignore\nexport const MODEL_PRICING = ${JSON.stringify(snapshot.rows, null, 2)};\n`;
-if (process.argv.includes("--refresh"))
-  await writeFile(snapshotPath, JSON.stringify(snapshot, null, 2) + "\n");
-await writeFile(target, output);
-console.log(`Generated ${snapshot.rows.length} model prices`);
+if (process.argv.includes("--check")) {
+  try {
+    await assertGeneratedArtifactFresh({
+      artifact: target,
+      expected: output,
+      regenerate: "node scripts/sync-model-pricing.mjs",
+    });
+    console.log(`${artifactLabel(target)} is fresh`);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
+} else {
+  if (process.argv.includes("--refresh"))
+    await writeFile(snapshotPath, JSON.stringify(snapshot, null, 2) + "\n");
+  await writeFile(target, output);
+  console.log(`Generated ${snapshot.rows.length} model prices`);
+}

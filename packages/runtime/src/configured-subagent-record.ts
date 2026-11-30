@@ -1,4 +1,5 @@
 import { isAbsolute } from "node:path";
+import { isRecord } from "@pico/core/json";
 import type { RuntimeEvent } from "@pico/core";
 
 export interface ChildRecord {
@@ -80,8 +81,4 @@ function validIdentity(value: unknown): value is string {
     value.length <= 256 &&
     !/[\s/\\\p{Cc}]/u.test(value)
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

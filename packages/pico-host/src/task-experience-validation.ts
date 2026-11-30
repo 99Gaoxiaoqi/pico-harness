@@ -108,12 +108,12 @@ export async function validateSpreadsheetTaskExperience(input: {
   readonly candidate: TaskExperienceCandidate;
   readonly task: TaskExperienceTask;
   readonly observation: TaskExperienceObservation;
-  readonly canonicalArguments?: Readonly<Record<string, unknown>>;
-  readonly canonicalResult?: string;
-  readonly artifactBytes?: Buffer;
-  readonly artifactDigest?: string;
+  readonly canonicalArguments?: Readonly<Record<string, unknown>> | undefined;
+  readonly canonicalResult?: string | undefined;
+  readonly artifactBytes?: Buffer | undefined;
+  readonly artifactDigest?: string | undefined;
   /** Host resolves this from the canonical user input bound by task.goalSource. */
-  readonly currentArtifactId?: string;
+  readonly currentArtifactId?: string | undefined;
   readonly now: number;
 }): Promise<Verdict> {
   const { candidate, task, observation } = input;

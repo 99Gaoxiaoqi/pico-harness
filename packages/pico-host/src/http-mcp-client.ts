@@ -11,11 +11,8 @@
 //
 // 接口与 StdioMcpClient 一致(McpClient),让 McpConnectionManager 无感切换。
 
-import {
-  raceWithDeadlineReject,
-  scheduleDeadline,
-  type ScheduledDeadline,
-} from "@pico/runtime/deadline";
+import { raceWithDeadlineReject, scheduleDeadline, type ScheduledDeadline } from "@pico/core/async";
+import { errorMessage } from "@pico/core/errors";
 import type { ToolExecutionContext } from "./tool-registry-contract.js";
 import {
   JsonRpcErrorCode,
@@ -1026,10 +1023,6 @@ function abortReason(signal: AbortSignal): Error {
   return signal.reason instanceof Error
     ? signal.reason
     : new DOMException("MCP tool call aborted", "AbortError");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function supportedProtocolVersion(value: unknown, fallback: string): string {

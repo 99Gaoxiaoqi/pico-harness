@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import {
   assertDurableTranscriptEvent,
   isMemoryRecallTrace,
@@ -968,10 +970,6 @@ function assertString(value: unknown, field: string): void {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isVisibility(value: unknown): value is RuntimeEventVisibility {
   return value === "model" || value === "transcript" || value === "internal";
 }
@@ -1021,10 +1019,6 @@ function isNonNegativeNumber(value: unknown): boolean {
 
 function isNonNegativeInteger(value: unknown): boolean {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /** Bounded additive records preserve the decoder for historical logical-only events. */

@@ -11,9 +11,9 @@ import type { RemoteSocket } from "./index.js";
 export class RelayTransportError extends RemoteProtocolError {}
 export interface RelayTransportOptions {
   relay: RemoteRelayEndpoint;
-  randomBytes?: RelayRandomBytes;
+  randomBytes?: RelayRandomBytes | undefined;
   createWebSocket: (url: string, headers: Readonly<Record<string, string>>) => RemoteSocket;
-  onFatal?: (error: RemoteProtocolError) => void;
+  onFatal?: ((error: RemoteProtocolError) => void) | undefined;
 }
 export function secureRandomBytes(length: number): Uint8Array {
   if (!globalThis.crypto?.getRandomValues)
@@ -51,17 +51,17 @@ function allowedPath(path: string, method: string): boolean {
 export class RelayTransport {
   readonly endpoint: RemoteRelayEndpoint;
   readonly #options: RelayTransportOptions;
-  #physical?: RemoteSocket;
-  #session?: ReturnType<typeof createRelayClientSession>;
-  #connection?: Promise<void>;
-  #rejectConnection?: (error: RemoteProtocolError) => void;
+  #physical: RemoteSocket | undefined;
+  #session: ReturnType<typeof createRelayClientSession> | undefined;
+  #connection: Promise<void> | undefined;
+  #rejectConnection: ((error: RemoteProtocolError) => void) | undefined;
   #ready = false;
   #closed = false;
   #fatal?: RemoteProtocolError;
   #generation = 0;
   #requestId = 0;
   #pending = new Map<string, Pending>();
-  #events?: RemoteSocket;
+  #events: RemoteSocket | undefined;
   constructor(options: RelayTransportOptions) {
     this.endpoint = parseRelayEndpoint(options.relay);
     this.#options = options;

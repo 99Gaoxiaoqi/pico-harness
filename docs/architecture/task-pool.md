@@ -100,13 +100,13 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ## 3. 需要产品/架构决策的事项（待确认）
 
-| 决策                                                  | 任务       | 现状                                                   | 选项                                                                                                                                         |
-| ----------------------------------------------------- | ---------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| CLI 是否允许进程内直接使用 host 纯服务/本地 FileIndex | GOV-17     | 41 条声明，门禁允许，文档说“经 LocalRuntimeClient”     | A 保持瘦客户端（全部走 RPC/纯协议）；B 明确允许只读纯服务并门禁 allowlist                                                                    |
-| Slash Command 实现的归属                              | GOV-16     | 实现位于 `@pico/cli`，Desktop 值依赖                   | A 新建 `@pico/commands`；B 契约进 protocol、实现留 CLI 并写 ADR 例外                                                                         |
-| 记忆/任务经验/执行学习/反馈是否合并域                 | GOV-34     | 四套契约/五套 schema/20+ host 模块共享 `memory.sqlite` | A 保留四域并建所有权表；B 合并执行学习为经验证据子域。矩阵与建议见 [ADR-0013](../adr/0013-memory-experience-domain-ownership.md)，待主人确认 |
-| 错误 wire 码是否统一到 core                           | GOV-27     | 各协议/远端各持 code                                   | A 统一类别 + 各协议投影；B 仅补 finishReason，不动错误码                                                                                     |
-| `@pico/pico-host` 是否改名/拆包                       | 本池不提议 | 211 exports，25 个 desktop 服务                        | 仅记录；除非后续证明有独立部署/版本边界                                                                                                      |
+| 决策                                                  | 任务       | 现状                                                   | 选项                                                                      |
+| ----------------------------------------------------- | ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------- |
+| CLI 是否允许进程内直接使用 host 纯服务/本地 FileIndex | GOV-17     | 41 条声明，门禁允许，文档说“经 LocalRuntimeClient”     | A 保持瘦客户端（全部走 RPC/纯协议）；B 明确允许只读纯服务并门禁 allowlist |
+| Slash Command 实现的归属                              | GOV-16     | 实现位于 `@pico/cli`，Desktop 值依赖                   | A 新建 `@pico/commands`；B 契约进 protocol、实现留 CLI 并写 ADR 例外      |
+| 记忆/任务经验/执行学习/反馈是否合并域                 | GOV-34     | 四套契约/五套 schema/20+ host 模块共享 `memory.sqlite` | A 保留四域并建所有权表；B 合并执行学习为经验证据子域                      |
+| 错误 wire 码是否统一到 core                           | GOV-27     | 各协议/远端各持 code                                   | A 统一类别 + 各协议投影；B 仅补 finishReason，不动错误码                  |
+| `@pico/pico-host` 是否改名/拆包                       | 本池不提议 | 211 exports，25 个 desktop 服务                        | 仅记录；除非后续证明有独立部署/版本边界                                   |
 
 ## 4. 任务详情
 
@@ -174,9 +174,11 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：`CROSS_CUTTING_PRIMITIVES` 增加 `isRecord`、`errorMessage`、`isNodeCode`、`isOneOf`；canonical 文件白名单仅为 core；新定义在 CI 失败。
 - **风险/规模**：触及文件多但机械；`errorMessage` 的 fallback 文案不同（如 `UNKNOWN_ERROR_MESSAGE`）需保留为包装。M。
 - **依赖/并行**：依赖 GOV-02；helpers 组，可与 GOV-06 并行（文件不重叠）。
+- **状态**：✅ 已完成（2026-11-30，分支 `gov/w1-helpers`）。删除 120 个本地定义（`isRecord` 73、`errorMessage` 36、`isNodeCode` 11），全仓调用方改为从 `@pico/core` 导入；语义不同的包装重命名保留（`providerFailureErrorMessage`、`externalImportErrorMessage`、`friendlyErrorMessage`、`isPlainRecord`）。`isOneOf` 无 core 实现，未纳入本次收敛。
 
 ### GOV-06 收敛格式化/截断/哈希工具
 
+- **状态**：✅ 已完成（`gov/w1-format-hash`）。core `truncateCodePoints`/`formatBytes`/`stableStringify` 成为唯一实现；CLI 相对时间收敛到 `session-presentation.ts`；storage 新增私有 `hash.ts`（`sha256Hex`）替换 3 处本地副本；门禁 canonical 名单登记 `formatBytes`/`stableStringify`。
 - **涉及**：`cli/tui/{image-attachments,system-actions,rewind-selector,session-presentation,rewind-presentation}.ts`、`desktop/workbar-panels/FilesWorkbarPanel.tsx`、`pico-host/{skill-catalog,web-tools}.ts`、`runtime/{context-evidence,trace,active-tool-result-working-set}.ts`、`pico-host/hooks/config.ts`、`hooks/trust/store.ts`、storage 三个 hash 实现。
 - **原则**：P1、P2、P6。
 - **现状**：D2 表；`formatRelativeTime` 在 CLI 同包重复；`sha256` 7 份；`stableStringify` 3 份；`truncate` 5 份且语义不同。
@@ -200,6 +202,13 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：core backoff 单测（attempt 0/1/封顶/抖动上下界）；engineering 测试扫描禁止新增 `2 **` 退避字面量（baseline 例外逐条）。
 - **风险/规模**：时序变化可能影响测试稳定性；S/M。无产品决策。
 - **依赖/并行**：依赖 GOV-02；core-exports 串行（与 GOV-08 串行）。
+- **状态**：✅ 已完成（2026-11-30，分支 `gov/w1-backoff`）。14 处公式全部改用 `@pico/core` 的
+  `computeBackoffDelay`：逐字重复两组（agent-graph ×2、CLI/Desktop 250ms ×2）已合并；
+  `provider-retry` 保留错误分类与 429/Retry-After 轮换，仅 `backoffDelays` 改用 core；
+  `remote-client`/`remote-gateway` 显式声明 `@pico/core` 依赖（remote-client 经
+  `@pico/core/backoff` 子路径避免移动端 bundle 引入 Node 内建）。各层保留自己的可取消 sleep
+  与正/对称抖动分布；新增 `tests/integration/engineering/backoff-centralization.test.ts`
+  扫描退避指数字面量（baseline 为空）。
 
 ### GOV-08 deadline/async 下沉 core
 
@@ -213,6 +222,13 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：`CANONICAL_PRIMITIVE_FILE` 改为 `packages/core/src/async.ts`；`scanHandwrittenTimeoutPrimitives` 白名单逐条存在校验；core async 单测（超时/清理/abort）。
 - **风险/规模**：storage 不能依赖 runtime，但 core 可以；需确认 core 的定时器在 Electron sandbox/renderer 的行为（`scheduleUnrefDeadline` 是 Node 专属，不迁 core 或保留 runtime-host）。M。
 - **依赖/并行**：依赖 GOV-02；core-exports 串行（GOV-07 之后）。与 GOV-05/06 可并行但会改大量 import，建议单独 PR。
+- **状态**：✅ 已完成（2026-11-30，分支 `gov/w1-deadline`）。`@pico/core/async` 成为唯一跨平台
+  async 原语（`waitForDelay`、`waitForAbortableDelay`、`scheduleDeadline`、`raceWithDeadline`、
+  `raceWithDeadlineReject`）；Node 专属 `scheduleUnrefDeadline` 留在
+  `@pico/runtime-host/deadline`。`runtime/src/deadline.ts`、`storage/src/race-with-deadline.ts`
+  已删除，全部调用方改用 core（storage/remote-gateway/cli/desktop-main 直连 core）；
+  `HANDWRITTEN_TIMEOUT_WHITELIST` 迁移完成条目全部移除，canonical 名单指向 core async；
+  `tests/integration/engineering/core-primitives.test.ts` 覆盖超时/取消/abort。
 
 ### GOV-09 原子写 phase 1：storage sync + Desktop 偏好
 
@@ -265,6 +281,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：protocol 纯函数测试；mobile boundary 仍禁止 Node；Desktop 测试断言未注册链接保持惰性。
 - **风险/规模**：低；S。无产品决策。
 - **依赖/并行**：依赖 GOV-02（只需 core 不新增依赖）；media 组，可与 GOV-13 并行。
+- **状态**：✅ 已完成（分支 `gov/w1-media`）。`registeredMedia`（含 `pico://artifact/` 精确身份匹配与 scheme 拒绝规则）移入 `packages/protocol/src/media.ts`，Desktop/Mobile 删除本地实现并分别从 `@pico/protocol`、`@pico/protocol/mobile` 导入；两端 `referencedMediaIds` 保留各自遍历，但统一调用共享匹配；新增 `tests/integration/engineering/protocol-media-references.test.ts` 锁定“未登记 scheme 永不返回引用”且两端不得重建本地实现。
 
 ### GOV-13 Transcript 入口类型单一来源
 
@@ -278,6 +295,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：类型测试断言 core kind 集合与 durable 事件白名单；`tests/integration/engineering/durable-transcript-contract.test.ts` 增加 UI-only 事件必须被拒绝。
 - **风险/规模**：联合类型合并可能触发大量编译错误；M。无产品决策。
 - **依赖/并行**：无前置；transcript 组，与 GOV-12 并行。
+- **状态**：✅ 已完成（分支 `gov/w1-transcript`）。删除 host 重复 `TranscriptEntryData`/`TranscriptToolCallStatus`、`assertDurableTranscriptEvent` 转发 shim，以及 6 个重复入口/子代理校验辅助函数（host 直接复用 core `assertTranscriptEntryData`/`assertTranscriptSubagentActivity`）；CLI `ToolCardStatus` 收敛为 core `TranscriptToolCallStatus`；durable 白名单改为单一类型清单派生；新增 core kind 集合、durable 白名单与“host 不得再导出权威类型”的类型/集成门禁。
 
 ### GOV-14 公开导出裁剪 + 导出预算测试
 
@@ -518,6 +536,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：freshness 测试（生成结果与仓库一致）；生成文件头校验。
 - **风险/规模**：生成器依赖网络/版本；S。无产品决策。
 - **依赖/并行**：无；build 组，可与 GOV-04 并行。
+- **状态**：✅ 已完成（分支 `gov/w1-freshness`）。`check:freshness` 汇总门禁在 CI 与工程测试中运行：`sync-model-pricing`/`sync-model-capabilities` 从仓库快照离线重建后比较（capabilities 新增 `scripts/model-capabilities/snapshot.json`，`--refresh` 才联网），Astryx 主题沿用 `--check` 比较并对 Windows CRLF 归一化；过期时打印文件与重建命令。
 
 ### GOV-32 架构文档漂移修复
 
@@ -561,7 +580,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：ADR 一旦确认，新增跨域身份需更新矩阵；engineering 测试可断言四域 schema 版本与所有者。
 - **风险/规模**：**待确认**（产品/领域决策）；S。若选择合并，另立 L 任务。
 - **依赖/并行**：无；docs 组。建议 W0 完成，避免后续 worker 在错误前提上重构。
-- **交付记录（2026-11-30）**：ADR-0013 草案已成稿（Proposed）；含四域身份矩阵、方案 A/B、
+- **交付记录（2026-11-30）**：ADR-0014 草案已成稿（Proposed）；含四域身份矩阵、方案 A/B、
   数据迁移/删除/RPC 评估与推荐 B（执行学习并为经验证据子域，不迁移数据）。
   **最终决策仍待主人确认**，确认前不改 schema/RPC。
 

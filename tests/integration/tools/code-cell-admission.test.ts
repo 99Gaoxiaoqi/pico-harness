@@ -73,7 +73,11 @@ function fixture(admission?: CodeCellAdmission) {
     async run(id: string, signal?: AbortSignal): Promise<CodeModeExecutionResult> {
       // Exercise the adapter directly so outer Step scheduling cannot hide admission defects.
       const step = registry.captureStep(`step-${id}`, ["exec", "controlled_read"]);
-      const context: ToolExecutionContext = { step, toolCallId: `parent-${id}`, signal };
+      const context: ToolExecutionContext = {
+        step,
+        toolCallId: `parent-${id}`,
+        ...(signal ? { signal } : {}),
+      };
       return JSON.parse(
         await tool.execute(
           JSON.stringify({

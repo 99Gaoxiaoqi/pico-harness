@@ -9,7 +9,8 @@ import {
 import { useResourceFrame } from "./useResourceFrame.js";
 import type { WorkbarPanelHostProps, WorkbarScope } from "./workbar-panel-contract.js";
 import { invokeWorkbarRuntime, QUERY_PAGE_SIZE, workbarErrorMessage } from "./workbar-runtime.js";
-import { isRecord, numberField, stringField, timestampText } from "./workbar-values.js";
+import { numberField, stringField, timestampText } from "./workbar-values.js";
+import { isRecord } from "@pico/core/json";
 import { artifactPreviewKind, artifactPreviewLimit } from "./artifact-preview-model.js";
 
 const ARTIFACT_CHUNK_BYTES = 32 * 1024;
@@ -279,7 +280,7 @@ export interface ArtifactChunkEnvelope {
   readonly endOffsetBytes: number;
   readonly totalBytes: number;
   readonly truncated: boolean;
-  readonly nextOffsetBytes?: number;
+  readonly nextOffsetBytes?: number | undefined;
 }
 
 export interface ArtifactStreamAccumulator {
@@ -372,7 +373,7 @@ function artifactView(artifact: RuntimeSessionArtifact): WorkbarArtifact {
 function parseArtifactPage(value: unknown): {
   readonly revision: number;
   readonly artifacts: readonly RuntimeSessionArtifact[];
-  readonly nextCursor?: string;
+  readonly nextCursor?: string | undefined;
 } {
   if (!isRecord(value)) throw new ArtifactPayloadError("生成文件返回了无效列表。");
   const revision = numberField(value, "revision");

@@ -5,6 +5,8 @@
  * resolve symlinks before passing paths into these helpers.
  */
 
+import { isRecord } from "./json.js";
+
 export const FILE_SYSTEM_ACCESS_MODES = ["read", "write", "deny"] as const;
 export type FileSystemAccessMode = (typeof FILE_SYSTEM_ACCESS_MODES)[number];
 
@@ -39,10 +41,12 @@ export const PROTECTED_METADATA_NAMES = [".git", ".agents", ".codex"] as const;
 export interface FileSystemSandboxPolicy {
   readonly kind: "restricted" | "unrestricted";
   readonly entries: readonly FileSystemSandboxEntry[];
-  readonly protectedMetadata?: {
-    readonly access: "deny_write";
-    readonly names: readonly string[];
-  };
+  readonly protectedMetadata?:
+    | {
+        readonly access: "deny_write";
+        readonly names: readonly string[];
+      }
+    | undefined;
 }
 
 export interface ManagedPermissionProfile {
@@ -870,10 +874,6 @@ function invalid(
 
 function serializedByteLength(value: unknown): number {
   return new TextEncoder().encode(JSON.stringify(value)).byteLength;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function hasUnexpectedKeys(record: Record<string, unknown>, allowed: readonly string[]): boolean {

@@ -1,3 +1,4 @@
+import { formatBytes } from "@pico/core/text";
 import { DropdownMenu, DropdownMenuItem } from "@astryxdesign/core/DropdownMenu";
 import { IconButton, Button } from "../components.js";
 import { useEffect, useRef, useState } from "react";
@@ -26,7 +27,7 @@ function PanelErrorRow({
   onRetry,
 }: {
   readonly message: string;
-  readonly diagnostic?: string | null;
+  readonly diagnostic?: string | null | undefined;
   readonly onRetry?: (() => void) | undefined;
 }) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
@@ -102,15 +103,15 @@ export interface ArtifactChunkProgress {
 
 export interface FilesWorkbarPanelProps {
   readonly artifacts: readonly WorkbarArtifact[];
-  readonly selectedArtifactId?: string;
-  readonly content?: WorkbarArtifactContent | null;
+  readonly selectedArtifactId?: string | undefined;
+  readonly content?: WorkbarArtifactContent | null | undefined;
   readonly loading: boolean;
   readonly contentLoading?: boolean;
-  readonly error?: string | null;
-  readonly errorDiagnostic?: string | null;
-  readonly contentError?: string | null;
-  readonly contentDiagnostic?: string | null;
-  readonly notice?: string | null;
+  readonly error?: string | null | undefined;
+  readonly errorDiagnostic?: string | null | undefined;
+  readonly contentError?: string | null | undefined;
+  readonly contentDiagnostic?: string | null | undefined;
+  readonly notice?: string | null | undefined;
   readonly onRefresh: () => void;
   readonly onRetryError?: () => void;
   readonly onRetryContent?: () => void;
@@ -235,7 +236,10 @@ export function FilesWorkbarPanel({
               <div className="tool-panel__artifact-title">
                 <strong title={selected.name}>{selected.name}</strong>
                 <span>
-                  {selected.mimeType} · {formatBytes(selected.size)}
+                  {selected.mimeType} ·{" "}
+                  {Number.isFinite(selected.size) && selected.size >= 0
+                    ? formatBytes(selected.size)
+                    : "未知大小"}
                 </span>
               </div>
               {(onOpenArtifact ||
@@ -371,7 +375,10 @@ export function FilesWorkbarPanel({
                     <span>
                       <strong title={artifact.name}>{artifact.name}</strong>
                       <small>
-                        {formatBytes(artifact.size)} · {formatArtifactTimestamp(artifact.createdAt)}
+                        {Number.isFinite(artifact.size) && artifact.size >= 0
+                          ? formatBytes(artifact.size)
+                          : "未知大小"}{" "}
+                        · {formatArtifactTimestamp(artifact.createdAt)}
                       </small>
                       {artifactPreviewKind(artifact) === "html" && (
                         <small className="tool-panel__artifact-hint">在 Pico 中查看</small>
@@ -386,13 +393,6 @@ export function FilesWorkbarPanel({
       )}
     </section>
   );
-}
-
-function formatBytes(value: number): string {
-  if (!Number.isFinite(value) || value < 0) return "未知大小";
-  if (value < 1024) return `${value} B`;
-  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
-  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function formatArtifactTimestamp(value: string): string {

@@ -44,7 +44,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { parseModelRoutes } from "../runtime-projections/configuration.js";
-import { isRecord } from "../runtime-projections/values.js";
+import { isRecord } from "@pico/core/json";
 import { SelectField, TextField } from "../ui-controls.js";
 import { ComposerModelPicker } from "../ComposerModelPicker.js";
 import { Button, InlineNotice, PreviewBadge, StatusPill } from "../components.js";
@@ -917,6 +917,7 @@ export function ConversationPage() {
         decision === "replan_execution")
     ) {
       if (!sessionId) return;
+      const planFeedback = feedback ?? pendingApproval.planFeedback;
       void actions.respondPlan({
         planId: pendingApproval.planId,
         sessionId,
@@ -924,9 +925,7 @@ export function ConversationPage() {
         expectedRevision: pendingApproval.expectedRevision,
         expectedSessionSequence: pendingApproval.expectedSessionSequence,
         controlEpoch: pendingApproval.controlEpoch,
-        ...(feedback || pendingApproval.planFeedback
-          ? { feedback: feedback ?? pendingApproval.planFeedback }
-          : {}),
+        ...(planFeedback === undefined ? {} : { feedback: planFeedback }),
       });
       return;
     }

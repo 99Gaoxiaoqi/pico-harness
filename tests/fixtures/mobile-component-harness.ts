@@ -55,10 +55,29 @@ export function mobileComponent(source: URL, modules: Record<string, unknown>) {
     useMemo: memo,
     useCallback: (fn: unknown, deps: unknown[]) => memo(() => fn, deps),
   };
+  const element = (type: unknown, props: Record<string, unknown>, key?: unknown) => ({
+    type,
+    props: {
+      ...props,
+      ...(key === undefined ? {} : { key }),
+      children:
+        props.children === undefined
+          ? []
+          : Array.isArray(props.children)
+            ? props.children
+            : [props.children],
+    },
+  });
+  const jsxRuntime = {
+    Fragment: Symbol.for("react.fragment"),
+    jsx: element,
+    jsxs: element,
+    jsxDEV: element,
+  };
   const compiled = transformSync(readFileSync(source, "utf8"), {
     loader: "tsx",
     format: "cjs",
-    jsx: "transform",
+    jsx: "automatic",
     sourcefile: fileURLToPath(source),
   }).code;
   const module = { exports: {} as Record<string, (...args: unknown[]) => unknown> };
@@ -69,6 +88,7 @@ export function mobileComponent(source: URL, modules: Record<string, unknown>) {
     clearTimeout,
     require: (name: string) => {
       if (name === "react") return react;
+      if (name === "react/jsx-runtime" || name === "react/jsx-dev-runtime") return jsxRuntime;
       if (!(name in modules)) throw new Error(`Unstubbed screen dependency: ${name}`);
       return modules[name];
     },

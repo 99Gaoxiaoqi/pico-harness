@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { isRecord } from "@pico/core/json";
 import { lstat, open, unlink, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -6,7 +7,7 @@ import {
   ensurePrivateDirectory,
   writePrivateFileAtomic,
 } from "@pico/storage/secure-file";
-import { waitForDelay } from "@pico/runtime/deadline";
+import { waitForDelay } from "@pico/core/async";
 import {
   publicProviderEndpoint,
   runtimeMcpServerPublicPatchParam,
@@ -44,9 +45,9 @@ export interface UserMcpMutationResult {
 }
 
 export interface UserMcpConfigStoreOptions {
-  readonly picoHome?: string;
-  readonly lockTimeoutMs?: number;
-  readonly staleLockMs?: number;
+  readonly picoHome?: string | undefined;
+  readonly lockTimeoutMs?: number | undefined;
+  readonly staleLockMs?: number | undefined;
 }
 
 export class UserMcpRevisionConflictError extends Error {
@@ -360,10 +361,6 @@ function sha256(value: string): string {
 
 function configRevision(config: McpConfig): string {
   return sha256(stableJson(config));
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isErrno(error: unknown, code: string): boolean {

@@ -1,10 +1,12 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { waitForDelay } from "@pico/core/async";
 import { join, resolve } from "node:path";
 import { LeaseConflictError, OwnerLease } from "./owner-lease.js";
 
 const FILE_HISTORY_MUTATION_LEASE_NAME = "cas-mutation";
 // Shared Storage primitive: callers compose their own durable publication inside this lease.
 const activeMutationLeases = new AsyncLocalStorage<ReadonlySet<string>>();
+/** @process-local-lock 进程内文件变更租约队列；durable 互斥由 CAS 租约文件保证。 */
 const localMutationTails = new Map<string, Promise<void>>();
 
 export interface FileHistoryMutationLeaseOptions {
@@ -85,7 +87,7 @@ async function acquireMutationLease(
       return await OwnerLease.acquire({ leaseDirectory, ownerId, staleAfterMs: 1_000 });
     } catch (error) {
       if (!(error instanceof LeaseConflictError) || !wait || Date.now() >= deadline) throw error;
-      await new Promise<void>((resolveRetry) => setTimeout(resolveRetry, retryIntervalMs));
+      await waitForDelay(retryIntervalMs);
     }
   }
 }

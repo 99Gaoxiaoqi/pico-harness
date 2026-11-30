@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { errorMessage } from "@pico/core/errors";
 import { chmodSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
@@ -61,6 +62,10 @@ interface OperationalDatabaseOwner {
   transaction<T>(mode: OperationalTransactionMode, operation: () => T): T;
 }
 
+/**
+ * @process-local-cache 进程内 SQLite 连接/引用计数注册表；重启后按 storageRoot
+ * 重新打开 durable 数据库重建。
+ */
 const owners = new Map<string, OperationalDatabaseOwnerState>();
 
 export function hasOperationalDatabaseOwner(storageRoot: string): boolean {
@@ -311,10 +316,6 @@ function isSqliteBusy(error: unknown): boolean {
 
 function escapeSqlString(value: string): string {
   return value.replaceAll("'", "''");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /** Read back a migration snapshot before touching the live schema. */

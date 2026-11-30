@@ -1,5 +1,9 @@
-/** Process-level drain fences shared by every SessionManager instance. */
+/**
+ * @process-local-lock 进程级 Session 排空栅栏；durable 身份由 storageRoot+sessionId 构造，
+ * 重启后按需重新注册。
+ */
 export const sessionDrains = new Map<string, Promise<void>>();
+/** @process-local-lock 同一 durable key 只允许一个 manager 实例持有可变 Session。 */
 const sessionManagerOwners = new Map<string, symbol>();
 
 /** Build the durable identity used for process-local Session ownership. */

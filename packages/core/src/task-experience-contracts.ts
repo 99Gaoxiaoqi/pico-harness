@@ -90,11 +90,11 @@ export interface TaskExperienceObservation {
   readonly sequence: number;
   readonly summary: string;
   readonly coverage: "complete" | "limited" | "unavailable";
-  readonly status?: "succeeded" | "failed" | "rejected" | "cancelled" | "interrupted";
-  readonly toolName?: string;
-  readonly preparedEventId?: string;
-  readonly correction?: boolean;
-  readonly arguments?: Readonly<Record<string, string | number | boolean | null>>;
+  readonly status?: "succeeded" | "failed" | "rejected" | "cancelled" | "interrupted" | undefined;
+  readonly toolName?: string | undefined;
+  readonly preparedEventId?: string | undefined;
+  readonly correction?: boolean | undefined;
+  readonly arguments?: Readonly<Record<string, string | number | boolean | null>> | undefined;
   readonly createdAt: number;
 }
 export interface TaskExperienceSummary {

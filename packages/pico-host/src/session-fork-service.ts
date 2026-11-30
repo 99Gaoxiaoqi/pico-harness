@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { errorMessage, isNodeCode } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { resolvePicoHome, resolvePicoPaths, type PicoWorkspacePaths } from "./pico-paths.js";
@@ -102,13 +104,13 @@ export interface SessionForkServiceHooks {
 
 export interface SessionForkServiceOptions {
   readonly workDir: string;
-  readonly picoHome?: string;
-  readonly sessionManager?: SessionManager;
-  readonly journal?: StorageOperationJournal;
-  readonly runtimeStore?: SqliteRuntimeEventStore;
-  readonly fileHistoryBaseDir?: string;
-  readonly hooks?: SessionForkServiceHooks;
-  readonly createOperationId?: () => string;
+  readonly picoHome?: string | undefined;
+  readonly sessionManager?: SessionManager | undefined;
+  readonly journal?: StorageOperationJournal | undefined;
+  readonly runtimeStore?: SqliteRuntimeEventStore | undefined;
+  readonly fileHistoryBaseDir?: string | undefined;
+  readonly hooks?: SessionForkServiceHooks | undefined;
+  readonly createOperationId?: (() => string) | undefined;
   /** Runtime-owned fork lifecycle; keeps the coordinator independent of RuntimeRun. */
   readonly runtimePort: SessionForkRuntimePort;
 }
@@ -1588,10 +1590,6 @@ async function assertTargetNotPublished(
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function assertExactKeys(value: Record<string, unknown>, allowed: readonly string[]): void {
   const allowedKeys = new Set(allowed);
   const unexpected = Object.keys(value).find((key) => !allowedKeys.has(key));
@@ -1602,12 +1600,4 @@ function assertExactKeys(value: Record<string, unknown>, allowed: readonly strin
 
 function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

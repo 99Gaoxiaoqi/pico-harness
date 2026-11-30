@@ -1,4 +1,3 @@
-import React from "react";
 import { Linking, Share, Text, View } from "react-native";
 import { usePico } from "./store";
 import { Button, Card, Label, s } from "./ui";

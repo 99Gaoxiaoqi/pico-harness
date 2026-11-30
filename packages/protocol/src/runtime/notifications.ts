@@ -210,9 +210,9 @@ export interface RuntimeNotificationPage {
   /** True when another byte-bounded page remains before the captured high-watermark. */
   readonly hasMore: boolean;
   /** Exclusive cursor for the next page. Present whenever this page advanced the cursor. */
-  readonly nextAfterEventId?: string;
+  readonly nextAfterEventId?: string | undefined;
   /** Fixed upper bound captured by the first page so live appends cannot move the replay target. */
-  readonly highWatermarkEventId?: string;
+  readonly highWatermarkEventId?: string | undefined;
 }
 
 export type TypedRuntimeNotification = {

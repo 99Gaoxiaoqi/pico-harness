@@ -1,4 +1,5 @@
 import { existsSync, type Stats } from "node:fs";
+import { errorMessage, isNodeCode } from "@pico/core/errors";
 import { lstat, readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { RuntimeProjectionService } from "@pico/runtime/runtime-projection-service";
@@ -819,12 +820,4 @@ function invalidStorageDirectoryFinding(
     "Move the data to a private real directory and preserve this path for inspection",
     "authoritative",
   );
-}
-
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

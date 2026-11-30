@@ -1,12 +1,15 @@
 import { createHash } from "node:crypto";
+import { isRecord } from "@pico/core/json";
 import type { ProviderConfig } from "@pico/runtime/provider-config";
 import type { ProviderKind } from "@pico/core";
 import { resolveModelRouteCapabilities } from "@pico/runtime";
 import type { ReasoningLevel } from "@pico/core";
 
 const DEFAULT_DISCOVERY_TIMEOUT_MS = 3_000;
-// Keep the last successful catalog across transient discovery failures. Scope it
-// to the connection and credential; never persist credentials or a stale catalog.
+/**
+ * @process-local-cache 最近一次成功发现的模型目录（≤64，按连接+凭证作用域）；重启后重新发现，
+ * 永不持久化凭证或过期目录。
+ */
 const discoveredCatalogs = new Map<string, readonly string[]>();
 const MAX_DISCOVERED_CATALOGS = 64;
 
@@ -358,8 +361,4 @@ function normalizedSecret(value: string | undefined): string | undefined {
 
 function unique(values: readonly string[]): string[] {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

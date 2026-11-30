@@ -2,12 +2,7 @@ import { Button } from "../components.js";
 import { TabList, Tab as AstryxTab } from "@astryxdesign/core/TabList";
 import { SelectField, TextField, CheckboxField } from "../ui-controls.js";
 import { useMemo, useState, type ReactNode } from "react";
-import type {
-  UsageActivity,
-  UsageBreakdown,
-  UsageCostStatus,
-  UsageDashboardDetails,
-} from "@pico/protocol";
+import type { UsageActivity, UsageBreakdown, UsageCostStatus } from "@pico/protocol";
 import type { UsageView, WorkspaceView } from "../model.js";
 import { costStatusLabels } from "../view-format.js";
 
@@ -18,10 +13,10 @@ export interface UsageQuerySelection {
 
 export interface UsageSettingsPageProps {
   readonly selection: UsageQuerySelection;
-  readonly usage: UsageView & { readonly details?: UsageDashboardDetails };
+  readonly usage: UsageView;
   readonly workspaces: readonly WorkspaceView[];
   readonly loading: boolean;
-  readonly error?: string;
+  readonly error?: string | undefined;
   readonly onQuery: (selection: UsageQuerySelection) => Promise<void>;
   readonly onOpenSession: (workspacePath: string, sessionId: string) => void;
 }

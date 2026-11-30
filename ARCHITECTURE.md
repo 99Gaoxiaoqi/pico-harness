@@ -130,8 +130,21 @@ pico-harness/
 - Plan review identity
 - Agent Graph update contract
 - 已知工具名称和运行状态模型
+- 无依赖纯原语：`json`（`isRecord`/`isJsonValue`/`toJsonValue`/`stableStringify`）、
+  `errors`（`errorMessage`/`isNodeCode`）、`backoff`（`computeBackoffDelay`）、
+  `text`（`truncateCodePoints`/`formatBytes`）
 
-`core` 不依赖其他 workspace 包，是依赖图的基础层。
+`core` 不依赖其他 workspace 包，是依赖图的基础层。纯原语只允许无 I/O、无平台 API 的
+纯函数（ADR-0012）；业务策略、UI 文案与显示宽度逻辑不得下沉到 core。各层调用方直接
+从 `@pico/core` 导入这些原语；架构门禁禁止在 core 之外重新定义 `isRecord` /
+`errorMessage` / `isNodeCode`（canonical 文件为 `json.ts` / `errors.ts`）。退避指数
+计算统一使用 `computeBackoffDelay`，工程测试禁止在 `packages/*/src`、`apps/*/src`
+新增 `2 **` / `Math.pow(2, …)` 退避字面量（baseline 例外逐条登记）。
+
+Transcript 入口语义（`TranscriptEntryData`、`TranscriptToolCallStatus`）唯一权威位于
+`core/transcript-entry-contract.ts`，durable 校验由 `core/durable-transcript-contract.ts`
+提供。宿主与外壳只能导入该 union 或显式 `Exclude/Extend`，不得重新声明平行类型；UI-only
+事件不得写入 durable ledger。
 
 ### 4.2 `packages/protocol`：通信协议层
 
@@ -364,7 +377,7 @@ $PICO_HOME/
 | `SqliteRuntimeEventStore`   | `sessions`           | Session、消息、工具、审批、压缩、rewind、run terminal、Transcript 投影                                                                     | Job、TaskRun、长期记忆           |
 | `SqliteTaskRunStore`        | `task-runs`          | 可恢复任务的输入、checkpoint、lease、启动凭据、终态                                                                                        | Session Transcript、Cron 调度    |
 | `SqliteRuntimeControlStore` | `control`            | Jobs、daemon/cron runs、attempts、leases、usage、provider calls、completion outbox                                                         | Session Transcript、TaskRun 事实 |
-| `SqliteMemoryItemStore`     | 独立 `memory.sqlite` | 原子 Item、keys、sources、提取 cursor/receipt、幂等操作、重试范围；同库还承载任务经验、执行验证证据与反馈账本（ADR-0013 待确认所有权收敛） | 原始对话事实、旧 Proposal 审批   |
+| `SqliteMemoryItemStore`     | 独立 `memory.sqlite` | 原子 Item、keys、sources、提取 cursor/receipt、幂等操作、重试范围；同库还承载任务经验、执行验证证据与反馈账本（ADR-0014 待确认所有权收敛） | 原始对话事实、旧 Proposal 审批   |
 
 ### 7.3 RuntimeEvent
 
@@ -446,7 +459,7 @@ RuntimeEvent canonical log
 Item 是事实正文的唯一权威，经验 candidate 是审核/发布/删除的唯一入口，执行学习只提供
 验收证据，反馈账本只记录 use/effect 而不拥有正文。完整矩阵与待确认方案见
 [ADR-0007](docs/adr/0007-separate-memory-database.md) 与
-[ADR-0013](docs/adr/0013-memory-experience-domain-ownership.md)。
+[ADR-0014](docs/adr/0014-memory-experience-domain-ownership.md)。
 
 ## 10. 子代理与后台任务
 
@@ -505,7 +518,7 @@ Provider 的具体 SDK、凭证和模型路由配置不应泄漏到 `runtime` �
 - Storage capability 检查
 - Worker 构建
 - Desktop 打包
-- 模型能力与价格同步
+- 模型能力与价格同步（生成物 freshness 门禁 `npm run check:freshness` 校验生成文件与生成器/快照一致）
 
 ## 13. 依赖规则总结
 
@@ -542,6 +555,12 @@ remote-relay        → （无 @pico/* 依赖）
 7. 跨包导入使用 `@pico/*` 公开 exports。
 8. 根 `src/` 只保留发行入口。
 9. 精确依赖和边界以各包 manifest 及 `npm run check:architecture` 为准。
+10. Apps 按运行面分层：Renderer 只允许 `core/protocol/transcript-replica`，Preload/shared
+    只允许窄契约，Main 允许本机 host 客户端；Renderer 不得相对导入 Main 实现。
+11. Workspace 说明符（含 `@pico/<pkg>` 自引用）经 package exports 解析到 `src` 后参与值循环
+    SCC。跨包例外必须写入 `KNOWN_BOUNDARY_EXCEPTIONS` 并带 owner 任务 ID；未再被导入或无法
+    解析的例外立即失败，只能随 owner 任务删除。
+12. `HANDWRITTEN_TIMEOUT_WHITELIST` 只含当前存在文件；扫描启动逐条校验，缺失即失败。
 
 当前已知例外（已由门禁显式允许，修复任务见 `docs/architecture/task-pool.md`）：
 

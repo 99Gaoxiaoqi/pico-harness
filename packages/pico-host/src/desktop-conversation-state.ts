@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { isRecord } from "@pico/core/json";
 import type { JsonObject, RuntimeUserInput } from "@pico/protocol";
 import { parseStrictRuntimeParams, isSafeSubagentPresetId } from "@pico/protocol";
 
@@ -187,8 +188,4 @@ export function requireNonEmpty(value: string, field: string): string {
   const normalized = value.trim();
   if (!normalized) throw new Error(`${field} must be a non-empty string`);
   return normalized;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

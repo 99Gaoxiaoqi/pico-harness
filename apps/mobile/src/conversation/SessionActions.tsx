@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import type { RuntimeGoalSnapshot } from "@pico/protocol/mobile";
 import { usePico } from "../store";
@@ -126,7 +126,7 @@ export function SessionActions({
               condition: condition.trim(),
               ...(budget.trim() ? { tokenBudget: Number(budget) } : {}),
             }
-          : { goalId: current?.id }),
+          : { ...(current?.id ? { goalId: current.id } : {}) }),
       });
       if (token !== fence.current) return;
       ++readVersion.current;

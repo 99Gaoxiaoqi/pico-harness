@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Switch, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
 import type { RuntimeMemoryPageInfo, RuntimeResult } from "@pico/protocol/mobile";

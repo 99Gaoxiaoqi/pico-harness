@@ -119,13 +119,13 @@ export type ProviderCredentialSource = "config" | "keychain" | "environment" | "
 export interface ProviderView {
   readonly id: string;
   readonly protocol: ProviderProtocol;
-  readonly modelProtocols?: Readonly<Record<string, ProviderProtocol>>;
-  readonly auth?: "api-key" | "none";
+  readonly modelProtocols?: Readonly<Record<string, ProviderProtocol>> | undefined;
+  readonly auth?: "api-key" | "none" | undefined;
   readonly baseURL: string;
   readonly apiKeyEnv: string;
   readonly models: readonly string[];
-  readonly disabledModels?: readonly string[];
-  readonly availableModels?: readonly string[];
+  readonly disabledModels?: readonly string[] | undefined;
+  readonly availableModels?: readonly string[] | undefined;
   readonly discoverModels: boolean;
   readonly modelCapabilities?: JsonRecord | undefined;
   readonly resolvedModelCapabilities?: JsonRecord | undefined;

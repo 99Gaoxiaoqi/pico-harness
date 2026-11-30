@@ -20,7 +20,12 @@ type Composer = {
   sending: boolean;
   uncertain: boolean;
 };
-type Slot = { current?: unknown; value?: unknown; deps?: unknown[]; cleanup?: () => void };
+type Slot = {
+  current?: unknown;
+  value?: unknown;
+  deps?: unknown[] | undefined;
+  cleanup?: (() => void) | undefined;
+};
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (error: Error) => void;

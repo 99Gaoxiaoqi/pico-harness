@@ -393,7 +393,7 @@ function ProviderDetail({
   onDelete,
 }: {
   readonly provider: ProviderView;
-  readonly defaultRouteId?: string;
+  readonly defaultRouteId?: string | undefined;
   readonly busy: boolean;
   readonly onBack: () => void;
   readonly onEdit: () => void;

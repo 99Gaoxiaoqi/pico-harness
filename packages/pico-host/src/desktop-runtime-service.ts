@@ -8,14 +8,8 @@ import {
   readConfiguredSubagentAdmission,
 } from "@pico/runtime/configured-subagent-session";
 import { DesktopProviderConfigService } from "./desktop-provider-config-service.js";
-import {
-  errorMessage,
-  toJsonValue,
-  requireJsonRecord,
-  requireText,
-  isJsonRecord,
-  isNodeCode,
-} from "./index.js";
+import { toJsonValue, requireJsonRecord, requireText, isJsonRecord } from "./index.js";
+import { errorMessage, isNodeCode } from "@pico/core/errors";
 import { coordinateReasoningLevel, type AtomicMemoryLifecycle } from "@pico/runtime";
 import { usagePricing } from "./usage-pricing.js";
 import { MODEL_PRICING } from "./catalog-pricing.js";
@@ -41,7 +35,7 @@ import { createSqliteAgentGraphRuntimeEventQueryPort } from "./product-agent-gra
 import { AgentGraphReadOnlyQueryService } from "@pico/runtime";
 import { findAgentProfile, loadAgentCatalog } from "./agent-catalog.js";
 import { globalSessionPermissionGrants } from "./session-permissions.js";
-import { globalClientCapabilityGrants } from "./client-capability-grants.js";
+import { globalDurableClientCapabilityGrants } from "./client-capability-grants.js";
 import {
   managedProcessLauncher,
   WindowsTaskNetworkAuthority,
@@ -1556,7 +1550,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       this.browserAgentBroker.invalidateSession(sessionId, "浏览器 Session 已归档");
       this.clientCapabilityBroker.invalidateSession(sessionId, "Desktop 能力 Session 已归档");
       globalSessionPermissionGrants.clear(sessionId, canonical, this.picoHome);
-      await globalClientCapabilityGrants.revokeSession(
+      await globalDurableClientCapabilityGrants.revokeSession(
         sessionId,
         resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root,
       );
@@ -1642,7 +1636,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       this.browserAgentBroker.invalidateSession(sessionId);
       this.clientCapabilityBroker.invalidateSession(sessionId);
       globalSessionPermissionGrants.clear(sessionId, canonical, this.picoHome);
-      await globalClientCapabilityGrants.revokeSession(
+      await globalDurableClientCapabilityGrants.revokeSession(
         sessionId,
         resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root,
       );
@@ -2126,7 +2120,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       await session.flushPersistence();
       if (revokeSessionGrants) {
         globalSessionPermissionGrants.clear(params.sessionId, canonical, this.picoHome);
-        await globalClientCapabilityGrants.revokeSession(
+        await globalDurableClientCapabilityGrants.revokeSession(
           params.sessionId,
           resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root,
         );
@@ -5320,7 +5314,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     await this.terminalService.stopSession({ workspacePath, sessionId }, context);
     await this.revokeWindowsTaskNetwork(sessionId);
     globalSessionPermissionGrants.clear(sessionId, workspacePath, this.picoHome);
-    await globalClientCapabilityGrants.revokeSession(
+    await globalDurableClientCapabilityGrants.revokeSession(
       sessionId,
       resolvePicoPaths(workspacePath, { picoHome: this.picoHome }).workspace.root,
     );

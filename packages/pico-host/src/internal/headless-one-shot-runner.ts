@@ -1,9 +1,6 @@
-import {
-  scheduleDeadline,
-  scheduleUnrefDeadline,
-  waitForDelay,
-  type ScheduledDeadline,
-} from "@pico/runtime/deadline";
+import { scheduleDeadline, waitForDelay } from "@pico/core/async";
+import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
+import { isRecord } from "@pico/core/json";
 import { createHash } from "node:crypto";
 import { constants as fsConstants, type BigIntStats } from "node:fs";
 import {
@@ -32,7 +29,7 @@ import {
 import { resolvePicoHome, resolvePicoPaths } from "../pico-paths.js";
 import type { CredentialVault } from "../provider/credential-vault.js";
 import { loadEffectiveModelRuntime } from "../provider/effective-model-runtime.js";
-import { DEFAULT_PROVIDER_TIMEOUT_MS, type LLMProvider } from "@pico/core";
+import { DEFAULT_PROVIDER_TIMEOUT_MS, computeBackoffDelay, type LLMProvider } from "@pico/core";
 import type { ModelProviderConfig } from "../provider/model-router.js";
 import { coordinateReasoningLevel } from "@pico/runtime";
 import {
@@ -84,6 +81,7 @@ const CONTROLLED_PROXY_NO_PROXY = "pico-gateway,main,localhost,127.0.0.1,::1";
 // headless 最小工具面单源在 tool-surface.ts 的宿主亲和性声明
 // （原 13 工具硬编码白名单收编为 getSupportedToolNames("headless") 派生）。
 const HEADLESS_TOOL_NAMES = getSupportedToolNames("headless");
+/** @process-local-lock 待释放独占锁的重试/timer 登记表；不承载业务事实。 */
 const pendingLockReleases = new Map<
   ExclusiveCaseLocks,
   { attempt: number; timer?: ScheduledDeadline | undefined }
@@ -1507,7 +1505,7 @@ async function settleRuntime(
   }
   const afterCancel = await Promise.race([
     outcome.then((value) => ({ kind: "runtime" as const, value })),
-    delay(shutdownGraceMs).then(() => ({ kind: "grace" as const })),
+    waitForDelay(shutdownGraceMs).then(() => ({ kind: "grace" as const })),
   ]);
   if (afterCancel.kind === "runtime") {
     return {
@@ -1777,10 +1775,6 @@ function elapsed(startedAt: number, now?: () => number): number {
   return (now?.() ?? Date.now()) - startedAt;
 }
 
-function delay(ms: number): Promise<void> {
-  return waitForDelay(ms);
-}
-
 async function secureLockDirectory(path: string): Promise<void> {
   await mkdir(path, { recursive: true, mode: LOCK_DIRECTORY_MODE });
   const info = await lstat(path);
@@ -1807,7 +1801,11 @@ async function releaseCaseLocks(locks: ExclusiveCaseLocks): Promise<boolean> {
 function schedulePendingLockRelease(locks: ExclusiveCaseLocks): void {
   const state = pendingLockReleases.get(locks) ?? { attempt: 0 };
   if (state.timer) return;
-  const delayMs = Math.min(1_000, 10 * 2 ** Math.min(state.attempt, 7));
+  const delayMs = computeBackoffDelay({
+    attempt: Math.min(state.attempt, 7),
+    baseMs: 10,
+    maxMs: 1_000,
+  });
   state.attempt++;
   state.timer = scheduleUnrefDeadline(() => {
     state.timer = undefined;
@@ -1928,10 +1926,6 @@ function sanitizeTraceNode(value: unknown, insideAttributes = false): unknown {
       sanitizeTraceNode(item, insideAttributes || key === "attributes"),
     ]),
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isErrnoCode(error: unknown, code: string): boolean {

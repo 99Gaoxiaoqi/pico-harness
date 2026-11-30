@@ -3,10 +3,10 @@ import { REMOTE_MAX_FRAME_BYTES } from "@pico/protocol/remote";
 import type { RelayChannel } from "./relay.js";
 
 export interface GatewayRequest extends AsyncIterable<Uint8Array | string> {
-  method?: string;
-  url?: string;
-  headers: { authorization?: string; "content-type"?: string };
-  socket: { remoteAddress?: string };
+  method?: string | undefined;
+  url?: string | undefined;
+  headers: { authorization?: string | undefined; "content-type"?: string | undefined };
+  socket: { remoteAddress?: string | undefined };
   bindDevice?: (deviceId: string) => void;
 }
 export interface GatewayResponse extends EventEmitter {

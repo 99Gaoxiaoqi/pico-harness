@@ -42,27 +42,27 @@ export interface ConnectRuntimeHostInput {
   rootPath: string;
   surface: ClientSurface;
   protocol: ProtocolRange;
-  clientInstanceId?: string;
-  connectTimeoutMs?: number;
-  handshakeTimeoutMs?: number;
+  clientInstanceId?: string | undefined;
+  connectTimeoutMs?: number | undefined;
+  handshakeTimeoutMs?: number | undefined;
   /**
    * Interval between liveness probes while a domain request is outstanding.
    * Injectable so tests exercise requests that outlive a probe cycle without
    * waiting the real cadence; defaults to DEFAULT_LIVENESS_INTERVAL_MS (2s).
    */
-  livenessIntervalMs?: number;
+  livenessIntervalMs?: number | undefined;
   /**
    * How long a retired (timed-out) domain request pins its in-flight slot
    * before the slot is force-released. Injectable so tests can fast-forward
    * the slot TTL without waiting the real RETIRED_SLOT_TTL_MS (30s).
    */
-  retiredSlotTtlMs?: number;
+  retiredSlotTtlMs?: number | undefined;
   /**
    * Absolute TTL after which a retired request entry is removed entirely.
    * Injectable so tests can fast-forward the entry TTL without waiting the
    * real RETIRED_ENTRY_TTL_MS (5min).
    */
-  retiredEntryTtlMs?: number;
+  retiredEntryTtlMs?: number | undefined;
   /**
    * Invoked after each liveness probe round-trips and validates its Host
    * Epoch. Test observability: lets a probe-crossing test prove probes
@@ -70,7 +70,7 @@ export interface ConnectRuntimeHostInput {
    * Diagnostics only — exceptions it throws are swallowed and never affect
    * connection health.
    */
-  onLivenessProbe?: () => void;
+  onLivenessProbe?: (() => void) | undefined;
 }
 
 export type RuntimeHostUnavailableReason =
@@ -263,10 +263,10 @@ class RuntimeHostConnectionImpl implements RuntimeHostConnection {
     // by connectResolvedRuntimeHost alongside the other connect timeouts,
     // before any transport work happens.
     options?: {
-      livenessIntervalMs?: number;
-      retiredSlotTtlMs?: number;
-      retiredEntryTtlMs?: number;
-      onLivenessProbe?: () => void;
+      livenessIntervalMs?: number | undefined;
+      retiredSlotTtlMs?: number | undefined;
+      retiredEntryTtlMs?: number | undefined;
+      onLivenessProbe?: (() => void) | undefined;
     },
   ) {
     this.#livenessIntervalMs = options?.livenessIntervalMs ?? DEFAULT_LIVENESS_INTERVAL_MS;
@@ -366,7 +366,7 @@ class RuntimeHostConnectionImpl implements RuntimeHostConnection {
         reject,
         ...(onResponseMetrics ? { onResponseMetrics } : {}),
         ...(isDomainRequest ? { domainState: "queued" as const } : {}),
-        timer,
+        ...(timer ? { timer } : {}),
       });
       this.#scheduleLivenessCheck();
     });
@@ -556,7 +556,7 @@ class RuntimeHostConnectionImpl implements RuntimeHostConnection {
   #expireRetiredSlot(requestId: string): void {
     const retired = this.#retiredRequests.get(requestId);
     if (!retired || retired.slotReleased) return;
-    retired.slotTimer = undefined;
+    delete retired.slotTimer;
     // 强制释放被占用的 in-flight 槽位；条目保留，使真正迟到的响应仍能被对账，
     // 而不是被当作 unmatched 而 fail 连接。
     this.#releaseDomainSlot(retired);
@@ -565,7 +565,7 @@ class RuntimeHostConnectionImpl implements RuntimeHostConnection {
 
   #releaseDomainSlot(request: PendingRequest | RetiredRequest): void {
     if (request.domainState !== "in_flight") return;
-    request.domainState = undefined;
+    delete request.domainState;
     this.#inFlightDomainRequests -= 1;
     this.#drainDomainRequests();
   }
@@ -863,7 +863,9 @@ export async function connectResolvedRuntimeHost(
           livenessIntervalMs,
           retiredSlotTtlMs,
           retiredEntryTtlMs,
-          onLivenessProbe: input.onLivenessProbe,
+          ...(input.onLivenessProbe === undefined
+            ? {}
+            : { onLivenessProbe: input.onLivenessProbe }),
         }),
       };
     }

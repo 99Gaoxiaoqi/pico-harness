@@ -184,7 +184,7 @@ export function createDesktopCommandService(client: Pick<RuntimeClientAdapter, "
               tier: policy.tier,
               ...(command.name === "resume" ? { description: "打开历史会话" } : {}),
               disabled,
-              disabledReason,
+              ...(disabledReason === undefined ? {} : { disabledReason }),
             },
           ];
         });

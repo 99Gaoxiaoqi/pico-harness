@@ -1,4 +1,5 @@
 import type { BackgroundAutonomousPolicySnapshotData } from "@pico/core/background-autonomous-policy-schema";
+import { isRecord } from "@pico/core/json";
 import type {
   CredentialRef,
   ProviderCallPurpose,
@@ -502,14 +503,10 @@ function hasOnlyKeys(value: Record<string, unknown>, keys: readonly string[]): b
   return Object.keys(value).every((key) => allowed.has(key));
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /** Revision snapshots are replacement facts; identity and pricing never follow the current session. */
 export interface PhysicalAttemptRecord extends ProviderAttemptLifecycleSnapshot {
   readonly accountingVersion: 1;
-  readonly contextFacts?: RequestContextFacts;
+  readonly contextFacts?: RequestContextFacts | undefined;
   readonly accountingSource: "physical";
   readonly providerCallId: string;
   readonly logicalCallId: string;
@@ -525,14 +522,14 @@ export interface PhysicalAttemptRecord extends ProviderAttemptLifecycleSnapshot 
   readonly purpose: ProviderCallPurpose;
   readonly route?: string | undefined;
   readonly retryAttempt: number;
-  readonly costCNY?: number;
+  readonly costCNY?: number | undefined;
   readonly costStatus: "estimated" | "included" | "unknown";
   /** Request-time reason only; never reconstructed from the current price catalog. */
-  readonly costUnknownReason?: string;
+  readonly costUnknownReason?: string | undefined;
   readonly pricingVersion: string;
-  readonly pricingBasis?: Readonly<Record<string, unknown>>;
-  readonly attemptCoverage?: "complete" | "partial";
-  readonly requestDiagnostic?: Readonly<Record<string, unknown>>;
+  readonly pricingBasis?: Readonly<Record<string, unknown>> | undefined;
+  readonly attemptCoverage?: "complete" | "partial" | undefined;
+  readonly requestDiagnostic?: Readonly<Record<string, unknown>> | undefined;
 }
 export interface PhysicalAttemptFilter extends UsageLedgerFilter {
   providerCallId?: string | undefined;

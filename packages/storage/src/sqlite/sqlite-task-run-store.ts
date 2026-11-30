@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isRecord } from "@pico/core/json";
 import { isDeepStrictEqual } from "node:util";
 import { canonicalizeWorkspacePath } from "../workspace-path.js";
 import {
@@ -1663,10 +1664,6 @@ function isNonNegativeSafeInteger(value: unknown): value is number {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function toCanonicalJson(value: unknown): unknown {

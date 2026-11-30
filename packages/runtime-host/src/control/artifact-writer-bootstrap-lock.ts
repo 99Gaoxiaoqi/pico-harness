@@ -2,6 +2,7 @@ import { constants as fsConstants } from "node:fs";
 import { lstat, open, type FileHandle } from "node:fs/promises";
 import { unlock, waitForLock } from "fs-native-extensions";
 
+/** @process-local-lock marker 写入的进程内串行门；跨进程互斥由 flock 保证。 */
 const lockGates = new Map<string, Promise<void>>();
 
 /**

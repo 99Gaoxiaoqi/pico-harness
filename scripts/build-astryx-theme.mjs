@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { format, resolveConfig } from "prettier";
+import { normalizeNewlines } from "./generated-artifacts.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const directory = join(root, "apps/desktop/src/renderer/astryx-theme");
@@ -25,6 +26,7 @@ try {
   for (const name of ["pico.css", "pico.js", "pico.d.ts"]) {
     let source = readFileSync(join(temporary, name), "utf8")
       .replace(/^ \* Generated: .*\n/m, "")
+      .replace(/^ \* Source: (.*)$/m, (_, origin) => ` * Source: ${origin.replace(/\\/gu, "/")}`)
       .replace(/^ \* Command: .*$/m, " * Command: npm run astryx:theme")
       .replace(/^\/\/\/ <reference path="\.\/pico\.variants\.d\.ts" \/>\n/m, "");
     if (name.endsWith(".css")) {
@@ -45,9 +47,15 @@ try {
     const target = join(directory, name);
     source = await format(source, { ...(await resolveConfig(target)), filepath: target });
     if (check) {
-      if (readFileSync(target, "utf8") !== source) throw new Error(`Stale theme artifact: ${name}`);
+      // Git checks out CRLF on Windows; the generator always writes LF.
+      if (normalizeNewlines(readFileSync(target, "utf8")) !== normalizeNewlines(source))
+        throw new Error(`Stale theme artifact: ${name}\nRegenerate with: npm run astryx:theme`);
     } else writeFileSync(target, source);
   }
+} catch (error) {
+  if (!check) throw error;
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }

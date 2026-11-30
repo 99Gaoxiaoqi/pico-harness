@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { computeBackoffDelay } from "@pico/core";
+import { raceWithDeadlineReject, waitForDelay } from "@pico/core/async";
 import { join } from "node:path";
 import {
   prepareStorageRootControlDirectory,
@@ -110,7 +112,7 @@ export async function connectOrSpawnRuntimeHostWithDependencies(
   const startedAt = performance.now();
   const deadline = startedAt + deadlineMs;
   let nextCandidateAt = startedAt;
-  let backoffMs = DEFAULT_BACKOFF_MIN_MS;
+  let backoffAttempt = 0;
   let sawUnresponsiveEndpoint = false;
   // 退出码协议的消费端：候选 startupFailure 报告异步到达（exit 事件），记账
   // 在途报告数；只保留"最永久"的一条（永久类可覆盖非永久类，反之不可——
@@ -127,8 +129,10 @@ export async function connectOrSpawnRuntimeHostWithDependencies(
       surface: input.surface,
       protocol: input.protocol,
       clientInstanceId,
-      connectTimeoutMs: input.connectTimeoutMs,
-      handshakeTimeoutMs: input.handshakeTimeoutMs,
+      ...(input.connectTimeoutMs === undefined ? {} : { connectTimeoutMs: input.connectTimeoutMs }),
+      ...(input.handshakeTimeoutMs === undefined
+        ? {}
+        : { handshakeTimeoutMs: input.handshakeTimeoutMs }),
       electionDeadline: deadline,
     });
     if (result.kind === "election_deadline_elapsed") {
@@ -198,8 +202,12 @@ export async function connectOrSpawnRuntimeHostWithDependencies(
     if (remaining <= 0) break;
     const random = dependencies.random();
     const jitter = 0.75 + Math.min(1, Math.max(0, Number.isFinite(random) ? random : 0.5)) * 0.5;
-    await sleep(Math.min(remaining, Math.max(1, Math.round(backoffMs * jitter))));
-    backoffMs = Math.min(DEFAULT_BACKOFF_MAX_MS, backoffMs * 2);
+    const backoffMs = computeBackoffDelay({
+      attempt: backoffAttempt++,
+      baseMs: DEFAULT_BACKOFF_MIN_MS,
+      maxMs: DEFAULT_BACKOFF_MAX_MS,
+    });
+    await waitForDelay(Math.min(remaining, Math.max(1, Math.round(backoffMs * jitter))));
   }
   if (startupFailure) return { kind: "failed", reason: startupFailure.reason };
   return {
@@ -218,29 +226,14 @@ function shouldLaunchCandidate(result: ConnectRuntimeHostResult): boolean {
   return result.kind === "unavailable" || result.kind === "draining";
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 function settleBeforeDeadline<T>(operation: Promise<T>, deadline: number): Promise<T> {
   const remaining = deadline - performance.now();
   if (remaining <= 0) return Promise.reject(new Error("Runtime Host election deadline elapsed"));
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error("Runtime Host election deadline elapsed")),
-      remaining,
-    );
-    operation.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (error: unknown) => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    );
-  });
+  return raceWithDeadlineReject(
+    operation,
+    remaining,
+    () => new Error("Runtime Host election deadline elapsed"),
+  );
 }
 
 function requireOptionalTimeout(value: number | undefined, label: string, minimum: number): void {

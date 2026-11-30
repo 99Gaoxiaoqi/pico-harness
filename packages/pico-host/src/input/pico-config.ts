@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { isRecord } from "@pico/core/json";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { resolveModelProtocol, type ModelProviderConfig } from "../provider/model-router.js";
 import type {
@@ -985,10 +986,6 @@ function isKeybindingAction(value: string): value is KeybindingAction {
 
 function configError(configPath: string, fieldPath: string, detail: string): Error {
   return new Error(`${configPath}: ${fieldPath} ${detail}`);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isUnsafeObjectKey(value: string): boolean {

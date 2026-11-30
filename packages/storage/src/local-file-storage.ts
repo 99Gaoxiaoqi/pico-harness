@@ -1,5 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { isNodeCode } from "@pico/core/errors";
 import { randomUUID } from "node:crypto";
+import { raceWithDeadlineReject, waitForDelay } from "@pico/core/async";
 import {
   chmodSync,
   closeSync,
@@ -15,7 +17,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { raceWithStorageFileLockDeadline } from "./race-with-deadline.js";
 import { LeaseConflictError, OwnerLease, type OwnerLeaseRecord } from "./owner-lease.js";
 
 /**
@@ -36,6 +37,7 @@ const TRANSIENT_ACQUIRE_ERROR_CODES: Record<string, true> = {
   EBUSY: true,
 };
 const heldAsyncLocks = new AsyncLocalStorage<ReadonlySet<string>>();
+/** @process-local-lock 进程内文件锁队列；跨进程互斥由文件系统租约保证。 */
 const localAsyncLockTails = new Map<string, Promise<void>>();
 
 export class FileStorageIntegrityError extends Error {
@@ -259,9 +261,7 @@ async function acquireFileLock(
           lastOwner,
         );
       }
-      const retryDelay = Promise.withResolvers<void>();
-      setTimeout(retryDelay.resolve, retryIntervalMs);
-      await retryDelay.promise;
+      await waitForDelay(retryIntervalMs);
     }
   }
 }
@@ -275,7 +275,7 @@ async function waitForLocalLockTurn(
   const remainingMs = Math.max(0, deadline - Date.now());
   // previous reject 时 .catch 吞掉(轮次传递,锁竞争失败由后续轮处理);仅超时 reject。
   // 定时器句柄清理收敛进 raceWithDeadlineReject。
-  await raceWithStorageFileLockDeadline(
+  await raceWithDeadlineReject(
     previous.catch(() => undefined),
     remainingMs,
     () =>
@@ -289,8 +289,4 @@ function removeTemporaryFileSync(path: string): void {
   } catch (error) {
     if (!isNodeCode(error, "ENOENT")) throw error;
   }
-}
-
-function isNodeCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
 }

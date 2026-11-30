@@ -20,6 +20,7 @@ type StorageState = {
   blockedHosts: Set<string>;
   clearListeners: Map<string, Set<() => void>>;
 };
+/** @process-local-lock 每个存储端口的写尾队列/清理协调；durable 事实在 AsyncStorage。 */
 const storageStates = new WeakMap<ReviewStoragePort, StorageState>();
 function stateFor(storage: ReviewStoragePort): StorageState {
   let state = storageStates.get(storage);
@@ -80,7 +81,7 @@ export async function clearReviewHost(storage: ReviewStoragePort, hostId: string
 /** A persisted send is uncertain until its original receipt has been received. */
 export class ReviewRequestStorage {
   readonly key: string;
-  readonly hostId?: string;
+  readonly hostId: string | undefined;
   readonly #generation: number;
   constructor(
     readonly storage: ReviewStoragePort,
@@ -164,6 +165,7 @@ export class ReviewRequestStorage {
 }
 
 // The platform panel injects AsyncStorage. This fallback keeps controller-only clients coherent.
+/** @process-local-cache 无平台存储时的内存回退；durable 源是注入的 AsyncStorage。 */
 const memory = new Map<string, string>();
 export const memoryReviewStorage: ReviewStoragePort = {
   getItem: async (key) => memory.get(key) ?? null,
