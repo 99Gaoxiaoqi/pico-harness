@@ -10,6 +10,9 @@
 > `src/storage/session-catalog.ts`、`src/storage/runtime-event-store.ts` 的
 > catalog 维护点、`src/engine/session-summary.ts` 与
 > `tests/integration/session-catalog.test.ts`。
+> 当前实现路径（2026-11-30）：[`packages/storage/src/sqlite/sessions-scope.ts`](../../packages/storage/src/sqlite/sessions-scope.ts)、
+> [`sqlite-runtime-event-store.ts`](../../packages/storage/src/sqlite/sqlite-runtime-event-store.ts)；
+> 文中 `src/...` 仅为决策时位置。
 
 ## 背景与实证
 

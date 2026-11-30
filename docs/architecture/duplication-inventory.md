@@ -426,6 +426,9 @@ quarantine/原子性测试与 engineering 结构门禁（Store 内禁止自写 `
 明确每个身份（Item/candidate/lesson/use/effect）的权威、生命周期、删除语义和 RPC 面。
 若确认“执行学习”只是“任务经验”的证据子域，再迁移；否则保留四域并禁止跨域复制身份。
 
+**状态（2026-11-30）**：所有权矩阵与方案 A/B 已写入 [ADR-0014](../adr/0014-memory-experience-domain-ownership.md)，
+状态 Proposed，推荐把执行学习并为任务经验的证据子域（不迁移数据）。主人确认前不改 schema/RPC。
+
 ---
 
 ## 明确不建议合并的“看似重复”

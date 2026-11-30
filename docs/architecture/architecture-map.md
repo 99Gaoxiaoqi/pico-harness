@@ -322,6 +322,7 @@ TUI 不装配 Agent 内核；`architecture-invariants.test.ts` 的 D14 锁定这
 5. **桌面 Renderer 是单 store 架构**：`runtime.ts` 4,749 行、44 个 hooks、17 个消费模块，
    `ConversationPage.tsx` 2,134 行；共享 UI 原语集中在 `components.tsx`(35 个消费) 与
    `ui-controls.tsx`(24 个消费)。
-6. **文档与门禁配置有漂移**：`docs/architecture/pico-package-boundaries.*` 仍画 `src/*` 兼容层；
-   `docs/architecture/01/02/04/13` 等文档仍以旧 `src/` 路径为定位基准；超时白名单含已不存在的 legacy 路径。
+6. **文档漂移已修复（GOV-32，2026-11-30）**：错误的 `pico-package-boundaries.*` 冻结图已删除；
+   `01/02/04/05/13/18` 等文档标题下已补“旧 `src/` → 当前包”对照；ARCHITECTURE §3/§13 与
+   [`dependency-graph.md`](./dependency-graph.md) 对齐。超时白名单的 legacy 路径仍由 GOV-01 处理。
    详见 [`deviation-list.md`](./deviation-list.md)。

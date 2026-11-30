@@ -37,7 +37,7 @@
 
 ### 修整前现象
 
-[`Session.readHydrationSnapshot()`](../../../src/engine/session.ts) 返回：
+[`Session.readHydrationSnapshot()`](../../../packages/pico-host/src/session.ts) 返回：
 
 - `messages`
 - `transcriptEvents`
@@ -158,7 +158,7 @@ Markdown source
 
 ### 当前情况
 
-[`executeAgentRuntime()`](../../../src/runtime/agent-runtime.ts) 同时知道：
+[`executeAgentRuntime()`](../../../packages/pico-host/src/agent-runtime.ts) 同时知道：
 
 - Session 与路径解析；
 - Provider、凭证与 CostTracker；

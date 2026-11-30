@@ -1,5 +1,7 @@
 # pico-harness 渐进式披露：让上下文窗口只装此刻需要的东西
 
+> 路径对照（2026-11-30）：旧 `src/tools/*` → [`packages/runtime/src/tool-surface.ts`](../../packages/runtime/src/tool-surface.ts)、[`tool-disclosure.ts`](../../packages/runtime/src/tool-disclosure.ts)、[`tool-result-observation.ts`](../../packages/runtime/src/tool-result-observation.ts)；旧 `src/context/skill.ts` → [`packages/pico-host/src/skill-catalog.ts`](../../packages/pico-host/src/skill-catalog.ts)；旧 `src/context/composer.ts` → [`packages/pico-host/src/prompt-composer.ts`](../../packages/pico-host/src/prompt-composer.ts)；旧 `src/code-intelligence/repo-map.ts` → [`packages/pico-host/src/code-intelligence/repo-map.ts`](../../packages/pico-host/src/code-intelligence/repo-map.ts)；旧 `src/engine/loop.ts` → [`packages/runtime/src/agent-engine.ts`](../../packages/runtime/src/agent-engine.ts)。正文中的 `src/` 路径仅用于对照历史设计。
+
 > 文档状态：部分过期。工具披露以[决策记录 23](../decisions/23-decision-tool-disclosure-surface.md)
 > 为准；ToolResult/Evidence 部分以[决策记录 26](../decisions/26-decision-tool-result-entry-shaping.md)
 > 为准。Skill 与 Repo Map 章节仍可作设计说明，但实现细节应回查当前代码。

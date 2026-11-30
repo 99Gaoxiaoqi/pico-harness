@@ -39,20 +39,21 @@ PR 描述里。结果是同一约束被不同文档重复解释，冲突时无�
 
 ## 初始 ADR 索引
 
-| ADR                                                  | 决策                                 | 状态     |
-| ---------------------------------------------------- | ------------------------------------ | -------- |
-| [0002](./0002-layered-package-dependencies.md)       | 包分层与依赖方向                     | Accepted |
-| [0003](./0003-local-daemon-execution-boundary.md)    | 本机 daemon 是唯一执行边界           | Accepted |
-| [0004](./0004-runtime-event-canonical-log.md)        | RuntimeEvent 是唯一语义日志          | Accepted |
-| [0005](./0005-pico-host-composition-root.md)         | pico-host 是唯一产品组合根           | Accepted |
-| [0006](./0006-tool-safety-chain.md)                  | 工具安全链与 T1/T2                   | Accepted |
-| [0007](./0007-separate-memory-database.md)           | 长期记忆独立库与事实/经验分层        | Accepted |
-| [0008](./0008-desktop-process-isolation.md)          | Desktop 进程隔离与 Preload allowlist | Accepted |
-| [0009](./0009-remote-protocol-allowlists.md)         | Remote 显式 allowlist 与 Relay 拆分  | Accepted |
-| [0010](./0010-runtime-base-product-adapters.md)      | Runtime 基类 + pico-host 产品适配器  | Accepted |
-| [0011](./0011-enforceable-architecture-gates.md)     | 可执行架构门禁与活体不变量           | Accepted |
-| [0012](./0012-core-pure-primitives.md)               | core 承载无依赖纯原语                | Accepted |
-| [0013](./0013-process-local-state-classification.md) | 进程级共享状态分类与标记             | Accepted |
+| ADR                                                  | 决策                                        | 状态               |
+| ---------------------------------------------------- | ------------------------------------------- | ------------------ |
+| [0002](./0002-layered-package-dependencies.md)       | 包分层与依赖方向                            | Accepted           |
+| [0003](./0003-local-daemon-execution-boundary.md)    | 本机 daemon 是唯一执行边界                  | Accepted           |
+| [0004](./0004-runtime-event-canonical-log.md)        | RuntimeEvent 是唯一语义日志                 | Accepted           |
+| [0005](./0005-pico-host-composition-root.md)         | pico-host 是唯一产品组合根                  | Accepted           |
+| [0006](./0006-tool-safety-chain.md)                  | 工具安全链与 T1/T2                          | Accepted           |
+| [0007](./0007-separate-memory-database.md)           | 长期记忆独立库与事实/经验分层               | Accepted           |
+| [0008](./0008-desktop-process-isolation.md)          | Desktop 进程隔离与 Preload allowlist        | Accepted           |
+| [0009](./0009-remote-protocol-allowlists.md)         | Remote 显式 allowlist 与 Relay 拆分         | Accepted           |
+| [0010](./0010-runtime-base-product-adapters.md)      | Runtime 基类 + pico-host 产品适配器         | Accepted           |
+| [0011](./0011-enforceable-architecture-gates.md)     | 可执行架构门禁与活体不变量                  | Accepted           |
+| [0012](./0012-core-pure-primitives.md)               | core 承载无依赖纯原语                       | Accepted           |
+| [0013](./0013-process-local-state-classification.md) | 进程级共享状态分类与标记                    | Accepted           |
+| [0014](./0014-memory-experience-domain-ownership.md) | 记忆/经验四域所有权（执行学习并为证据子域） | Proposed（待确认） |
 
 ## 后果
 
