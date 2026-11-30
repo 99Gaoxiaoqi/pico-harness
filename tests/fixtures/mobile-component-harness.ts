@@ -55,11 +55,24 @@ export function mobileComponent(source: URL, modules: Record<string, unknown>) {
     useMemo: memo,
     useCallback: (fn: unknown, deps: unknown[]) => memo(() => fn, deps),
   };
+  const element = (type: unknown, props: Record<string, unknown>, key?: unknown) => ({
+    type,
+    props: {
+      ...props,
+      ...(key === undefined ? {} : { key }),
+      children:
+        props.children === undefined
+          ? []
+          : Array.isArray(props.children)
+            ? props.children
+            : [props.children],
+    },
+  });
   const jsxRuntime = {
     Fragment: Symbol.for("react.fragment"),
-    jsx: (type: unknown, props: Record<string, unknown>) => ({ type, props }),
-    jsxs: (type: unknown, props: Record<string, unknown>) => ({ type, props }),
-    jsxDEV: (type: unknown, props: Record<string, unknown>) => ({ type, props }),
+    jsx: element,
+    jsxs: element,
+    jsxDEV: element,
   };
   const compiled = transformSync(readFileSync(source, "utf8"), {
     loader: "tsx",

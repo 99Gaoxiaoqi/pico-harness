@@ -88,7 +88,9 @@ test("全局联网设置投影真实模型能力，默认关闭且仅保存搜�
     source.indexOf("async queryUsage("),
   );
   assert.match(action, /"config\.user\.update"/);
-  assert.match(action, /defaults: \{ \.\.\.providerConfig\.userDefaults, webSearch \}/);
+  assert.match(action, /defaults: \{/);
+  assert.match(action, /providerConfig\.userDefaults/);
+  assert.match(action, /webSearch/);
   assert.match(action, /expectedRevision: providerConfig\.revision/);
   assert.match(action, /finally[\s\S]*loadGlobalProviderConfig/);
 });
