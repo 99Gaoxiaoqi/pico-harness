@@ -4,6 +4,12 @@ apps/mobile/src/terminal.generated.ts
 docs/superpowers/
 aihot_summary.md
 
+# Generated data and snapshots; `npm run check:freshness` owns their content.
+packages/pico-host/src/model-pricing.generated.ts
+packages/pico-host/src/model-capabilities.generated.ts
+scripts/model-pricing/snapshot.json
+scripts/model-capabilities/snapshot.json
+
 # Archify delivers these as validated, reproducible rendered artifacts. Their
 # layout and source serialization are intentionally preserved after delivery.
 docs/architecture/pico-package-boundaries.architecture.json

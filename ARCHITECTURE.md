@@ -509,7 +509,7 @@ Provider 的具体 SDK、凭证和模型路由配置不应泄漏到 `runtime` �
 - Storage capability 检查
 - Worker 构建
 - Desktop 打包
-- 模型能力与价格同步
+- 模型能力与价格同步（生成物 freshness 门禁 `npm run check:freshness` 校验生成文件与生成器/快照一致）
 
 ## 13. 依赖规则总结
 

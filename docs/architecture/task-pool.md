@@ -521,6 +521,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：freshness 测试（生成结果与仓库一致）；生成文件头校验。
 - **风险/规模**：生成器依赖网络/版本；S。无产品决策。
 - **依赖/并行**：无；build 组，可与 GOV-04 并行。
+- **状态**：✅ 已完成（分支 `gov/w1-freshness`）。`check:freshness` 汇总门禁在 CI 与工程测试中运行：`sync-model-pricing`/`sync-model-capabilities` 从仓库快照离线重建后比较（capabilities 新增 `scripts/model-capabilities/snapshot.json`，`--refresh` 才联网），Astryx 主题沿用 `--check` 比较并对 Windows CRLF 归一化；过期时打印文件与重建命令。
 
 ### GOV-32 架构文档漂移修复
 
