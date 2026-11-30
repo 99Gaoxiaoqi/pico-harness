@@ -42,7 +42,7 @@ import type {
   TranscriptToolOutputRun,
   TranscriptPhaseMode as UiMode,
 } from "@pico/pico-host/transcript-event-store";
-import type { ToolCardStatus } from "./tool-card.js";
+import type { TranscriptToolCallStatus } from "@pico/core";
 
 /** Bash 的外部化阈值是 30k；多留少量余量后立即停止向 append-only 日志写正文。 */
 export const TUI_TOOL_OUTPUT_MEMORY_LIMIT_CHARS = TUI_TOOL_OUTPUT_PROJECTION_LIMIT_CHARS;
@@ -844,7 +844,7 @@ function removePendingId(index: Map<string, string[]>, key: string, id: string):
   else index.set(key, next);
 }
 
-function isPendingToolStatus(status: ToolCardStatus): boolean {
+function isPendingToolStatus(status: TranscriptToolCallStatus): boolean {
   return status === "queued" || status === "running" || status === "approval";
 }
 

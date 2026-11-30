@@ -1,22 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { assertDurableTranscriptEvent as assertCoreDurableTranscriptEvent } from "@pico/core";
+import { assertTranscriptEntryData, assertTranscriptSubagentActivity } from "@pico/core";
 import type {
   AssistantResponseSuppressionReason,
   SubagentActivityEvent,
   SubagentTraceEvent,
+  ToolResultEnvelope,
+  TranscriptEntryData,
+  TranscriptToolCallStatus,
 } from "@pico/core";
-import type { ToolResultEnvelope } from "@pico/core";
 /** 与具体渲染框架无关的执行阶段。 */
 export type TranscriptPhaseMode = "idle" | "requesting" | "thinking" | "tool-use" | "responding";
-
-/** 工具调用在 transcript 中的标准状态。 */
-export type TranscriptToolCallStatus =
-  | "queued"
-  | "running"
-  | "approval"
-  | "success"
-  | "error"
-  | "denied";
 
 export type CompletedTranscriptToolCallStatus = "success" | "error" | "denied";
 
@@ -27,74 +20,6 @@ export function transcriptToolStatusFromEnvelope(
   if (envelope.status === "rejected") return "denied";
   return "error";
 }
-
-/** Transcript 事件与 reducer 共同持有的语义正文，不包含渲染身份。 */
-export type TranscriptEntryData =
-  | Extract<import("@pico/core").TranscriptEntryData, { kind: "goal" }>
-  | {
-      kind: "logo";
-      model?: string;
-      cwd?: string;
-      sessionMode?: string;
-      permissionMode?: string;
-      mcpSummary?: string;
-      taskSummary?: string;
-    }
-  | { kind: "user"; content: string }
-  | { kind: "skill"; name: string; args: string; trigger: "user-slash" | "model-tool" }
-  | { kind: "system"; content: string }
-  | { kind: "error"; message: string; retryable?: boolean; action?: string }
-  | { kind: "assistant"; content: string }
-  | { kind: "tool"; name: string; args: string; status: TranscriptToolCallStatus; summary?: string }
-  | {
-      kind: "plan";
-      title: string;
-      detail?: string;
-      state?: "waiting" | "active" | "done" | "failed";
-    }
-  | {
-      kind: "approval" | "prompt" | "changes";
-      title: string;
-      detail?: string;
-      state?: string;
-      data?: Readonly<Record<string, unknown>>;
-    }
-  | {
-      kind: "run-boundary";
-      runId: string;
-      status:
-        | "queued"
-        | "running"
-        | "pause_requested"
-        | "paused"
-        | "cancelling"
-        | "cancelled"
-        | "failed"
-        | "succeeded";
-      startedAt: number;
-      finishedAt?: number;
-      error?: string;
-    }
-  | {
-      kind: "subagent-activity";
-      childSessionId?: string;
-      childWorkspacePath?: string;
-      toolCallId?: string;
-      durationMs?: number;
-
-      task: string;
-      status: SubagentActivityEvent["status"];
-      agentName?: string;
-      mode: SubagentActivityEvent["mode"];
-      completionPolicy: SubagentActivityEvent["completionPolicy"];
-      currentAction?: string;
-      summary?: string;
-      requestedModelRoute?: string;
-      resolvedModelRoute?: string;
-      thinkingEffort?: string;
-      modelSelectionSource?: SubagentActivityEvent["modelSelectionSource"];
-    }
-  | { kind: "thinking"; content?: string };
 
 /** 仅供渲染边界使用；事件正文仍由 TranscriptProjectedEntry 持有权威身份。 */
 export interface TranscriptRenderIdentity {
@@ -348,17 +273,25 @@ export type TranscriptEvent =
       readonly type: "transcript.cleared";
     });
 
-type DurableTranscriptEventType =
-  | "entry.appended"
-  | "assistant.stream.started"
-  | "assistant.stream.completed"
-  | "assistant.stream.interrupted"
-  | "assistant.response.suppressed"
-  | "tool.started"
-  | "tool.approval.requested"
-  | "subagent.activity.updated"
-  | "subagent.activity.archived"
-  | "transcript.truncated";
+/** Durable event kinds persisted to the Runtime ledger; single list for type and predicate. */
+const DURABLE_TRANSCRIPT_EVENT_TYPES = [
+  "entry.appended",
+  "assistant.stream.started",
+  "assistant.stream.completed",
+  "assistant.stream.interrupted",
+  "assistant.response.suppressed",
+  "tool.started",
+  "tool.approval.requested",
+  "subagent.activity.updated",
+  "subagent.activity.archived",
+  "transcript.truncated",
+] as const satisfies readonly TranscriptEvent["type"][];
+
+type DurableTranscriptEventType = (typeof DURABLE_TRANSCRIPT_EVENT_TYPES)[number];
+
+const DURABLE_TRANSCRIPT_EVENT_TYPE_SET: ReadonlySet<TranscriptEvent["type"]> = new Set<
+  TranscriptEvent["type"]
+>(DURABLE_TRANSCRIPT_EVENT_TYPES);
 
 export type DurableTranscriptEvent = Extract<
   TranscriptEvent,
@@ -401,8 +334,7 @@ export function assertTranscriptEvent(value: unknown): asserts value is Transcri
     case "entry.appended":
       transcriptExactKeys(value, "eventId", "sequence", "createdAt", "type", "entryId", "entry");
       transcriptString(value, "entryId");
-      transcriptRecord(value, "entry");
-      transcriptEntry(value["entry"] as Record<string, unknown>);
+      assertTranscriptEntryData(value["entry"]);
       return;
     case "assistant.stream.started":
       transcriptExactKeys(
@@ -549,8 +481,7 @@ export function assertTranscriptEvent(value: unknown): asserts value is Transcri
         "activity",
       );
       transcriptStrings(value, "entryId", "activityId");
-      transcriptRecord(value, "activity");
-      transcriptSubagentActivity(value["activity"] as Record<string, unknown>);
+      assertTranscriptSubagentActivity(value["activity"]);
       return;
     case "subagent.trace.recorded":
       transcriptExactKeys(value, "eventId", "sequence", "createdAt", "type", "trace");
@@ -588,160 +519,18 @@ export function assertTranscriptEvent(value: unknown): asserts value is Transcri
 
 /** True only for presentation facts allowed in the durable Runtime transcript. */
 export function isDurableTranscriptEvent(event: TranscriptEvent): event is DurableTranscriptEvent {
-  switch (event.type) {
-    case "entry.appended":
-      return event.entry.kind !== "thinking" || Boolean(event.entry.content?.trim());
-    case "assistant.stream.started":
-    case "assistant.stream.completed":
-    case "assistant.stream.interrupted":
-    case "assistant.response.suppressed":
-    case "tool.started":
-    case "tool.approval.requested":
-    case "subagent.activity.archived":
-    case "transcript.truncated":
-      return true;
-    case "subagent.activity.updated":
-      return isTerminalSubagentStatus(event.activity.status);
-    case "assistant.stream.delta":
-    case "tool.output":
-    case "tool.output.truncated":
-    case "tool.completed":
-    case "subagent.trace.recorded":
-    case "subagent.activity.claimed":
-    case "transcript.cleared":
-    case "phase.changed":
-      return false;
+  if (!DURABLE_TRANSCRIPT_EVENT_TYPE_SET.has(event.type)) return false;
+  if (event.type === "entry.appended") {
+    return event.entry.kind !== "thinking" || Boolean(event.entry.content?.trim());
   }
-}
-
-/** RuntimeEvent decode boundary: presentation-only events fail closed. */
-export function assertDurableTranscriptEvent(
-  value: unknown,
-): asserts value is DurableTranscriptEvent {
-  assertCoreDurableTranscriptEvent(value);
+  if (event.type === "subagent.activity.updated") {
+    return isTerminalSubagentStatus(event.activity.status);
+  }
+  return true;
 }
 
 function transcriptStrings(value: Record<string, unknown>, ...keys: string[]): void {
   for (const key of keys) transcriptString(value, key);
-}
-
-function transcriptEntry(value: Record<string, unknown>): void {
-  transcriptString(value, "kind");
-  switch (value["kind"]) {
-    case "logo":
-      transcriptExactKeys(
-        value,
-        "kind",
-        "model",
-        "cwd",
-        "sessionMode",
-        "permissionMode",
-        "mcpSummary",
-        "taskSummary",
-      );
-      for (const key of [
-        "model",
-        "cwd",
-        "sessionMode",
-        "permissionMode",
-        "mcpSummary",
-        "taskSummary",
-      ]) {
-        transcriptOptionalString(value, key);
-      }
-      return;
-    case "user":
-    case "system":
-    case "assistant":
-      transcriptExactKeys(value, "kind", "content");
-      transcriptString(value, "content");
-      return;
-    case "thinking":
-      transcriptExactKeys(value, "kind", "content");
-      transcriptOptionalString(value, "content");
-      return;
-    case "skill":
-      transcriptExactKeys(value, "kind", "name", "args", "trigger");
-      transcriptStrings(value, "name", "args", "trigger");
-      transcriptEnum(value, "trigger", ["user-slash", "model-tool"]);
-      return;
-    case "error":
-      transcriptExactKeys(value, "kind", "message", "retryable", "action");
-      transcriptString(value, "message");
-      transcriptOptionalBoolean(value, "retryable");
-      transcriptOptionalString(value, "action");
-      return;
-    case "tool":
-      transcriptExactKeys(value, "kind", "name", "args", "status", "summary");
-      transcriptStrings(value, "name", "args", "status");
-      transcriptEnum(value, "status", [
-        "queued",
-        "running",
-        "approval",
-        "success",
-        "error",
-        "denied",
-      ]);
-      transcriptOptionalString(value, "summary");
-      return;
-    case "plan":
-      transcriptExactKeys(value, "kind", "title", "detail", "state");
-      transcriptString(value, "title");
-      transcriptOptionalString(value, "detail");
-      transcriptOptionalEnum(value, "state", ["waiting", "active", "done", "failed"]);
-      return;
-    case "goal":
-    case "approval":
-    case "prompt":
-    case "changes":
-      transcriptExactKeys(value, "kind", "title", "detail", "state", "data");
-      transcriptString(value, "title");
-      transcriptOptionalString(value, "detail");
-      transcriptOptionalString(value, "state");
-      transcriptOptionalRecord(value, "data");
-      return;
-    case "run-boundary":
-      transcriptExactKeys(value, "kind", "runId", "status", "startedAt", "finishedAt", "error");
-      transcriptStrings(value, "runId", "status");
-      transcriptEnum(value, "status", [
-        "queued",
-        "running",
-        "pause_requested",
-        "paused",
-        "cancelling",
-        "cancelled",
-        "failed",
-        "succeeded",
-      ]);
-      transcriptFiniteNumber(value, "startedAt");
-      transcriptOptionalFiniteNumber(value, "finishedAt");
-      transcriptOptionalString(value, "error");
-      return;
-    case "subagent-activity":
-      transcriptExactKeys(
-        value,
-        "kind",
-        "task",
-        "status",
-        "agentName",
-        "mode",
-        "completionPolicy",
-        "currentAction",
-        "summary",
-        "requestedModelRoute",
-        "resolvedModelRoute",
-        "thinkingEffort",
-        "modelSelectionSource",
-        "childSessionId",
-        "childWorkspacePath",
-        "toolCallId",
-        "durationMs",
-      );
-      transcriptSubagentActivity(value);
-      return;
-    default:
-      throw new Error("Transcript entry kind is invalid");
-  }
 }
 
 function transcriptString(value: Record<string, unknown>, key: string): void {
@@ -756,23 +545,8 @@ function transcriptOptionalString(value: Record<string, unknown>, key: string): 
   }
 }
 
-function transcriptOptionalBoolean(value: Record<string, unknown>, key: string): void {
-  if (value[key] !== undefined && typeof value[key] !== "boolean") {
-    throw new Error(`Transcript event ${key} must be boolean`);
-  }
-}
-
 function transcriptFiniteNumber(value: Record<string, unknown>, key: string): void {
   if (typeof value[key] !== "number" || !Number.isFinite(value[key])) {
-    throw new Error(`Transcript event ${key} must be finite`);
-  }
-}
-
-function transcriptOptionalFiniteNumber(value: Record<string, unknown>, key: string): void {
-  if (
-    value[key] !== undefined &&
-    (typeof value[key] !== "number" || !Number.isFinite(value[key]))
-  ) {
     throw new Error(`Transcript event ${key} must be finite`);
   }
 }
@@ -797,12 +571,6 @@ function transcriptRecord(value: Record<string, unknown>, key: string): void {
   if (!isTranscriptRecord(value[key])) throw new Error(`Transcript event ${key} must be an object`);
 }
 
-function transcriptOptionalRecord(value: Record<string, unknown>, key: string): void {
-  if (value[key] !== undefined && !isTranscriptRecord(value[key])) {
-    throw new Error(`Transcript event ${key} must be an object`);
-  }
-}
-
 function transcriptEnum(
   value: Record<string, unknown>,
   key: string,
@@ -813,67 +581,12 @@ function transcriptEnum(
   }
 }
 
-function transcriptOptionalEnum(
-  value: Record<string, unknown>,
-  key: string,
-  allowed: readonly string[],
-): void {
-  if (value[key] !== undefined) transcriptEnum(value, key, allowed);
-}
-
 function transcriptExactKeys(value: Record<string, unknown>, ...allowed: string[]): void {
   const allowedKeys = new Set(allowed);
   const extra = Object.keys(value).find((key) => !allowedKeys.has(key));
   if (extra !== undefined) {
     throw new Error(`Transcript event contains unsupported field ${extra}`);
   }
-}
-
-function transcriptSubagentActivity(value: Record<string, unknown>): void {
-  transcriptExactKeys(
-    value,
-    "task",
-    "status",
-    "agentName",
-    "mode",
-    "completionPolicy",
-    "currentAction",
-    "summary",
-    "requestedModelRoute",
-    "resolvedModelRoute",
-    "thinkingEffort",
-    "modelSelectionSource",
-    "childSessionId",
-    "childWorkspacePath",
-    "toolCallId",
-    "durationMs",
-  );
-  transcriptStrings(value, "task", "status", "mode", "completionPolicy");
-  transcriptEnum(value, "status", [
-    "queued",
-    "running",
-    "completed",
-    "partial",
-    "failed",
-    "timed_out",
-    "cancelled",
-  ]);
-  transcriptEnum(value, "mode", ["explore", "worker"]);
-  transcriptEnum(value, "completionPolicy", ["required", "optional", "detached"]);
-  for (const key of [
-    "agentName",
-    "currentAction",
-    "summary",
-    "requestedModelRoute",
-    "resolvedModelRoute",
-    "thinkingEffort",
-  ]) {
-    transcriptOptionalString(value, key);
-  }
-  for (const key of ["childSessionId", "childWorkspacePath", "toolCallId"])
-    transcriptOptionalString(value, key);
-  transcriptOptionalFiniteNumber(value, "durationMs");
-  transcriptOptionalEnum(value, "modelSelectionSource", ["ephemeral", "profile", "parent"]);
 }
 
 function transcriptToolOutputSegment(value: Record<string, unknown>): void {
