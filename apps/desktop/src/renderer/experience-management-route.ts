@@ -1,8 +1,8 @@
 export interface ExperienceManagementTarget {
-  readonly itemId?: string;
-  readonly candidateId?: string;
-  readonly referenceItemVersion?: number;
-  readonly referenceContentVersion?: number;
+  readonly itemId?: string | undefined;
+  readonly candidateId?: string | undefined;
+  readonly referenceItemVersion?: number | undefined;
+  readonly referenceContentVersion?: number | undefined;
 }
 
 export function experienceManagementHref(

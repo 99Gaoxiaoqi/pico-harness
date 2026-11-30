@@ -23,7 +23,7 @@ export function RemoteSupervisionStatus({
   supervision,
   running,
 }: {
-  readonly supervision?: RemoteSupervisionSnapshot;
+  readonly supervision?: RemoteSupervisionSnapshot | undefined;
   readonly running: boolean;
 }) {
   if (!supervision) return null;

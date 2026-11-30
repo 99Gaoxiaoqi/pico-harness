@@ -127,8 +127,10 @@ export async function connectOrSpawnRuntimeHostWithDependencies(
       surface: input.surface,
       protocol: input.protocol,
       clientInstanceId,
-      connectTimeoutMs: input.connectTimeoutMs,
-      handshakeTimeoutMs: input.handshakeTimeoutMs,
+      ...(input.connectTimeoutMs === undefined ? {} : { connectTimeoutMs: input.connectTimeoutMs }),
+      ...(input.handshakeTimeoutMs === undefined
+        ? {}
+        : { handshakeTimeoutMs: input.handshakeTimeoutMs }),
       electionDeadline: deadline,
     });
     if (result.kind === "election_deadline_elapsed") {

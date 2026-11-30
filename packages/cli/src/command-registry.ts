@@ -30,7 +30,7 @@ export interface CommandSuggestion {
   aliases: readonly string[];
   matchedAlias?: string;
   disabled?: boolean;
-  disabledReason?: string;
+  disabledReason?: string | undefined;
 }
 
 export interface CommandSuggestionOptions {

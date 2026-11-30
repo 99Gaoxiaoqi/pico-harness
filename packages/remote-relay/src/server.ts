@@ -403,8 +403,8 @@ export class RelayServer {
         this.send(peer, { type: "joined", channelId });
         this.send(host.peer, { type: "open", channelId });
       } else throw new RelayError("INVALID_FRAME");
-      if (peer.handshake) clearTimeout(peer.handshake);
-      peer.handshake = undefined;
+      clearTimeout(peer.handshake);
+      delete peer.handshake;
       return;
     }
     if (

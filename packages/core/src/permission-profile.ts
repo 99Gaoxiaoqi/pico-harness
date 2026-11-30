@@ -41,10 +41,12 @@ export const PROTECTED_METADATA_NAMES = [".git", ".agents", ".codex"] as const;
 export interface FileSystemSandboxPolicy {
   readonly kind: "restricted" | "unrestricted";
   readonly entries: readonly FileSystemSandboxEntry[];
-  readonly protectedMetadata?: {
-    readonly access: "deny_write";
-    readonly names: readonly string[];
-  };
+  readonly protectedMetadata?:
+    | {
+        readonly access: "deny_write";
+        readonly names: readonly string[];
+      }
+    | undefined;
 }
 
 export interface ManagedPermissionProfile {

@@ -86,7 +86,7 @@ export interface BaseTool {
   /** True only for a decoder bound to the current Session archive authority. */
   readonly readsToolResultArchives?: boolean;
   /** Nested code execution is opt-in; absence means direct_only. */
-  nesting?: "nestable" | "direct_only";
+  nesting?: "nestable" | "direct_only" | undefined;
   /** Orchestrators acquire resources through their child calls. */
   executionMode?: "orchestrator";
   executionSemantics?: "parallel" | "exclusive_step";

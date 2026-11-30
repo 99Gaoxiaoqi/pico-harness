@@ -104,13 +104,13 @@ export interface SessionForkServiceHooks {
 
 export interface SessionForkServiceOptions {
   readonly workDir: string;
-  readonly picoHome?: string;
-  readonly sessionManager?: SessionManager;
-  readonly journal?: StorageOperationJournal;
-  readonly runtimeStore?: SqliteRuntimeEventStore;
-  readonly fileHistoryBaseDir?: string;
-  readonly hooks?: SessionForkServiceHooks;
-  readonly createOperationId?: () => string;
+  readonly picoHome?: string | undefined;
+  readonly sessionManager?: SessionManager | undefined;
+  readonly journal?: StorageOperationJournal | undefined;
+  readonly runtimeStore?: SqliteRuntimeEventStore | undefined;
+  readonly fileHistoryBaseDir?: string | undefined;
+  readonly hooks?: SessionForkServiceHooks | undefined;
+  readonly createOperationId?: (() => string) | undefined;
   /** Runtime-owned fork lifecycle; keeps the coordinator independent of RuntimeRun. */
   readonly runtimePort: SessionForkRuntimePort;
 }

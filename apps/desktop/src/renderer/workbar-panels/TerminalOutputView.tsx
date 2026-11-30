@@ -7,14 +7,14 @@ import { readTerminalTheme } from "./terminal-theme.js";
 
 interface TerminalOutputViewProps {
   readonly title: string;
-  readonly output?: WorkbarTerminalOutput;
+  readonly output?: WorkbarTerminalOutput | undefined;
   readonly active: boolean;
   readonly capability: "pty" | "pipe";
   readonly inputEnabled: boolean;
   readonly onInput: (data: string) => void;
-  readonly onFocusChange?: (focused: boolean) => void;
-  readonly onClipboard?: (action: "copy" | "paste") => void;
-  readonly onResize?: (grid: WorkbarTerminalGrid) => void;
+  readonly onFocusChange?: ((focused: boolean) => void) | undefined;
+  readonly onClipboard?: ((action: "copy" | "paste") => void) | undefined;
+  readonly onResize?: ((grid: WorkbarTerminalGrid) => void) | undefined;
 }
 
 export function TerminalOutputView({

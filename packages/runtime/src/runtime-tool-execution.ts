@@ -9,16 +9,18 @@ export interface ToolOutputChunk {
 
 export interface ToolExecutionContext {
   readonly signal?: AbortSignal;
-  readonly onOutput?: (output: ToolOutputChunk) => void;
+  readonly onOutput?: ((output: ToolOutputChunk) => void) | undefined;
   readonly toolCallId?: string;
-  readonly step?: ToolExecutionStep;
-  readonly origin?: "model" | "code_mode";
-  readonly parentToolCallId?: string;
-  readonly recoveryPolicy?: ToolRecoveryPolicy;
-  readonly argumentRedactionSecrets?: readonly string[];
-  readonly beforeDispatch?: (call: ToolCall) => Promise<void>;
-  readonly sanitizeResult?: (result: ToolResult) => ToolResult;
-  readonly onCommittedResult?: (call: ToolCall, envelope: ToolResultEnvelope) => Promise<void>;
+  readonly step?: ToolExecutionStep | undefined;
+  readonly origin?: "model" | "code_mode" | undefined;
+  readonly parentToolCallId?: string | undefined;
+  readonly recoveryPolicy?: ToolRecoveryPolicy | undefined;
+  readonly argumentRedactionSecrets?: readonly string[] | undefined;
+  readonly beforeDispatch?: ((call: ToolCall) => Promise<void>) | undefined;
+  readonly sanitizeResult?: ((result: ToolResult) => ToolResult) | undefined;
+  readonly onCommittedResult?:
+    | ((call: ToolCall, envelope: ToolResultEnvelope) => Promise<void>)
+    | undefined;
   /** Host-owned approval state; never populated from model tool arguments. */
   readonly approvedWriteFileState?: unknown;
 }

@@ -27,9 +27,15 @@ const summary: RuntimeExecutionSummary = {
   physicalAttempts: 5,
   retries: 1,
 };
-const renderUsage = (overrides: Partial<RuntimeExecutionSummary> = {}) =>
+const renderUsage = (
+  overrides: {
+    readonly [K in keyof RuntimeExecutionSummary]?: RuntimeExecutionSummary[K] | undefined;
+  } = {},
+) =>
   renderToStaticMarkup(
-    React.createElement(ExecutionUsageSummary, { summary: { ...summary, ...overrides } }),
+    React.createElement(ExecutionUsageSummary, {
+      summary: { ...summary, ...overrides } as RuntimeExecutionSummary,
+    }),
   );
 
 test("overview separates actual input, effective history and cumulative usage with explicit refresh states", () => {

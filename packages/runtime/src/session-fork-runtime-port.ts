@@ -25,18 +25,20 @@ export type RuntimeSessionForkStateWritePatch = SessionRuntimeStateWritePatch & 
 export interface RuntimeSessionForkBootstrapSeed {
   readonly sourceSessionId: string;
   readonly targetSessionId: string;
-  readonly operationId?: string;
-  readonly operationCreatedAt?: string;
+  readonly operationId?: string | undefined;
+  readonly operationCreatedAt?: string | undefined;
   /** Source-sequenced canonical model and durable transcript facts. */
   readonly seedEntries: readonly RuntimeSessionForkSeedEntry[];
-  readonly modelCheckpoint?: SessionForkModelCheckpoint;
-  readonly sourceThroughEventId?: string;
-  readonly statePublication?: {
-    /** Canonical forks publish the complete inherited authority boundary atomically. */
-    readonly patch: RuntimeSessionForkStateWritePatch;
-    readonly eventId: string;
-    readonly at: string;
-  };
+  readonly modelCheckpoint?: SessionForkModelCheckpoint | undefined;
+  readonly sourceThroughEventId?: string | undefined;
+  readonly statePublication?:
+    | {
+        /** Canonical forks publish the complete inherited authority boundary atomically. */
+        readonly patch: RuntimeSessionForkStateWritePatch;
+        readonly eventId: string;
+        readonly at: string;
+      }
+    | undefined;
   readonly workDir: string;
   readonly runtimeAuthority: RuntimeSessionForkAuthority;
 }

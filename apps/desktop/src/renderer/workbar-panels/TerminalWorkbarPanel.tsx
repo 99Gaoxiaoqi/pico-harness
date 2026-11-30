@@ -12,18 +12,18 @@ export interface WorkbarTerminalInstance {
   readonly sequence: number;
   readonly capability: "pty" | "pipe";
   readonly resizeSupported: boolean;
-  readonly cwd?: string;
-  readonly exitCode?: number | null;
+  readonly cwd?: string | undefined;
+  readonly exitCode?: number | null | undefined;
 }
 
 export interface WorkbarTerminalOutput {
   readonly terminalId: string;
   readonly text: string;
   readonly sequence: number;
-  readonly truncated?: boolean;
+  readonly truncated?: boolean | undefined;
   /** UTF-16 offset of the retained snapshot in the current output stream. */
-  readonly startOffset?: number;
-  readonly resetVersion?: number;
+  readonly startOffset?: number | undefined;
+  readonly resetVersion?: number | undefined;
 }
 
 export interface WorkbarTerminalGrid {
@@ -32,12 +32,12 @@ export interface WorkbarTerminalGrid {
 }
 
 export interface TerminalWorkbarPanelProps {
-  readonly terminal?: WorkbarTerminalInstance;
-  readonly output?: WorkbarTerminalOutput | null;
+  readonly terminal?: WorkbarTerminalInstance | undefined;
+  readonly output?: WorkbarTerminalOutput | null | undefined;
   readonly active: boolean;
   readonly loading: boolean;
   readonly readOnly?: boolean;
-  readonly error?: string | null;
+  readonly error?: string | null | undefined;
   readonly onReconnect: () => void;
   readonly onInput: (terminalId: string, input: string) => void;
   readonly onFocusChange?: (focused: boolean) => void;

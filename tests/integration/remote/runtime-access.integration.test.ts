@@ -34,7 +34,7 @@ function deferred() {
 
 class RuntimeFixture implements GatewayRuntimeClient {
   readonly calls: Array<{ method: RuntimeMethod; params: unknown }> = [];
-  frames?: (frame: RuntimeSessionSubscriptionFrame) => void;
+  frames?: ((frame: RuntimeSessionSubscriptionFrame) => void) | undefined;
   holdOpen?: ReturnType<typeof deferred>;
   readonly enteredOpen = deferred();
   holdSubscribe?: ReturnType<typeof deferred>;

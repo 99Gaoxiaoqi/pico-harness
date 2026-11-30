@@ -105,11 +105,11 @@ export interface ExecuteHostedAgentGraphRunInput extends Omit<
   readonly session: AgentGraphWorkspaceHostSession;
   readonly binding: AgentGraphRunToolBinding;
   readonly orchestrationMode: "default" | "graph" | "swarm";
-  readonly requestedModel?: string;
-  readonly allowedTools?: readonly string[];
+  readonly requestedModel?: string | undefined;
+  readonly allowedTools?: readonly string[] | undefined;
   /** Installs detached execution and returns; it must not wait for the whole model Run. */
   readonly onTerminal: () => void;
-  readonly onCheckpoint?: () => void;
+  readonly onCheckpoint?: (() => void) | undefined;
 }
 
 export interface CreateAgentGraphWorkspaceHostOptions {

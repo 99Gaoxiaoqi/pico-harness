@@ -30,6 +30,12 @@ function toolNotice(overrides: Partial<ApprovalNotice> = {}): ApprovalNotice {
   };
 }
 
+function withoutPreview(notice: ApprovalNotice): ApprovalNotice {
+  const copy: { -readonly [K in keyof ApprovalNotice]: ApprovalNotice[K] } = { ...notice };
+  delete copy.preview;
+  return copy;
+}
+
 test("buildApprovalRequestedPayload carries providerCallId/diff/sessionScope on the wire", () => {
   const payload = buildApprovalRequestedPayload(
     toolNotice({
@@ -71,7 +77,7 @@ test("network session scope survives the approval wire", () => {
 test("buildApprovalRequestedPayload omits absent optionals and never infers Plan from tool name", () => {
   // bash 无 diff/无 sessionScope（引擎 computeApprovalDiff 对非编辑工具返回 undefined）。
   const toolPayload = buildApprovalRequestedPayload(
-    toolNotice({ toolName: "bash", diff: undefined, sessionScope: undefined, preview: undefined }),
+    withoutPreview(toolNotice({ toolName: "bash" })),
     "run_1",
   );
   const toolRequest = toolPayload["request"] as Record<string, unknown>;

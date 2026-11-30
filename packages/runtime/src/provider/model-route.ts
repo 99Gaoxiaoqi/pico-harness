@@ -33,7 +33,7 @@ export function resolveModelProtocol(
 }
 
 export interface ModelRoutingConfig {
-  model?: string;
+  model?: string | undefined;
   providers: Readonly<Record<string, ModelProviderConfig>>;
 }
 

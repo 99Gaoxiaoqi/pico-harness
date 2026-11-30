@@ -15,8 +15,8 @@ export function ReviewPanel({
   onSession,
 }: {
   sessionId: string;
-  onReturnToConversation?: () => void;
-  onSession?: (sessionId: string) => void;
+  onReturnToConversation?: (() => void) | undefined;
+  onSession?: ((sessionId: string) => void) | undefined;
 }) {
   const pico = usePico();
   const latest = useRef(pico);

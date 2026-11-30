@@ -29,7 +29,7 @@
 | DEV-18 | 日志   | pino 仅 pico-host；desktop main/relay/gateway 用 console；CLI reporter 混合 UI      | 中     | GOV-29                      |
 | DEV-19 | 配置   | 104 处直接 `process.env`，约 45 个键，无 schema/allowlist                           | 中     | GOV-28                      |
 | DEV-20 | 配置   | 8 个版本化 JSON Store 各自实现版本/锁/原子写                                        | 中     | GOV-11                      |
-| DEV-21 | 工具链 | 各包 tsconfig 严格度不一致；root/desktop 另起一套                                   | 中     | GOV-04                      |
+| DEV-21 | 工具链 | 已治理：统一根 `tsconfig.base.json`，严格开关禁止子配置重复                         | 中     | GOV-04                      |
 | DEV-22 | UI     | 622 个硬编码颜色、16 个 `!important`、35 个 CSS 文件；无 token 门禁                 | 中     | GOV-23                      |
 | DEV-23 | UI     | `components.tsx`（入度 35）与 `ui-controls.tsx`（24）是 UI 抓包模块                 | 中     | GOV-23                      |
 | DEV-24 | 生成物 | 14k 行生成价格/能力表无 freshness 门禁；生成 CSS 与其他生成物策略不一               | 低     | GOV-31                      |
@@ -261,19 +261,17 @@ SQLite schema 保持 storage 单一所有者。
 
 ## 5. 构建与工具链
 
-### DEV-21 tsconfig 严格度漂移（中，P7）
+### DEV-21 tsconfig 严格度漂移（已治理，P7）
 
-- 根 `tsconfig.json`：`strict`、`noUnused*`、`noUncheckedIndexedAccess`，但**无**
-  `exactOptionalPropertyTypes`；只 include `src` + 一个 d.ts。
-- `packages/cli` 与 `packages/pico-host`：有 `exactOptionalPropertyTypes`；
-  `core/protocol/runtime/storage` 没有。
-- `pico-host`/`cli` 无 `noUnusedLocals`（core/protocol 有）。
-- `apps/desktop` 另有 `tsconfig.base.json`；main/preload/renderer 三套 include。
-- 每包 `tsc -p tsconfig.json`，无 `composite/references`，无共享 base。
+统一前：`exactOptionalPropertyTypes` 只在 cli/pico-host/runtime/storage 开启，
+`noUnusedLocals/Parameters` 在 pico-host/cli 缺失，root 与 desktop 各有一套 base。
 
-**后果**：同样的可选属性写法在不同包行为不同；CI 通过不代表所有包同等严格。
-**目标**：单一 `tsconfig.base.json`（strict + exactOptional + noUnused + noUnchecked），
-各包仅声明 `lib/types/include`；桌面三套 extends；先跑一遍基线并记录不可避免例外。
+现状：根 `tsconfig.base.json` 是唯一严格度来源（`strict`、`exactOptionalPropertyTypes`、
+`noUnused*`、`noUncheckedIndexedAccess`、`noImplicitReturns`、`forceConsistentCasingInFileNames`）；
+`packages/*`、root 三套配置、Desktop main/preload/renderer 与 Mobile 均继承它。
+各包只保留 `lib/types/include/jsx/rootDir/outDir` 等入口差异。
+`tests/integration/engineering/tsconfig-strictness.test.ts` 断言所有入口继承 base 且严格开关
+不得在子配置重复声明。
 
 ### DEV-22 / DEV-23 设计系统未门禁化（中，P1/P7）
 

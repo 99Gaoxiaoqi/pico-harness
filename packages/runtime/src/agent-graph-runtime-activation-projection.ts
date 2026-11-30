@@ -19,15 +19,15 @@ export type AgentGraphActivationRuntimeStatus =
   | "interrupted";
 
 export interface AgentGraphActivationRuntimeProjection {
-  readonly outputStatus?: "success" | "failure";
+  readonly outputStatus?: "success" | "failure" | undefined;
   readonly claimId: string;
   readonly sessionId: string;
   readonly turnId: string;
   readonly runId: string;
   readonly invocationId: string;
   readonly status: AgentGraphActivationRuntimeStatus;
-  readonly startedEventId?: string;
-  readonly terminalEventId?: string;
+  readonly startedEventId?: string | undefined;
+  readonly terminalEventId?: string | undefined;
   readonly outputEventIds: readonly string[];
 }
 

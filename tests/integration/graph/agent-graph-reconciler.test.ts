@@ -285,7 +285,7 @@ class CompletingRuntime implements AgentGraphRuntimePort {
   maxConcurrentStarts = 0;
   private concurrentStarts = 0;
   private readonly projections = new Map<string, AgentGraphRuntimeProjection>();
-  private readonly onResolve?: () => void;
+  private readonly onResolve: (() => void) | undefined;
 
   constructor(options: { readonly onResolve?: () => void } = {}) {
     this.onResolve = options.onResolve;

@@ -14,9 +14,9 @@ export type ComposerDraft = {
   images: RuntimeInlineImageAttachment[];
   mode: ComposerMode;
   skills: RuntimeSkillReference[];
-  agent?: ComposerAgent;
+  agent?: ComposerAgent | undefined;
   idempotencyKey: string;
-  pending?: RemoteParams<"session.send">;
+  pending?: RemoteParams<"session.send"> | undefined;
 };
 export interface DraftStorage {
   getItem(key: string): Promise<string | null>;
@@ -110,7 +110,11 @@ function checkedDraft(scope: DraftScope, value: unknown): ComposerDraft {
   return draft;
 }
 
-export type DraftState = { ready: boolean; draft?: ComposerDraft; sending: boolean };
+export type DraftState = {
+  ready: boolean;
+  draft?: ComposerDraft | undefined;
+  sending: boolean;
+};
 export type DraftAttempt = {
   readonly generation: number;
   readonly hostGeneration: number;
@@ -119,7 +123,7 @@ export type DraftAttempt = {
 type ScopeState = DraftState & {
   generation: number;
   revision: number;
-  attempt?: DraftAttempt;
+  attempt?: DraftAttempt | undefined;
   listeners: Set<(state: DraftState) => void>;
 };
 

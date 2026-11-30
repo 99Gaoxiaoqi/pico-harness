@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Switch, Text, View } from "react-native";
 import type { RuntimeResult, RuntimeProviderInput } from "@pico/protocol/mobile";
 import { usePico } from "../store";

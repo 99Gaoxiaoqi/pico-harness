@@ -24,8 +24,8 @@ interface PairingEntry {
   claimHash?: string;
   deviceName?: string;
   device?: GatewayDevice;
-  token?: string;
-  confirmation?: Promise<{ acknowledged: true }>;
+  token?: string | undefined;
+  confirmation?: Promise<{ acknowledged: true }> | undefined;
 }
 export type PairingConfirmation = { deviceId: string; pairedAt: number };
 export class GatewayPairings {

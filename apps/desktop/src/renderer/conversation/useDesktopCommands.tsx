@@ -59,7 +59,11 @@ export function useDesktopCommands({
   onOpenModel?: () => void;
   onOpenControl?: (target: "mode" | "permissions" | "interrupt" | "thinking") => boolean;
   onOpenResource?: (kind: "skill" | "agent") => void;
-  onActivate?: (activation: { kind: "skill" | "agent"; name: string; subagentId?: string }) => void;
+  onActivate?: (activation: {
+    kind: "skill" | "agent";
+    name: string;
+    subagentId?: string | undefined;
+  }) => void;
   onDraftChange: (text: string) => void;
   blocked?: boolean;
 }) {

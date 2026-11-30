@@ -2097,13 +2097,6 @@ export class SqliteRuntimeControlStore {
       | undefined;
   }
 
-  private getNumber(sql: string, ...params: unknown[]): number {
-    const row = this.getRow(sql, ...params);
-    const value = row?.["n"];
-    if (typeof value !== "number") throw corrupt("数值聚合结果");
-    return value;
-  }
-
   private seedControlMetadata(): void {
     this.mutate(
       `INSERT INTO control_metadata (key, value_json) VALUES (?, ?), (?, ?)

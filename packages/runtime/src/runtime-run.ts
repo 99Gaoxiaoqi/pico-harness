@@ -148,15 +148,15 @@ const forkBootstrapTails = new Map<string, Promise<void>>();
 interface RuntimeRunBaseOptions {
   readonly sessionId: string;
   readonly workDir: string;
-  readonly runId?: string;
-  readonly turnId?: string;
-  readonly invocationId?: string;
-  readonly runStartedEventId?: string;
-  readonly terminalEventId?: string;
-  readonly parentRunId?: string;
-  readonly parentToolCallId?: string;
-  readonly now?: () => Date;
-  readonly presentation?: RuntimeRunStartedEvent["data"]["presentation"];
+  readonly runId?: string | undefined;
+  readonly turnId?: string | undefined;
+  readonly invocationId?: string | undefined;
+  readonly runStartedEventId?: string | undefined;
+  readonly terminalEventId?: string | undefined;
+  readonly parentRunId?: string | undefined;
+  readonly parentToolCallId?: string | undefined;
+  readonly now?: (() => Date) | undefined;
+  readonly presentation?: RuntimeRunStartedEvent["data"]["presentation"] | undefined;
   readonly agentSwarmAuthorization: RuntimeRunStartedEvent["data"]["agentSwarmAuthorization"];
 }
 
@@ -1764,7 +1764,7 @@ export class RuntimeRun {
   async reconcileToolRecovery(input: {
     readonly recoveryEventId: string;
     readonly registry: RuntimeToolRegistry;
-    readonly signal?: AbortSignal;
+    readonly signal?: AbortSignal | undefined;
   }): Promise<ToolRecoveryProbeResult> {
     this.assertOpen();
     const park = (reason: string): ToolRecoveryProbeResult => ({ outcome: "park", reason });

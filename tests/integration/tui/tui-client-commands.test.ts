@@ -773,13 +773,15 @@ async function run(
   input: string,
 ): Promise<{
   kind: string;
-  result?: {
-    action?: string;
-    message?: string;
-    ui?: { kind: string; selector?: string; panel?: string };
-    data?: unknown;
-  };
-  message?: string;
+  result?:
+    | {
+        action?: string;
+        message?: string;
+        ui?: { kind: string; selector?: string; panel?: string };
+        data?: unknown;
+      }
+    | undefined;
+  message?: string | undefined;
 }> {
   return processClientInput(input, harness.registry, harness.runtime);
 }

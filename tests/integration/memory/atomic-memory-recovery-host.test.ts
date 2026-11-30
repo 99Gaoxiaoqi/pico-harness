@@ -79,7 +79,9 @@ test("startup discovers both registered trusted databases without input and excl
   await f.session(b, "plan", { ...policy, settings: { ...settings, collaborationMode: "plan" } });
   await f.session(b, "external", { ...policy, boundary: { kind: "external", revision: 1 } });
   await f.session(b, "no-boundary", { settings });
-  await f.session(b, "no-settings", { boundary: policy.boundary });
+  await f.session(b, "no-settings", {
+    ...(policy.boundary ? { boundary: policy.boundary } : {}),
+  });
   await f.session(b, "wrong-cwd", policy, a);
   await f.session(await f.workspace("untrusted", true, false), "untrusted");
   const unregistered = await f.workspace("unregistered", false);

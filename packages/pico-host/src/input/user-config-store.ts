@@ -71,9 +71,9 @@ export interface UserConfigWriteOptions {
 }
 
 export interface UserConfigStoreOptions {
-  readonly picoHome?: string;
-  readonly lockTimeoutMs?: number;
-  readonly staleLockMs?: number;
+  readonly picoHome?: string | undefined;
+  readonly lockTimeoutMs?: number | undefined;
+  readonly staleLockMs?: number | undefined;
 }
 
 export class UserConfigRevisionConflictError extends Error {

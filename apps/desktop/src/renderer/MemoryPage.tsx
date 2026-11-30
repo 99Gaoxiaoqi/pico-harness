@@ -169,8 +169,8 @@ export function MemoryPage({
   const [targetState, setTargetState] = useState<{
     key: string;
     generation: number;
-    detail?: ExperienceDetail;
-    item?: MemoryListItem;
+    detail?: ExperienceDetail | undefined;
+    item?: MemoryListItem | undefined;
     status: "loading" | "ready" | "unavailable" | "legacy" | "retired" | "error";
   }>();
   const resolvedTarget =

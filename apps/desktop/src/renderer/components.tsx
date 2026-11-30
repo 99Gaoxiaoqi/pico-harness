@@ -12,6 +12,12 @@ import {
 import { Children, isValidElement, type ComponentProps, type ReactNode } from "react";
 import type { CapabilityView, WorkspaceMode } from "./model.js";
 
+type AstryxButtonProps = ComponentProps<typeof AstryxButton>;
+
+/** Astryx props are exact-optional; drop absent native props instead of forwarding undefined. */
+const withoutUndefined = <T,>(props: object): T =>
+  Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as T;
+
 export function IconButton({
   label,
   children,
@@ -21,7 +27,7 @@ export function IconButton({
 }: ComponentProps<"button"> & { readonly label: string }) {
   return (
     <AstryxButton
-      {...props}
+      {...withoutUndefined<AstryxButtonProps>(props)}
       type={props.type ?? "button"}
       label={label}
       className={className}
@@ -45,7 +51,7 @@ export function Button({
 }) {
   return (
     <AstryxButton
-      {...props}
+      {...withoutUndefined<AstryxButtonProps>(props)}
       type={props.type ?? "button"}
       label={props["aria-label"] ?? nodeLabel(children) ?? props.title ?? "操作"}
       variant={variant === "quiet" ? "ghost" : variant === "danger" ? "destructive" : variant}

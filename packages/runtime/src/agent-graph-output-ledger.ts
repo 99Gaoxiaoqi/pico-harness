@@ -27,7 +27,7 @@ export interface AgentGraphOutputOwnerFencePort {
 export interface SqliteAgentGraphOutputLedgerOptions {
   readonly store: SqliteRuntimeEventStore;
   readonly ownerFencePort: AgentGraphOutputOwnerFencePort;
-  readonly now?: () => Date;
+  readonly now?: (() => Date) | undefined;
 }
 
 export class AgentGraphOutputLedgerIntegrityError extends RuntimeEventStoreIntegrityError {

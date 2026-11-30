@@ -44,12 +44,14 @@ export interface WorkbarTerminalBinding {
 }
 
 interface TerminalInstanceLifecycle {
-  binding?: WorkbarTerminalBinding;
-  creation?: {
-    readonly streamId: string;
-    readonly promise: Promise<RuntimeResult<"terminal.create"> | undefined>;
-  };
-  closing?: Promise<number>;
+  binding: WorkbarTerminalBinding | undefined;
+  creation:
+    | {
+        readonly streamId: string;
+        readonly promise: Promise<RuntimeResult<"terminal.create"> | undefined>;
+      }
+    | undefined;
+  closing: Promise<number> | undefined;
   closed: boolean;
 }
 
@@ -739,7 +741,7 @@ function terminalBindingKey(scope: WorkbarTerminalInstanceScope): string {
 function terminalInstanceLifecycle(key: string): TerminalInstanceLifecycle {
   let instance = terminalInstances.get(key);
   if (!instance) {
-    instance = { closed: false };
+    instance = { binding: undefined, creation: undefined, closing: undefined, closed: false };
     terminalInstances.set(key, instance);
   }
   return instance;

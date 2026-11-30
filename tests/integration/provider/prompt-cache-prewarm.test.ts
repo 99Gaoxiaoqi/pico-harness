@@ -62,7 +62,7 @@ test("Claude prewarm sends only stable prefix once per route revision", async ()
   const calls: Array<{
     messages: Message[];
     tools: ToolDefinition[];
-    options?: LLMProviderRequestOptions;
+    options?: LLMProviderRequestOptions | undefined;
   }> = [];
   const provider: LLMProvider = {
     modelName: "claude-sonnet-4-6",

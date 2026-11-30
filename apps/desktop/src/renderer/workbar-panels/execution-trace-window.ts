@@ -49,8 +49,11 @@ export function mergeExecutionPages(
   const union = (field: "oversizedRunIds" | "missingModelCallRunIds" | "incompleteRunIds") => [
     ...new Set(pages.flatMap((page) => page.coverage[field])),
   ];
+  const nextCursor = pages.at(-1)?.nextCursor;
+  const head = { ...first };
+  delete head.nextCursor;
   return {
-    ...first,
+    ...head,
     runs: [...runs.values()],
     // Summary is session-wide, never summed once per loaded page.
     coverage: {
@@ -63,6 +66,6 @@ export function mergeExecutionPages(
       missingModelCallRunIds: union("missingModelCallRunIds"),
       incompleteRunIds: union("incompleteRunIds"),
     },
-    nextCursor: pages.at(-1)?.nextCursor,
+    ...(nextCursor === undefined ? {} : { nextCursor }),
   };
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, AppState, ScrollView, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { randomUUID } from "expo-crypto";

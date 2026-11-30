@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Switch, Text, View } from "react-native";
 import type { RuntimeResult } from "@pico/protocol/mobile";
 import { usePico } from "../store";
@@ -16,7 +16,9 @@ export function Jobs() {
   const currentScope = useRef(readScope);
   currentScope.current = readScope;
   const [jobs, setJobs] = useState<readonly Job[]>([]);
-  const [editing, setEditing] = useState<{ job?: Job; name: string; prompt: string }>();
+  const [editing, setEditing] = useState<
+    { job?: Job | undefined; name: string; prompt: string } | undefined
+  >();
   const [kind, setKind] = useState<ScheduleKind>("daily");
   const [time, setTime] = useState("09:00"),
     [weekday, setWeekday] = useState("1"),

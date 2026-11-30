@@ -204,9 +204,12 @@ new CostTracker(provider, modelRoute, session)
 
 ### tsconfig 关键项
 
-- `noUncheckedIndexedAccess`：数组/Map 索引返回 `T | undefined`（强制越界保护）
+- 单一根 `tsconfig.base.json`：所有包、root 三套配置与 Desktop 三套子配置都 `extends` 它
+- `strict` + `exactOptionalPropertyTypes`：可选属性不再隐式接受显式 `undefined`
+- `noUnusedLocals` / `noUnusedParameters` / `noUncheckedIndexedAccess` / `noImplicitReturns`
 - `jsx: "react-jsx"`：TUI 支持 .tsx
 - `module: NodeNext`：纯 ESM，import 必须带 .js 扩展名
+- 严格开关只在 base 声明；`tests/integration/engineering/tsconfig-strictness.test.ts` 防回归
 
 ### 当前部署边界
 

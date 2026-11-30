@@ -38,13 +38,13 @@ export interface ReviewDiffView extends ReviewSelection {
 }
 
 export interface ReviewWorkbarPanelProps {
-  readonly snapshot?: ReviewSnapshot;
-  readonly selection?: ReviewSelection;
-  readonly diff?: ReviewDiffView | null;
+  readonly snapshot?: ReviewSnapshot | undefined;
+  readonly selection?: ReviewSelection | undefined;
+  readonly diff?: ReviewDiffView | null | undefined;
   readonly loading: boolean;
   readonly diffLoading?: boolean;
-  readonly error?: string | null;
-  readonly diffError?: string | null;
+  readonly error?: string | null | undefined;
+  readonly diffError?: string | null | undefined;
   readonly onRefresh: () => void;
   readonly onSelectFile: (selection: ReviewSelection) => void;
 }
@@ -168,7 +168,7 @@ function ReviewFileGroup({
   readonly heading: string;
   readonly source: ReviewChangeSource;
   readonly files: readonly ReviewChangedFile[];
-  readonly selection?: ReviewSelection;
+  readonly selection?: ReviewSelection | undefined;
   readonly onSelectFile: (selection: ReviewSelection) => void;
 }) {
   if (files.length === 0) return null;

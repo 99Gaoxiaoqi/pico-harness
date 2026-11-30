@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Switch, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
 import {
@@ -79,17 +79,23 @@ export function Subagents() {
     value: Partial<
       Pick<
         RuntimeSubagentPreset,
-        | "name"
-        | "description"
-        | "profile"
-        | "connectionSlug"
-        | "model"
-        | "thinkingLevel"
-        | "enabled"
+        "name" | "description" | "profile" | "connectionSlug" | "model" | "enabled"
       >
-    >,
+    > & {
+      readonly thinkingLevel?: RuntimeSubagentPreset["thinkingLevel"] | undefined;
+    },
   ) {
-    if (editor) setEditor({ ...editor, preset: { ...editor.preset, ...value } });
+    if (editor) {
+      const { thinkingLevel, ...rest } = value;
+      const base = { ...editor.preset };
+      delete base.thinkingLevel;
+      const preset: RuntimeSubagentPreset = {
+        ...base,
+        ...rest,
+        ...(thinkingLevel === undefined ? {} : { thinkingLevel }),
+      };
+      setEditor({ ...editor, preset });
+    }
   }
   if (editor && snapshot) {
     const preset = editor.preset;

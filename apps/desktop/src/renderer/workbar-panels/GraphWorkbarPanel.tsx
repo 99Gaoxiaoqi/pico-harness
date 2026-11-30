@@ -7,7 +7,7 @@ export interface WorkbarGraphSummary {
   readonly phase: "open" | "finished";
   readonly headRevision: number;
   readonly createdAt: number;
-  readonly finishedAt?: number;
+  readonly finishedAt?: number | undefined;
   readonly counts: {
     readonly operators: number;
     readonly intents: number;
@@ -24,9 +24,9 @@ export interface WorkbarGraphDetail {
     readonly operatorId: string;
     readonly role: string;
     readonly generation?: number;
-    readonly description?: string;
-    readonly childSessionId?: string;
-    readonly profileId?: string;
+    readonly description?: string | undefined;
+    readonly childSessionId?: string | undefined;
+    readonly profileId?: string | undefined;
   }[];
   readonly intents: readonly {
     readonly intentId: string;
@@ -39,7 +39,7 @@ export interface WorkbarGraphDetail {
     readonly claimId: string;
     readonly intentId: string;
     readonly state: string;
-    readonly targetSessionId?: string;
+    readonly targetSessionId?: string | undefined;
   }[];
   readonly diagnostics: readonly {
     readonly diagnosticId: string;
@@ -62,21 +62,21 @@ export interface WorkbarGraphTimelineItem {
   readonly id: string;
   readonly at: number;
   readonly kind: string;
-  readonly status?: string;
-  readonly subjectId?: string;
-  readonly detail?: string;
+  readonly status?: string | undefined;
+  readonly subjectId?: string | undefined;
+  readonly detail?: string | undefined;
 }
 
 export interface GraphWorkbarPanelProps {
   readonly graphs: readonly WorkbarGraphSummary[];
-  readonly selectedGraphId?: string;
-  readonly detail?: WorkbarGraphDetail;
+  readonly selectedGraphId?: string | undefined;
+  readonly detail?: WorkbarGraphDetail | undefined;
   readonly timeline: readonly WorkbarGraphTimelineItem[];
   readonly loading: boolean;
-  readonly error?: string;
+  readonly error?: string | undefined;
   readonly onRefresh: () => void;
   readonly onSelectGraph: (graphId: string) => void;
-  readonly onRetryWake?: (wakeId: string) => void;
+  readonly onRetryWake?: ((wakeId: string) => void) | undefined;
 }
 
 export function GraphWorkbarPanel({

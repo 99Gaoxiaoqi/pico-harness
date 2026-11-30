@@ -32,10 +32,10 @@ export interface TaskExperienceState {
 export function useTaskExperience(
   runtime: RuntimeStore,
   input: {
-    readonly workspacePath?: string;
-    readonly sessionId?: string;
-    readonly review?: ExperienceReview;
-    readonly refreshKey?: string;
+    readonly workspacePath?: string | undefined;
+    readonly sessionId?: string | undefined;
+    readonly review?: ExperienceReview | undefined;
+    readonly refreshKey?: string | undefined;
     readonly enabled?: boolean;
   },
 ): TaskExperienceState {

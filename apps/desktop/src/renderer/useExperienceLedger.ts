@@ -32,9 +32,9 @@ export function newerExperienceUse(
 export function useExperienceLedger(
   runtime: RuntimeStore,
   input: {
-    readonly workspacePath?: string;
-    readonly sessionId?: string;
-    readonly refreshKey?: string;
+    readonly workspacePath?: string | undefined;
+    readonly sessionId?: string | undefined;
+    readonly refreshKey?: string | undefined;
     readonly enabled?: boolean;
   },
 ) {

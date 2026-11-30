@@ -96,7 +96,9 @@ export function getLatestContextRequest(
       ...(facts.compaction ? { compaction: { ...facts.compaction } } : {}),
       ...(fields.includes("prompt") ? { inputTokens: usage!.promptTokens } : {}),
       ...(fields.includes("completion") ? { outputTokens: usage!.completionTokens } : {}),
-      ...(fields.includes("cacheRead") ? { cachedInputTokens: usage!.cacheReadTokens } : {}),
+      ...(fields.includes("cacheRead") && usage!.cacheReadTokens !== undefined
+        ? { cachedInputTokens: usage!.cacheReadTokens }
+        : {}),
       usageStatus: record.usageBasis,
       compositionStatus: composition ? "available" : "unrecorded",
       ...(composition ? { composition } : { reason: "该请求未记录可用组成；未借用其他请求。" }),

@@ -114,17 +114,17 @@ const frame: RuntimeTerminalFrame = {
 };
 class RuntimeFixture implements GatewayRuntimeClient {
   readonly attachedStreams = new Set<string>();
-  listener?: (frame: RuntimeTerminalFrame) => void;
-  hold?: Promise<void>;
+  listener?: ((frame: RuntimeTerminalFrame) => void) | undefined;
+  hold?: Promise<void> | undefined;
   holdPing?: Promise<void>;
-  holdDetach?: Promise<void>;
+  holdDetach?: Promise<void> | undefined;
   enteredDetach?: () => void;
   enteredPing?: () => void;
   terminalOpens = 0;
-  streamId?: string;
+  streamId?: string | undefined;
   detached: string[] = [];
   detachedTerminalIds: string[] = [];
-  entered?: () => void;
+  entered?: (() => void) | undefined;
   capability = true;
   async request<M extends RuntimeMethod>(
     method: M,

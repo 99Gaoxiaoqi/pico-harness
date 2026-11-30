@@ -27,12 +27,12 @@ export type CodeModeRuntimeRun = Pick<
 export interface CodeModeToolOptions {
   readonly registry: Registry;
   /** Production hosts supply this callback; missing live authority fails closed. */
-  readonly getRuntimeRun?: () => CodeModeRuntimeRun | undefined;
-  readonly diagnostics?: RuntimeToolResultLogger;
-  readonly redactionSecrets?: readonly string[];
-  readonly hookService?: Pick<HookService, "dispatch">;
+  readonly getRuntimeRun?: (() => CodeModeRuntimeRun | undefined) | undefined;
+  readonly diagnostics?: RuntimeToolResultLogger | undefined;
+  readonly redactionSecrets?: readonly string[] | undefined;
+  readonly hookService?: Pick<HookService, "dispatch"> | undefined;
   /** Trusted host override for an explicitly isolated admission scope. */
-  readonly admission?: CodeCellAdmission;
+  readonly admission?: CodeCellAdmission | undefined;
 }
 
 /** Direct engine embeddings may omit durable authority; production must provide it. */

@@ -11,7 +11,7 @@ export interface MemoryRecallTrace {
   readonly workspaceKey: string;
   readonly settingsVersion?: number;
   readonly queryHash: string;
-  readonly blockHash?: string;
+  readonly blockHash?: string | undefined;
   readonly queryRef?: {
     readonly eventId?: string;
     readonly toolCallId?: string;
@@ -95,7 +95,7 @@ export interface MemoryRecallRequestFacts {
   readonly coverage: "recorded" | "unrecorded";
   readonly recalls: readonly {
     readonly recallEventId: string;
-    readonly blockHash?: string;
+    readonly blockHash?: string | undefined;
     readonly references: readonly { readonly itemId: string; readonly referenceHash: string }[];
     readonly caseReferences?: readonly {
       readonly candidateId: string;

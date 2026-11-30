@@ -117,9 +117,9 @@ export interface MemoryItemWrite {
   readonly statementType: MemoryStatementType;
   readonly temporalType: MemoryTemporalType;
   readonly scopeType: MemoryScopeType;
-  readonly scopeKey?: string | null;
-  readonly eventStartedAt?: number | null;
-  readonly eventEndedAt?: number | null;
+  readonly scopeKey?: string | null | undefined;
+  readonly eventStartedAt?: number | null | undefined;
+  readonly eventEndedAt?: number | null | undefined;
   /** Derived by Runtime from the supporting source Events. */
   readonly observedAt: number;
   readonly origin: MemoryItemOrigin;

@@ -29,12 +29,15 @@ export function parseRuntimeHostCandidateArguments(
   if (!expectedRootId || !/^[a-f0-9]{64}$/.test(expectedRootId)) {
     throw new Error("Runtime Host candidate requires a valid --expected-root-id");
   }
+  const idleGraceMs = readOptionalInteger(values, "idle-grace-ms");
+  const handshakeTimeoutMs = readOptionalInteger(values, "handshake-timeout-ms");
+  const operationDeadlineMs = readOptionalInteger(values, "operation-deadline-ms");
   return {
     rootPath,
     expectedRootId,
-    idleGraceMs: readOptionalInteger(values, "idle-grace-ms"),
-    handshakeTimeoutMs: readOptionalInteger(values, "handshake-timeout-ms"),
-    operationDeadlineMs: readOptionalInteger(values, "operation-deadline-ms"),
+    ...(idleGraceMs === undefined ? {} : { idleGraceMs }),
+    ...(handshakeTimeoutMs === undefined ? {} : { handshakeTimeoutMs }),
+    ...(operationDeadlineMs === undefined ? {} : { operationDeadlineMs }),
   };
 }
 

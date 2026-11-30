@@ -435,6 +435,7 @@ export class GoalContinuationCoordinator {
           lane.waitCount = 1;
           this.scheduleWait(lane);
         }
+        return;
       },
     );
     if (completion) await this.finish(workspace, sessionId, completion);

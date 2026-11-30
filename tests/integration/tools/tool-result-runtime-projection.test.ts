@@ -372,7 +372,7 @@ interface RuntimeFixture {
   readonly workDir: string;
   readonly picoHome: string;
   readonly paths: ReturnType<typeof resolvePicoPaths>;
-  activeSession?: Session;
+  activeSession?: Session | undefined;
 }
 
 async function createFixture(prefix: string): Promise<RuntimeFixture> {
