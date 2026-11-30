@@ -531,7 +531,6 @@ export function scanWorkspacePackageBoundaries({
     const manifest = existsSync(manifestPath)
       ? JSON.parse(readFileSync(manifestPath, "utf8"))
       : undefined;
-    const selfName = manifest?.name ?? `@pico/${layer.area}`;
     for (const sourceRoot of existingRoots) {
       for (const file of listSourceFiles(sourceRoot)) {
         const source = normalizeRelativePath(file, repositoryRoot);
@@ -570,11 +569,7 @@ export function scanWorkspacePackageBoundaries({
         for (const specifier of imports) {
           let rule;
           const targetName = specifier.match(/^@pico\/([^/]+)/)?.[1];
-          if (
-            targetName &&
-            targetName !== layer.area &&
-            targetName !== selfName.replace(/^@pico\//, "")
-          ) {
+          if (targetName && targetName !== layer.area) {
             if (!layer.allowed.includes(targetName)) {
               const exception = boundaryExceptions.find(
                 (entry) =>
