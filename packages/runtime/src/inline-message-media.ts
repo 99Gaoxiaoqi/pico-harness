@@ -211,17 +211,26 @@ function codeRanges(content: string): readonly (readonly [number, number])[] {
     ranges.push([lineStart, close]);
     lineStart = close;
   }
+  ranges.sort((left, right) => left[0] - right[0]);
   let index = 0;
+  let fenceIndex = 0;
   while (index < content.length) {
+    while (fenceIndex < ranges.length && index >= ranges[fenceIndex]![1]) fenceIndex += 1;
+    const fence = ranges[fenceIndex];
+    if (fence && index >= fence[0]) {
+      index = fence[1];
+      continue;
+    }
     if (content[index] !== "`") {
       index += 1;
       continue;
     }
+    const limit = fence ? fence[0] : content.length;
     let run = 0;
     while (content[index + run] === "`") run += 1;
     let cursor = index + run;
     let closed = false;
-    while (cursor < content.length) {
+    while (cursor < limit) {
       if (content[cursor] !== "`") {
         cursor += 1;
         continue;
