@@ -55,9 +55,9 @@ export class RuntimeAccessSession {
   private closed = false;
   private requests = 0;
   private eventGeneration = 0;
-  private events?: EventBinding;
+  private events: EventBinding | undefined;
   private terminalStreamId: string = randomUUID();
-  private terminalFrameDispose?: () => void;
+  private terminalFrameDispose: (() => void) | undefined;
   // UI view IDs may survive reconnects; Host lease IDs belong to one event generation.
   private readonly terminalLeaseIds = new Map<string, string>();
   private readonly terminalClientIds = new Map<string, string>();
@@ -74,7 +74,7 @@ export class RuntimeAccessSession {
   private readonly pendingTerminalOpens = new Map<string, number>();
   private readonly pendingTerminalFrames: RuntimeTerminalFrame[] = [];
   private pendingTerminalBytes = 0;
-  private frameDispose?: () => void;
+  private frameDispose: (() => void) | undefined;
   private readonly sessionSubscriptions = new Map<string, SessionScope>();
   private readonly pendingSessionOpens = new Map<string, number>();
   private readonly pendingFrames: RuntimeSessionSubscriptionFrame[] = [];

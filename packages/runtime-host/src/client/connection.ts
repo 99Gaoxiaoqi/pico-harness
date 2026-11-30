@@ -366,7 +366,7 @@ class RuntimeHostConnectionImpl implements RuntimeHostConnection {
         reject,
         ...(onResponseMetrics ? { onResponseMetrics } : {}),
         ...(isDomainRequest ? { domainState: "queued" as const } : {}),
-        timer,
+        ...(timer ? { timer } : {}),
       });
       this.#scheduleLivenessCheck();
     });
@@ -556,7 +556,7 @@ class RuntimeHostConnectionImpl implements RuntimeHostConnection {
   #expireRetiredSlot(requestId: string): void {
     const retired = this.#retiredRequests.get(requestId);
     if (!retired || retired.slotReleased) return;
-    retired.slotTimer = undefined;
+    delete retired.slotTimer;
     // 强制释放被占用的 in-flight 槽位；条目保留，使真正迟到的响应仍能被对账，
     // 而不是被当作 unmatched 而 fail 连接。
     this.#releaseDomainSlot(retired);
@@ -565,7 +565,7 @@ class RuntimeHostConnectionImpl implements RuntimeHostConnection {
 
   #releaseDomainSlot(request: PendingRequest | RetiredRequest): void {
     if (request.domainState !== "in_flight") return;
-    request.domainState = undefined;
+    delete request.domainState;
     this.#inFlightDomainRequests -= 1;
     this.#drainDomainRequests();
   }
@@ -863,7 +863,7 @@ export async function connectResolvedRuntimeHost(
           livenessIntervalMs,
           retiredSlotTtlMs,
           retiredEntryTtlMs,
-          onLivenessProbe: input.onLivenessProbe,
+          ...(input.onLivenessProbe === undefined ? {} : { onLivenessProbe: input.onLivenessProbe }),
         }),
       };
     }

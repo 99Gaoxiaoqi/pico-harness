@@ -19,7 +19,7 @@ export class LLMStatusError extends Error {
     super(message);
     this.name = "LLMStatusError";
     this.statusCode = statusCode;
-    this.retryAfterMs = retryAfterMs;
+    if (retryAfterMs !== undefined) this.retryAfterMs = retryAfterMs;
   }
 }
 

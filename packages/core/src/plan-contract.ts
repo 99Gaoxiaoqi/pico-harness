@@ -123,10 +123,11 @@ export function normalizePlanProposalInput(input: PlanProposalInput): PlanPropos
       description: requiredText(step.description, "Plan step description"),
     };
   });
+  const overview = optionalText(input.overview);
   const normalized: PlanProposalInput = {
     ...(input.planId ? { planId: requiredId(input.planId, "Plan id") } : {}),
     title,
-    ...(optionalText(input.overview) ? { overview: optionalText(input.overview) } : {}),
+    ...(overview ? { overview } : {}),
     steps,
     ...(input.risks?.length
       ? { risks: input.risks.map((risk) => requiredText(risk, "Plan risk")) }

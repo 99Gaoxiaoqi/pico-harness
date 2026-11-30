@@ -159,26 +159,36 @@ const DEFAULT_STOP_GRACE_MS = 1_000;
 const DEFAULT_COLS = 100;
 const DEFAULT_ROWS = 30;
 
+type NormalizedWorkbarTerminalOptionKey =
+  | "maxRunningPerSession"
+  | "maxRunningTotal"
+  | "maxRecords"
+  | "maxRingBytes"
+  | "maxRingEvents"
+  | "maxInputBytes"
+  | "maxOutputEventBytes"
+  | "stopGraceMs"
+  | "now";
+
+interface NormalizedWorkbarTerminalAuthorityOptions
+  extends Omit<WorkbarTerminalAuthorityOptions, NormalizedWorkbarTerminalOptionKey> {
+  readonly maxRunningPerSession: number;
+  readonly maxRunningTotal: number;
+  readonly maxRecords: number;
+  readonly maxRingBytes: number;
+  readonly maxRingEvents: number;
+  readonly maxInputBytes: number;
+  readonly maxOutputEventBytes: number;
+  readonly stopGraceMs: number;
+  readonly now: () => number;
+}
+
 export class WorkbarTerminalAuthority {
   readonly processFactory: WorkbarTerminalProcessFactory;
   readonly processCapability: WorkbarTerminalCapability;
   readonly processUnavailableReason: string | undefined;
   readonly #resources = new Map<string, RuntimeResource>();
-  readonly #options: Required<
-    Pick<
-      WorkbarTerminalAuthorityOptions,
-      | "maxRunningPerSession"
-      | "maxRunningTotal"
-      | "maxRecords"
-      | "maxRingBytes"
-      | "maxRingEvents"
-      | "maxInputBytes"
-      | "maxOutputEventBytes"
-      | "stopGraceMs"
-      | "now"
-    >
-  > &
-    WorkbarTerminalAuthorityOptions;
+  readonly #options: NormalizedWorkbarTerminalAuthorityOptions;
   readonly #pendingCreates = new Set<Promise<WorkbarTerminalAttachment>>();
   readonly #pendingOwnerCreates = new Map<Promise<WorkbarTerminalAttachment>, string>();
   readonly #closedOwners = new Set<string>();

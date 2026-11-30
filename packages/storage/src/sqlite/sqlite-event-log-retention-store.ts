@@ -530,7 +530,7 @@ function readStorageStatusLocked(
   addGroupedBytes(database, breakdowns, "controlBytes", controlByteQueries());
 
   const blobRefs = readBlobReferences(database);
-  const blobTotals = attributeExclusiveBlobBytes(database, breakdowns, blobRefs);
+  const blobTotals = attributeExclusiveBlobBytes(breakdowns, blobRefs);
   const sessions = rows.map((row): EventLogSessionStorageStatus => {
     const sessionId = requireString(row["session_id"], "sessions.session_id");
     const breakdown = breakdowns.get(sessionId)!;
@@ -1049,7 +1049,6 @@ function extractBlobReferences(sessionId: string, value: unknown): BlobReference
 }
 
 function attributeExclusiveBlobBytes(
-  database: DatabaseSync,
   breakdowns: Map<string, MutableBreakdown>,
   snapshots: BlobReferenceSnapshot,
 ): { readonly sharedBytes: number } {

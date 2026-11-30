@@ -127,5 +127,5 @@ export interface ToolDefinition {
 }
 
 export function assistantMessage(content: string, toolCalls?: ToolCall[]): Message {
-  return { role: "assistant", content, toolCalls };
+  return toolCalls ? { role: "assistant", content, toolCalls } : { role: "assistant", content };
 }
