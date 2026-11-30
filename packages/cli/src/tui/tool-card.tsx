@@ -14,11 +14,10 @@ import { optionalTextColor } from "./text-style.js";
 
 import React, { createContext, useContext } from "react";
 import { Box, Text } from "ink";
+import type { TranscriptToolCallStatus } from "@pico/core";
 import { formatOutputPreview } from "./diff-preview.js";
 import { compactText, compactToolName, summarizeToolTarget } from "./tool-format.js";
 import { terminalWidth, truncateTerminalText, visualRows } from "./terminal-width.js";
-
-export type ToolCardStatus = "queued" | "running" | "approval" | "success" | "error" | "denied";
 
 const ToolCardExpansionContext = createContext(false);
 
@@ -39,7 +38,7 @@ export function ToolCardFocusProvider({
 export interface ToolCardProps {
   name: string;
   args: string;
-  status: ToolCardStatus;
+  status: TranscriptToolCallStatus;
   summary?: string | undefined;
   /** 是否为消息列表中最后一条:决定树形符号 */
   isLast?: boolean | undefined;
@@ -65,7 +64,7 @@ export interface ToolCardVisualRow {
 export interface BuildToolCardVisualRowsOptions {
   name: string;
   args: string;
-  status: ToolCardStatus;
+  status: TranscriptToolCallStatus;
   summary?: string | undefined;
   isLast: boolean;
   expanded: boolean;
@@ -294,12 +293,12 @@ function firstString(value: unknown, keys: string[]): string | undefined {
   return undefined;
 }
 
-function agentResultText(status: ToolCardStatus, summary: string | undefined): string {
+function agentResultText(status: TranscriptToolCallStatus, summary: string | undefined): string {
   if (isFailureStatus(status)) return summary ? compactText(summary, 110) : "Subagent failed";
   return summary ? compactText(summary, 110) : "Success";
 }
 
-function toolStatusText(status: ToolCardStatus): string {
+function toolStatusText(status: TranscriptToolCallStatus): string {
   if (status === "queued") return "Queued";
   if (status === "running") return "Running";
   if (status === "approval") return "Approval";
@@ -312,7 +311,7 @@ function agentResultHint(summary: string): string {
   return compactText(summary, 24);
 }
 
-function isFailureStatus(status: ToolCardStatus): boolean {
+function isFailureStatus(status: TranscriptToolCallStatus): boolean {
   return status === "error" || status === "denied";
 }
 

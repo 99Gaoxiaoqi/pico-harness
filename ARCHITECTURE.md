@@ -138,6 +138,11 @@ pico-harness/
 从 `@pico/core` 导入这些原语；架构门禁禁止在 core 之外重新定义 `isRecord` /
 `errorMessage` / `isNodeCode`（canonical 文件为 `json.ts` / `errors.ts`）。
 
+Transcript 入口语义（`TranscriptEntryData`、`TranscriptToolCallStatus`）唯一权威位于
+`core/transcript-entry-contract.ts`，durable 校验由 `core/durable-transcript-contract.ts`
+提供。宿主与外壳只能导入该 union 或显式 `Exclude/Extend`，不得重新声明平行类型；UI-only
+事件不得写入 durable ledger。
+
 ### 4.2 `packages/protocol`：通信协议层
 
 负责 daemon、客户端和远程模块之间的协议定义：

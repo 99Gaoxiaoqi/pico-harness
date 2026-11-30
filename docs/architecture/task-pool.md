@@ -280,6 +280,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：类型测试断言 core kind 集合与 durable 事件白名单；`tests/integration/engineering/durable-transcript-contract.test.ts` 增加 UI-only 事件必须被拒绝。
 - **风险/规模**：联合类型合并可能触发大量编译错误；M。无产品决策。
 - **依赖/并行**：无前置；transcript 组，与 GOV-12 并行。
+- **状态**：✅ 已完成（分支 `gov/w1-transcript`）。删除 host 重复 `TranscriptEntryData`/`TranscriptToolCallStatus`、`assertDurableTranscriptEvent` 转发 shim，以及 6 个重复入口/子代理校验辅助函数（host 直接复用 core `assertTranscriptEntryData`/`assertTranscriptSubagentActivity`）；CLI `ToolCardStatus` 收敛为 core `TranscriptToolCallStatus`；durable 白名单改为单一类型清单派生；新增 core kind 集合、durable 白名单与“host 不得再导出权威类型”的类型/集成门禁。
 
 ### GOV-14 公开导出裁剪 + 导出预算测试
 
