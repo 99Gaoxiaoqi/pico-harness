@@ -1,16 +1,16 @@
 import { execFile } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { constants, type BigIntStats } from "node:fs";
-import { lstat, open, rename, stat, statfs, unlink, type FileHandle } from "node:fs/promises";
+import { lstat, open, stat, statfs, unlink, type FileHandle } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { commitAtomicFile } from "@pico/storage";
 import {
   assertPrivateWindowsTemporary,
   createPrivateWindowsTemporary,
+  discardWindowsAtomicTemporary,
   publishWindowsAtomicFile,
-  restorePrivateWindowsTemporary,
-  WindowsAtomicPublicationError,
   type WindowsFileIdentity,
 } from "./windows-atomic-file.js";
 
@@ -342,9 +342,8 @@ export async function writeAtomicWorkspaceFile(input: AtomicWorkspaceFileWrite):
   let handle: FileHandle | undefined;
   let temporaryIdentity: FileVersion | undefined;
   let windowsCleanupIdentity: WindowsFileIdentity | undefined;
-  let finalizedTemporaryVersion: FileVersion | undefined;
   let published = false;
-  let preserveTemporary = false;
+  let commitStarted = false;
 
   try {
     let temporaryInfo: BigIntStats;
@@ -451,47 +450,62 @@ export async function writeAtomicWorkspaceFile(input: AtomicWorkspaceFileWrite):
         temporaryPath,
       );
     }
-    finalizedTemporaryVersion = toFileVersion(finalizedTemporary);
+    const finalizedTemporaryVersion = toFileVersion(finalizedTemporary);
     if (!hasPrivateLinuxStaging) {
       await handle.close();
       handle = undefined;
       await input.revalidateTarget();
     }
 
-    await assertDirectoryIdentity(directory, directoryIdentity);
-    await assertTargetPrecondition(input.targetPath, input.precondition);
-    await assertTemporaryVersion(temporaryPath, finalizedTemporaryVersion);
-    if (process.platform === "win32") {
-      try {
-        const result = await publishWindowsAtomicFile({
-          targetPath: input.targetPath,
-          temporaryPath,
-          temporaryIdentity: finalizedTemporaryVersion,
-          existingIdentity:
-            input.precondition.kind === "file" ? input.precondition.version : undefined,
-        });
-        published = result.published;
-      } catch (error) {
-        if (error instanceof WindowsAtomicPublicationError) {
-          published = error.published;
-          preserveTemporary = error.preserveTemporary;
-        }
-        throw error;
-      }
-    } else {
-      await rename(temporaryPath, input.targetPath);
-      published = true;
-    }
+    const cleanupIdentity = temporaryIdentity ?? windowsCleanupIdentity;
+    commitStarted = true;
+    await commitAtomicFile(temporaryPath, input.targetPath, {
+      beforeRename: async () => {
+        await assertDirectoryIdentity(directory, directoryIdentity);
+        await assertTargetPrecondition(input.targetPath, input.precondition);
+        await assertTemporaryVersion(temporaryPath, finalizedTemporaryVersion);
+      },
+      ...(process.platform === "win32"
+        ? {
+            publish: async (temporary: string, target: string): Promise<void> => {
+              await publishWindowsAtomicFile({
+                targetPath: target,
+                temporaryPath: temporary,
+                temporaryIdentity: finalizedTemporaryVersion,
+                existingIdentity:
+                  input.precondition.kind === "file" ? input.precondition.version : undefined,
+              });
+            },
+          }
+        : {}),
+      ...(cleanupIdentity
+        ? {
+            discard: async (temporary: string): Promise<void> => {
+              if (process.platform === "win32") {
+                await discardWindowsAtomicTemporary(temporary, cleanupIdentity);
+              } else {
+                await unlinkIfSameFile(temporary, cleanupIdentity);
+              }
+            },
+          }
+        : {}),
+    });
+    published = true;
   } finally {
     if (!published && hasPrivateLinuxStaging) await handle?.chmod(0).catch(() => undefined);
     await handle?.close().catch(() => undefined);
     await linuxMetadataSource?.handle.close().catch(() => undefined);
-    const cleanupIdentity = temporaryIdentity ?? windowsCleanupIdentity;
-    if (!published && !preserveTemporary && process.platform === "win32" && cleanupIdentity) {
-      await restorePrivateWindowsTemporary(temporaryPath, cleanupIdentity).catch(() => undefined);
-    }
-    if (!published && !preserveTemporary && cleanupIdentity) {
-      await unlinkIfSameFile(temporaryPath, cleanupIdentity);
+    if (!commitStarted) {
+      const cleanupIdentity = temporaryIdentity ?? windowsCleanupIdentity;
+      if (cleanupIdentity) {
+        if (process.platform === "win32") {
+          await discardWindowsAtomicTemporary(temporaryPath, cleanupIdentity).catch(
+            () => undefined,
+          );
+        } else {
+          await unlinkIfSameFile(temporaryPath, cleanupIdentity);
+        }
+      }
     }
   }
 }

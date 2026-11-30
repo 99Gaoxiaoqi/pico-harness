@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import {
+  commitAtomicFile,
   writeFileAtomic,
   writeFileAtomicSync,
   writeJsonAtomic,
@@ -187,6 +188,48 @@ test(
     assert.equal(statSync(dirname(target)).mode & 0o777, 0o750);
   },
 );
+
+test("commitAtomicFile 尊重发布策略的 published/preserveTemporary 现场语义", async (t) => {
+  const root = temporaryRoot(t, "pico-atomic-commit-preserve-");
+  const target = join(root, "state", "document.json");
+  await writeFileAtomic(target, "old");
+  const temporary = join(root, "state", ".commit-candidate.tmp");
+  await fsp.writeFile(temporary, "new");
+
+  await assert.rejects(
+    commitAtomicFile(temporary, target, {
+      publish: async () => {
+        throw Object.assign(injectedError("injected publish failure"), {
+          published: true,
+          preserveTemporary: true,
+        });
+      },
+    }),
+    /injected publish failure/u,
+  );
+  assert.equal(readFileSync(temporary, "utf8"), "new");
+  assert.equal(readFileSync(target, "utf8"), "old");
+  assert.deepEqual(temporaryFiles(dirname(target)), [".commit-candidate.tmp"]);
+});
+
+test("commitAtomicFile 发布失败默认清理临时文件", async (t) => {
+  const root = temporaryRoot(t, "pico-atomic-commit-discard-");
+  const target = join(root, "state", "document.json");
+  await writeFileAtomic(target, "old");
+  const temporary = join(root, "state", ".commit-candidate.tmp");
+  await fsp.writeFile(temporary, "new");
+
+  await assert.rejects(
+    commitAtomicFile(temporary, target, {
+      publish: async () => {
+        throw injectedError("injected publish failure");
+      },
+    }),
+    /injected publish failure/u,
+  );
+  assert.equal(readFileSync(target, "utf8"), "old");
+  assert.deepEqual(temporaryFiles(dirname(target)), []);
+});
 
 test("writeFileAtomic async 与 sync 共享同一临时名与清理策略", async (t) => {
   const root = temporaryRoot(t, "pico-atomic-parity-");
