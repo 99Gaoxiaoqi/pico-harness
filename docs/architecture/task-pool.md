@@ -218,6 +218,8 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### GOV-09 原子写 phase 1：storage sync + Desktop 偏好
 
+- **状态**：✅ 已完成（`gov/w1-atomic-write`）。`storage/atomic-json.ts` 新增 sync commit（与 async 同临时名/重试/清理/fsync/mode），`local-file-storage` 与 Desktop `preferences/window-state` 的 temp+rename 删除，`WINDOWS_RENAME_RETRY_DELAYS_MS` 收敛为 canonical 重试；新增 rename 前后失败注入与清理断言。
+
 - **涉及**：`packages/storage/src/atomic-json.ts`、`local-file-storage.ts`、`apps/desktop/src/main/preferences.ts`、`window-state.ts`。
 - **原则**：P1、P2。
 - **现状**：async `writeJsonAtomic` 已是 canonical（12 调用方）；sync 版本另写在 `local-file-storage`；Desktop 两个偏好文件自写 temp+rename，无 fsync/mode/quarantine 统一语义。

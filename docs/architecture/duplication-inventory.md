@@ -100,15 +100,15 @@
 
 **实现**：
 
-| 实现                                                  | 位置                                                                       | 保证                                                      |
-| ----------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `writeJsonAtomic` / `readVersionedJson`               | `storage/atomic-json.ts`（canonical，12 个调用方）                         | 目录/文件 mode、durability、quarantine、transient fs 重试 |
-| `writeFileAtomicSync` / `writeJsonAtomicSync`         | `storage/local-file-storage.ts`                                            | 同步、PID+时间戳临时名，无 fsync 目录保证                 |
-| `writePrivateFileAtomic` / `writeWorkspaceFileAtomic` | `storage/secure-file.ts`（6 处 host 调用）                                 | 私有目录/符号链接/权限                                    |
-| `writeAtomicWorkspaceFile`                            | `pico-host/atomic-workspace-file.ts`（1,221 行；edit/file-worker 等 6 处） | 工作区路径边界、元数据探针、审批快照                      |
-| Windows 变体                                          | `pico-host/windows-atomic-file.ts`（仅 atomic-workspace-file 使用）        | Windows DACL/备份/替换                                    |
-| Desktop 本地                                          | `apps/desktop/src/main/preferences.ts`、`window-state.ts`                  | 自己 write temp+rename，无 fsync/mode 变体                |
-| Gateway 安装                                          | `apps/desktop/src/main/gateway-system-supervision.ts`                      | 可执行位 + `wx`                                           |
+| 实现                                                        | 位置                                                                                       | 保证                                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| `writeJsonAtomic` / `writeFileAtomic` / `readVersionedJson` | `storage/atomic-json.ts`（canonical，12 个调用方；GOV-09 补齐 sync）                       | 目录/文件 mode、durability、quarantine、transient fs 重试 |
+| `writeJsonAtomicSync` / `writeFileAtomicSync`               | `storage/atomic-json.ts`（GOV-09 起与 async 同临时名/重试/清理/fsync）                     | 同步 commit，durability/mode 与 async 一致                |
+| `writePrivateFileAtomic` / `writeWorkspaceFileAtomic`       | `storage/secure-file.ts`（6 处 host 调用）                                                 | 私有目录/符号链接/权限                                    |
+| `writeAtomicWorkspaceFile`                                  | `pico-host/atomic-workspace-file.ts`（1,221 行；edit/file-worker 等 6 处）                 | 工作区路径边界、元数据探针、审批快照                      |
+| Windows 变体                                                | `pico-host/windows-atomic-file.ts`（仅 atomic-workspace-file 使用）                        | Windows DACL/备份/替换                                    |
+| Desktop 偏好                                                | `apps/desktop/src/main/preferences.ts`、`window-state.ts`（GOV-09 起调用 `@pico/storage`） | 不再自写 temp+rename；继承 canonical 的 fsync/mode/清理   |
+| Gateway 安装                                                | `apps/desktop/src/main/gateway-system-supervision.ts`                                      | 可执行位 + `wx`                                           |
 
 **结论**：底层 async JSON 已有 canonical，但 sync、私有文件、工作区文件、Desktop 偏好
 各自复制了 commit 序列；失败语义（fsync 目录、Windows 替换、租约）并不一致。
@@ -129,6 +129,10 @@ Desktop `preferences/window-state` 改用 storage 原语（它们已在 desktop 
 **行为基线**：`tests/integration/storage/{local-file-storage,rewind-atomic-contract,write-recovery-arbitration}.test.ts`、
 `tests/integration/desktop/{desktop-browser-url-store,desktop-config-revision-token}.test.ts`；
 新增崩溃点注入测试（rename 前/后失败）验证 quarantine 与重试。
+
+**状态（GOV-09）**：步骤 1/3/5 已完成——`atomic-json.ts` 提供 async/sync 同语义的
+`writeFileAtomic`/`writeFileAtomicSync`，Desktop 两文件与 `local-file-storage` 的重复实现已删除，
+`WINDOWS_RENAME_RETRY_DELAYS_MS` 收敛为 canonical 重试策略；`secure-file`/workspace 策略层留给 GOV-10。
 
 **风险**：高。Windows DACL/metadata 语义不能靠 Linux 测试证明；需保留平台分支与现有
 Windows 集成测试。

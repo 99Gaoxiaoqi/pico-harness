@@ -1,5 +1,6 @@
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { writeJsonAtomic } from "@pico/storage";
 
 export interface DesktopPreferences {
   readonly version: 1;
@@ -29,12 +30,7 @@ export class DesktopPreferencesStore {
   }
 
   async write(preferences: DesktopPreferences): Promise<void> {
-    const temporaryPath = `${this.path}.tmp`;
-    await writeFile(temporaryPath, `${JSON.stringify(preferences)}\n`, {
-      encoding: "utf8",
-      mode: 0o600,
-    });
-    await rename(temporaryPath, this.path);
+    await writeJsonAtomic(this.path, preferences);
   }
 }
 
