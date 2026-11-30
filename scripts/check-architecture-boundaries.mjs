@@ -14,52 +14,25 @@ const IMPORT_DECLARATION =
 const DYNAMIC_IMPORT = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
 
 /**
- * 手写超时原语白名单（2026-08-13 全仓共现扫描基线，逐文件核验后落档）。
+ * 手写超时原语白名单（2026-11-30 GOV-01 逐条核验后重建）。
  *
  * 语义：同文件同时出现 `new Promise` 构造与 `setTimeout` 调用，即手写
  * "Promise + 定时器"原语（race-with-deadline 的雏形），应统一收敛到
- * packages/runtime/src/deadline.ts。当前基线共 28 个文件，其中：
+ * packages/runtime/src/deadline.ts。规则只拦截新增文件/新增共现，既有平台、
+ * 传输与移动端定时器显式豁免（收敛迁移候选）。
  *
- * - canonical（1）：Runtime deadline 模块是统一原语本体，豁免。
- * - 误报（2）：setTimeout 与 new Promise 无语义关联——pending 队列 promise +
- *   worker 调度 debounce、ws close 事件 promise + 独立 auth 定时器。
- *   setTimeout 不在任何 Promise executor 内。
- * - 既有手写原语（25）：delay/sleep helper 与请求/握手超时包装，收敛迁移候选。
- *   规则只拦截新增文件/新增共现，既有无声豁免（与 baseline 哲学一致，避免
- *   破坏当前仓库的"0 条受控边界记录"断言）。
+ * 白名单是不可腐化的：扫描启动时逐条 `existsSync`，缺失即
+ * `stale-timeout-whitelist-entry` 违规。因此条目只能随代码迁移一起删除，
+ * 不能停留在已不存在的 `src/*` 旧路径上（GOV-01 已删除 22 条死条目）。
  */
 const HANDWRITTEN_TIMEOUT_WHITELIST = new Map([
   // canonical：统一超时/排空原语本体。
   ["packages/runtime/src/deadline.ts", "canonical 原语本体"],
-  // 误报：setTimeout 不在 Promise executor 内，与 new Promise 无因果。
-  // 既有手写超时原语（收敛迁移候选）。
-  ["src/approval/manager.ts", "既有：审批等待超时包装（executor 内 setTimeout reject）"],
-  ["src/code-intelligence/lsp-client.ts", "既有：LSP 请求超时 / 子进程 SIGKILL 升级（2 处）"],
-  ["src/daemon/client.ts", "既有：connectWithTimeout 超时包装"],
-  ["src/hooks/executors/executor.ts", "既有：SIGKILL 升级超时"],
-  ["src/input/user-config-store.ts", "既有：delay() helper"],
-  ["src/internal/headless-one-shot-runner.ts", "既有：delay() helper / cancel 超时"],
-  ["src/mcp/http-client.ts", "既有：请求超时包装"],
-  ["src/mcp/stdio-client.ts", "既有：请求超时 / waitForChildExit 包装（多处）"],
-  ["src/mcp/user-config-store.ts", "既有：delay() helper"],
-  ["src/os/process-tree.ts", "既有：waitForExit 超时包装"],
-  ["src/provider/provider-operation-journal.ts", "既有：delay() helper"],
-  ["src/provider/retry.ts", "既有：sleep/abortableSleep（canonical 注释引为 clearTimeout 范式）"],
-  ["src/runtime/agent-recoverable-task-adapter.ts", "既有：delay() helper"],
-  ["src/runtime/runtime-run.ts", "既有：事件写重试退避（3 处）"],
   ["packages/pico-host/src/background-autonomous-policy.ts", "迁移：hook 超时 fail-closed"],
-  ["src/storage/atomic-json.ts", "既有：sleep() helper"],
-  ["src/storage/file-history-mutation-lease.ts", "既有：租约冲突重试退避"],
   ["packages/storage/src/file-history-mutation-lease.ts", "迁移：CAS 变更租约冲突重试退避"],
   ["packages/storage/src/local-file-storage.ts", "迁移：文件锁冲突重试与本地队列截止"],
   ["packages/storage/src/race-with-deadline.ts", "迁移：文件锁本地队列截止原语"],
-  ["src/storage/local-file-storage.ts", "既有：租约冲突重试退避"],
-  ["src/storage/owner-lease.ts", "既有：租约冲突重试退避"],
   ["packages/storage/src/owner-lease.ts", "迁移：租约所有权确认重试退避"],
-  ["src/tasks/worktree-supervisor.ts", "既有：waitForSettlement 超时包装"],
-  ["src/tools/background-manager.ts", "既有：后台任务等待超时"],
-  ["src/tools/bash.ts", "既有：bash 执行超时 / 强杀定时器"],
-  ["src/tui/system-actions.ts", "既有：进程执行超时（2 处）"],
   ["packages/cli/src/terminal-grid.ts", "迁移：CLI grid 读取超时"],
   // runtime-host 骨架移植（阶段 3-A）：连接机制层的退避/握手超时/idle drain，
   // 移植自 runtime-host 模式，非业务超时原语，不收敛到 race-with-deadline。
@@ -85,14 +58,96 @@ const HANDWRITTEN_TIMEOUT_WHITELIST = new Map([
   ["apps/mobile/src/store.tsx", "移动端短时配对轮询，不依赖 Node Runtime"],
   ["apps/mobile/src/transcript.ts", "移动端历史恢复的总等待预算；不可依赖 Node Runtime deadline"],
   [
-    "apps/mobile/src/terminal.generated.ts",
-    "本地打包第三方 xterm HTML 字符串；不作为手写 Runtime 超时原语",
-  ],
-  [
     "packages/remote-client/src/index.ts",
     "移动端纯传输：WSS 握手与订阅超时；不可依赖 Node Runtime",
   ],
 ]);
+
+/**
+ * 已知边界例外：每条必须带 owner 任务 ID 与收敛计划；任务完成后删除条目。
+ * `specifiers` 是精确说明符，不允许包级通配：例外扩大即门禁失败。
+ * 例外必须仍被真实导入（GOV-01 的 integrity 扫描），否则视为腐化。
+ */
+const KNOWN_BOUNDARY_EXCEPTIONS = [
+  {
+    taskId: "GOV-16",
+    from: "desktop-renderer",
+    to: "cli",
+    reason: "Renderer 仍从 @pico/cli 取 Slash Command 契约类型；契约中立化后删除。",
+    specifiers: ["@pico/cli/command-contracts"],
+  },
+  {
+    taskId: "GOV-16",
+    from: "desktop-preload",
+    to: "cli",
+    reason: "Preload/shared 仍从 @pico/cli 取命令契约；契约中立化后删除。",
+    specifiers: [
+      "@pico/cli/command-contracts",
+      "@pico/cli/client-commands",
+      "@pico/cli/command-registry",
+    ],
+  },
+  {
+    taskId: "GOV-16",
+    from: "desktop-main",
+    to: "cli",
+    reason: "Desktop Main 值依赖 @pico/cli 命令注册/可用性；命令契约迁出后删除。",
+    specifiers: [
+      "@pico/cli/client-commands",
+      "@pico/cli/command-availability",
+      "@pico/cli/command-registry",
+    ],
+  },
+  {
+    taskId: "GOV-17",
+    from: "cli",
+    to: "pico-host",
+    reason: "CLI 仍直接消费 host 纯投影/路径/只读服务；GOV-17 决策后收敛为 RPC 或显式 allowlist。",
+    specifiers: [
+      "@pico/pico-host/ask-user-tool",
+      "@pico/pico-host/file-history",
+      "@pico/pico-host/file-history-runtime",
+      "@pico/pico-host/file-index",
+      "@pico/pico-host/global-approval-manager",
+      "@pico/pico-host/hooks/hookify/rules",
+      "@pico/pico-host/hooks/management/service",
+      "@pico/pico-host/input/pico-config",
+      "@pico/pico-host/local-runtime-client",
+      "@pico/pico-host/pico-paths",
+      "@pico/pico-host/session-resolver",
+      "@pico/pico-host/transcript-durability",
+      "@pico/pico-host/transcript-event-store",
+      "@pico/pico-host/transcript-tool-result-hydration",
+      "@pico/pico-host/workspace-trust",
+    ],
+  },
+];
+
+/**
+ * 已知值循环例外（GOV-03 修复前，自引用门禁必须可见但不能让 main 变红）。
+ * `members` 必须与当前 SCC 完全一致：循环修好后条目即 stale，GOV-03 必须删除。
+ */
+const KNOWN_VALUE_CYCLE_EXCEPTIONS = [
+  {
+    taskId: "GOV-03",
+    reason: "cli/session-args 从本包 index 值导入 parseCliSessionArguments（包索引自引用）。",
+    members: ["packages/cli/src/index.ts", "packages/cli/src/session-args.ts"],
+  },
+  {
+    taskId: "GOV-03",
+    reason:
+      "pico-host 7 模块环：atomic-memory-runtime / session-permissions / session-runtime 从本包 index 值导入。",
+    members: [
+      "packages/pico-host/src/atomic-memory-runtime.ts",
+      "packages/pico-host/src/desktop-atomic-memory-service.ts",
+      "packages/pico-host/src/execution-learning-host.ts",
+      "packages/pico-host/src/execution-learning-recall.ts",
+      "packages/pico-host/src/execution-learning-runtime.ts",
+      "packages/pico-host/src/index.ts",
+      "packages/pico-host/src/session-permissions.ts",
+    ],
+  },
+];
 
 function normalizeRelativePath(path, repositoryRoot = REPOSITORY_ROOT) {
   return relative(repositoryRoot, path).split(sep).join("/");
@@ -134,23 +189,113 @@ function resolveImportPath(importer, specifier) {
   return candidates.find((candidate) => statSync(candidate, { throwIfNoEntry: false })?.isFile());
 }
 
+const WORKSPACE_MANIFEST_CACHE = new Map();
+
+function workspaceManifest(packageName, repositoryRoot) {
+  let cache = WORKSPACE_MANIFEST_CACHE.get(repositoryRoot);
+  if (!cache) {
+    cache = new Map();
+    WORKSPACE_MANIFEST_CACHE.set(repositoryRoot, cache);
+  }
+  if (cache.has(packageName)) return cache.get(packageName);
+  const directoryName = packageName.replace(/^@pico\//, "");
+  let entry;
+  for (const group of ["packages", "apps"]) {
+    const directory = resolve(repositoryRoot, group, directoryName);
+    const manifestPath = resolve(directory, "package.json");
+    if (!existsSync(manifestPath)) continue;
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    if (manifest.name !== packageName) continue;
+    entry = { directory, exports: manifest.exports ?? {} };
+    break;
+  }
+  cache.set(packageName, entry);
+  return entry;
+}
+
+function matchExportKey(exportsField, requestKey) {
+  if (Object.prototype.hasOwnProperty.call(exportsField, requestKey)) return requestKey;
+  for (const key of Object.keys(exportsField)) {
+    const star = key.indexOf("*");
+    if (star === -1) continue;
+    const prefix = key.slice(0, star);
+    const suffix = key.slice(star + 1);
+    if (
+      requestKey.length >= prefix.length + suffix.length &&
+      requestKey.startsWith(prefix) &&
+      requestKey.endsWith(suffix)
+    ) {
+      return key;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Resolve a workspace specifier (`@pico/<pkg>` or `@pico/<pkg>/<subpath>`) to the
+ * source file behind its package.json `exports` `import` target (`dist/x.js` ->
+ * `src/x.ts`). Wildcard subpath exports are supported. Returns undefined when the
+ * package, export key or source file does not exist. Self-references resolve too:
+ * that is what makes package-index cycles visible to the SCC scan.
+ */
+export function resolveWorkspaceSpecifier(specifier, { repositoryRoot = REPOSITORY_ROOT } = {}) {
+  if (!specifier.startsWith("@pico/")) return undefined;
+  const match = /^(@pico\/[^/]+)(\/.*)?$/.exec(specifier);
+  if (!match) return undefined;
+  const manifest = workspaceManifest(match[1], repositoryRoot);
+  if (!manifest) return undefined;
+  const requestKey = match[2] ? `.${match[2]}` : ".";
+  const exportKey = matchExportKey(manifest.exports, requestKey);
+  if (!exportKey) return undefined;
+  const entry = manifest.exports[exportKey];
+  const target = typeof entry === "string" ? entry : (entry?.import ?? entry?.default);
+  if (typeof target !== "string") return undefined;
+  let mappedTarget = target;
+  const star = exportKey.indexOf("*");
+  if (star !== -1) {
+    const suffixLength = exportKey.length - star - 1;
+    const wildcard = requestKey.slice(star, requestKey.length - suffixLength);
+    mappedTarget = target.replace("*", wildcard);
+  }
+  const sourcePath = resolve(
+    manifest.directory,
+    mappedTarget.replace(/^\.\//, "").replace(/^dist\//, "src/"),
+  );
+  const candidates = [
+    sourcePath.replace(/\.js$/, ".ts"),
+    sourcePath.replace(/\.js$/, ".tsx"),
+    sourcePath,
+  ];
+  return candidates.find((candidate) => statSync(candidate, { throwIfNoEntry: false })?.isFile());
+}
+
 function sourceArea(path, repositoryRoot) {
   const normalized = normalizeRelativePath(path, repositoryRoot);
   if (normalized.startsWith("packages/core/src/")) return "core";
   if (normalized.startsWith("packages/storage/src/")) return "storage";
   if (normalized.startsWith("packages/runtime/src/")) return "runtime";
+  if (normalized.startsWith("packages/pico-host/src/input/")) return "input";
+  if (normalized.startsWith("packages/pico-host/src/provider/")) return "provider";
   if (normalized.startsWith("packages/pico-host/src/")) return "daemon";
-  if (normalized.startsWith("src/input/")) return "input";
-  if (normalized.startsWith("src/provider/")) return "provider";
-  if (normalized.startsWith("src/engine/")) return "engine";
-  if (normalized.startsWith("src/agent-graph/")) return "agent-graph";
-  if (normalized.startsWith("src/daemon/")) return "daemon";
-  if (normalized.startsWith("src/runtime/")) return "runtime";
+  if (normalized.startsWith("apps/desktop/src/renderer/")) return "desktop-renderer";
+  if (
+    normalized.startsWith("apps/desktop/src/preload/") ||
+    normalized.startsWith("apps/desktop/src/shared/")
+  ) {
+    return "desktop-preload";
+  }
+  if (
+    normalized.startsWith("apps/desktop/src/main/") ||
+    normalized.startsWith("apps/desktop/src/platform/")
+  ) {
+    return "desktop-main";
+  }
+  if (normalized.startsWith("apps/mobile/src/")) return "mobile";
   return undefined;
 }
 
 function isDaemonBarrel(path, repositoryRoot) {
-  return normalizeRelativePath(path, repositoryRoot) === "src/daemon/index.ts";
+  return normalizeRelativePath(path, repositoryRoot) === "packages/pico-host/src/index.ts";
 }
 
 function isPureTypeImport(declaration) {
@@ -175,13 +320,15 @@ function classifyViolation(importer, target, declaration, repositoryRoot, fromAr
   if (from === "input" && to === "daemon" && isDaemonBarrel(target, repositoryRoot)) {
     return "input-to-daemon-barrel";
   }
-  // Engine may not reach into Runtime even for types: contracts belong to Engine or neutral
-  // storage. Type-only imports are exempt only after directional implementation rules run.
-  if (from === "engine" && to === "runtime") return "engine-to-runtime-implementation";
-  // Graph application/runtime contracts must not depend on daemon composition details,
-  // including erased type-only edges. Daemon remains the outer composition root.
-  if (from === "agent-graph" && to === "daemon") return "agent-graph-to-daemon";
+  // Runtime application contracts must not reach daemon composition details, even by
+  // relative source escape; daemon remains the outer composition root.
   if (from === "runtime" && to === "daemon") return "runtime-to-daemon";
+  // Desktop renderer may consume preload contracts but never Main implementation.
+  if (from === "desktop-renderer" && to === "desktop-main") return "desktop-renderer-to-main";
+  // Preload is the narrow bridge contract; it must not reach either side's implementation.
+  if (from === "desktop-preload" && (to === "desktop-main" || to === "desktop-renderer")) {
+    return "desktop-preload-to-implementation";
+  }
   // Other pure type imports express contract dependencies without loading implementations.
   if (isPureTypeImport(declaration)) return undefined;
   if (from === "provider" && to === "input") return "provider-to-input-concrete";
@@ -302,79 +449,151 @@ const PACKAGE_DEPENDENCY_LAYERS = {
   "remote-gateway": ["core", "storage", "protocol", "runtime", "runtime-host", "pico-host"],
   "runtime-host": ["core", "runtime"],
   "pico-host": ["core", "storage", "runtime", "protocol", "runtime-host"],
+  // pico-host concrete services are a GOV-17 decision; they are listed as explicit
+  // exceptions (with owner task IDs) instead of a blanket allow.
   cli: [
     "core",
     "storage",
     "runtime",
     "protocol",
     "runtime-host",
-    "pico-host",
     "transcript-replica",
     "remote-gateway",
   ],
 };
 
+/**
+ * Apps are split by runtime surface, not by Electron package: Renderer only sees wire
+ * contracts, Preload/shared are the narrow bridge contract, Main is the privileged
+ * composition client, and Mobile is a remote-only client.
+ */
+const APP_DEPENDENCY_LAYERS = {
+  "desktop-renderer": {
+    manifest: "apps/desktop/package.json",
+    sourceRoots: ["apps/desktop/src/renderer"],
+    allowed: ["core", "protocol", "transcript-replica"],
+  },
+  "desktop-preload": {
+    manifest: "apps/desktop/package.json",
+    sourceRoots: ["apps/desktop/src/preload", "apps/desktop/src/shared"],
+    allowed: ["core", "protocol"],
+  },
+  "desktop-main": {
+    manifest: "apps/desktop/package.json",
+    sourceRoots: ["apps/desktop/src/main", "apps/desktop/src/platform"],
+    allowed: [
+      "core",
+      "protocol",
+      "runtime",
+      "runtime-host",
+      "storage",
+      "pico-host",
+      "remote-gateway",
+    ],
+  },
+  mobile: {
+    manifest: "apps/mobile/package.json",
+    sourceRoots: ["apps/mobile/src"],
+    allowed: ["protocol", "remote-client", "transcript-replica"],
+  },
+};
+
 /** Check actual workspace specifiers, including erased types and dynamic imports. */
-export function scanWorkspacePackageBoundaries({ repositoryRoot = REPOSITORY_ROOT } = {}) {
+export function scanWorkspacePackageBoundaries({
+  repositoryRoot = REPOSITORY_ROOT,
+  boundaryExceptions = KNOWN_BOUNDARY_EXCEPTIONS,
+  matchedExceptions,
+} = {}) {
   const violations = [];
-  for (const [name, allowed] of Object.entries(PACKAGE_DEPENDENCY_LAYERS)) {
-    const directory = resolve(repositoryRoot, "packages", name);
-    const sourceRoot = resolve(directory, "src");
-    if (!existsSync(sourceRoot)) continue;
-    const manifestPath = resolve(directory, "package.json");
+  const layers = [
+    ...Object.entries(PACKAGE_DEPENDENCY_LAYERS).map(([name, allowed]) => ({
+      area: name,
+      allowed,
+      manifest: `packages/${name}/package.json`,
+      packageDirectory: resolve(repositoryRoot, "packages", name),
+      sourceRoots: [resolve(repositoryRoot, "packages", name, "src")],
+    })),
+    ...Object.entries(APP_DEPENDENCY_LAYERS).map(([area, definition]) => {
+      const manifestPath = resolve(repositoryRoot, definition.manifest);
+      return {
+        area,
+        allowed: definition.allowed,
+        manifest: definition.manifest,
+        packageDirectory: resolve(manifestPath, ".."),
+        sourceRoots: definition.sourceRoots.map((root) => resolve(repositoryRoot, root)),
+      };
+    }),
+  ];
+  for (const layer of layers) {
+    const existingRoots = layer.sourceRoots.filter((root) => existsSync(root));
+    if (existingRoots.length === 0) continue;
+    const manifestPath = resolve(repositoryRoot, layer.manifest);
     const manifest = existsSync(manifestPath)
       ? JSON.parse(readFileSync(manifestPath, "utf8"))
       : undefined;
-    for (const file of listSourceFiles(sourceRoot)) {
-      const source = normalizeRelativePath(file, repositoryRoot);
-      const ast = ts.createSourceFile(
-        file,
-        readFileSync(file, "utf8"),
-        ts.ScriptTarget.Latest,
-        true,
-      );
-      const imports = new Set();
-      const visit = (node) => {
-        if (
-          (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-          node.moduleSpecifier &&
-          ts.isStringLiteral(node.moduleSpecifier)
-        ) {
-          imports.add(node.moduleSpecifier.text);
-        } else if (
-          ts.isImportTypeNode(node) &&
-          ts.isLiteralTypeNode(node.argument) &&
-          ts.isStringLiteral(node.argument.literal)
-        ) {
-          imports.add(node.argument.literal.text);
-        } else if (
-          ts.isCallExpression(node) &&
-          (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-            (ts.isIdentifier(node.expression) && node.expression.text === "require")) &&
-          node.arguments[0] &&
-          ts.isStringLiteral(node.arguments[0])
-        ) {
-          imports.add(node.arguments[0].text);
-        }
-        ts.forEachChild(node, visit);
-      };
-      visit(ast);
-      for (const specifier of imports) {
-        let rule;
-        const targetName = specifier.match(/^@pico\/([^/]+)/)?.[1];
-        if (targetName && targetName !== name) {
-          if (!allowed.includes(targetName)) rule = "workspace-package-reverse-dependency";
-          else if (manifest && !manifest.dependencies?.["@pico/" + targetName]) {
-            rule = "workspace-package-undeclared-dependency";
+    for (const sourceRoot of existingRoots) {
+      for (const file of listSourceFiles(sourceRoot)) {
+        const source = normalizeRelativePath(file, repositoryRoot);
+        const ast = ts.createSourceFile(
+          file,
+          readFileSync(file, "utf8"),
+          ts.ScriptTarget.Latest,
+          true,
+        );
+        const imports = new Set();
+        const visit = (node) => {
+          if (
+            (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+            node.moduleSpecifier &&
+            ts.isStringLiteral(node.moduleSpecifier)
+          ) {
+            imports.add(node.moduleSpecifier.text);
+          } else if (
+            ts.isImportTypeNode(node) &&
+            ts.isLiteralTypeNode(node.argument) &&
+            ts.isStringLiteral(node.argument.literal)
+          ) {
+            imports.add(node.argument.literal.text);
+          } else if (
+            ts.isCallExpression(node) &&
+            (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+              (ts.isIdentifier(node.expression) && node.expression.text === "require")) &&
+            node.arguments[0] &&
+            ts.isStringLiteral(node.arguments[0])
+          ) {
+            imports.add(node.arguments[0].text);
           }
-        } else if (specifier.startsWith(".")) {
-          const requested = resolve(dirname(file), specifier);
-          const packageRelative = relative(directory, requested);
-          if (packageRelative === ".." || packageRelative.startsWith(".." + sep)) {
-            rule = "workspace-package-source-escape";
+          ts.forEachChild(node, visit);
+        };
+        visit(ast);
+        for (const specifier of imports) {
+          let rule;
+          const targetName = specifier.match(/^@pico\/([^/]+)/)?.[1];
+          if (targetName && targetName !== layer.area) {
+            if (!layer.allowed.includes(targetName)) {
+              const exception = boundaryExceptions.find(
+                (entry) =>
+                  entry.from === layer.area &&
+                  entry.to === targetName &&
+                  entry.specifiers.includes(specifier),
+              );
+              if (exception) {
+                matchedExceptions?.push({ ...exception, source, specifier });
+              } else {
+                rule = "workspace-package-reverse-dependency";
+              }
+            } else if (manifest && !manifest.dependencies?.["@pico/" + targetName]) {
+              rule = "workspace-package-undeclared-dependency";
+            }
+          } else if (specifier.startsWith(".")) {
+            const requested = resolve(dirname(file), specifier);
+            const packageRelative = relative(layer.packageDirectory, requested);
+            if (packageRelative === ".." || packageRelative.startsWith(".." + sep)) {
+              rule = "workspace-package-source-escape";
+            }
           }
+          if (rule) violations.push({ rule, source, target: specifier, specifier });
         }
-        if (rule) violations.push({ rule, source, target: specifier, specifier });
       }
     }
   }
@@ -384,13 +603,62 @@ export function scanWorkspacePackageBoundaries({ repositoryRoot = REPOSITORY_ROO
 }
 
 /**
+ * Known boundary exceptions may not rot: every listed specifier must still resolve to
+ * a source file and must still be imported. Entries disappear only with their owner
+ * task, never silently.
+ */
+export function scanBoundaryExceptionIntegrity({
+  repositoryRoot = REPOSITORY_ROOT,
+  boundaryExceptions = KNOWN_BOUNDARY_EXCEPTIONS,
+  matchedExceptions = [],
+} = {}) {
+  const violations = [];
+  for (const exception of boundaryExceptions) {
+    for (const specifier of exception.specifiers) {
+      const matched = matchedExceptions.some(
+        (entry) =>
+          entry.taskId === exception.taskId &&
+          entry.from === exception.from &&
+          entry.to === exception.to &&
+          entry.specifier === specifier,
+      );
+      if (!matched) {
+        violations.push({
+          rule: "stale-boundary-exception",
+          source: `${exception.from}->${exception.to}`,
+          target: specifier,
+          specifier,
+          taskId: exception.taskId,
+        });
+      }
+      if (!resolveWorkspaceSpecifier(specifier, { repositoryRoot })) {
+        violations.push({
+          rule: "unresolvable-boundary-exception",
+          source: `${exception.from}->${exception.to}`,
+          target: specifier,
+          specifier,
+          taskId: exception.taskId,
+        });
+      }
+    }
+  }
+  return violations;
+}
+
+/**
  * Local TypeScript runtime dependency cycles.
  *
  * The TypeScript AST distinguishes erased type imports/exports from runtime
  * edges and avoids treating strings or comments as dependencies. Literal
  * dynamic import() remains a value edge because it loads the target module.
+ * Workspace specifiers (`@pico/<pkg>[/subpath]`) are resolved through package
+ * exports to `src`, so package-index self-references participate in the SCC.
  */
-export function scanTypeScriptValueImportCycles({ repositoryRoot = REPOSITORY_ROOT } = {}) {
+export function scanTypeScriptValueImportCycles({
+  repositoryRoot = REPOSITORY_ROOT,
+  cycleExceptions = KNOWN_VALUE_CYCLE_EXCEPTIONS,
+  matchedExceptions,
+} = {}) {
   const sourceFiles = SOURCE_ROOTS.flatMap((root) =>
     listSourceFiles(resolve(repositoryRoot, root)),
   );
@@ -400,15 +668,26 @@ export function scanTypeScriptValueImportCycles({ repositoryRoot = REPOSITORY_RO
   for (const importer of sourceFiles) {
     const source = readFileSync(importer, "utf8");
     for (const specifier of parseTypeScriptValueImports(source, importer)) {
-      const target = resolveImportPath(importer, specifier);
+      const target =
+        resolveImportPath(importer, specifier) ??
+        resolveWorkspaceSpecifier(specifier, { repositoryRoot });
       if (target && sourceFileSet.has(target)) adjacency.get(importer).add(target);
     }
   }
 
+  const exceptionByMembers = new Map(
+    cycleExceptions.map((exception) => [[...exception.members].sort().join("\n"), exception]),
+  );
   const violations = [];
   for (const component of stronglyConnectedComponents(adjacency)) {
     const hasSelfEdge = component.length === 1 && adjacency.get(component[0])?.has(component[0]);
     if (component.length < 2 && !hasSelfEdge) continue;
+    const members = component.map((file) => normalizeRelativePath(file, repositoryRoot));
+    const exception = exceptionByMembers.get([...members].sort().join("\n"));
+    if (exception) {
+      matchedExceptions?.push({ ...exception, members });
+      continue;
+    }
     const cycle = findCyclePath(component, adjacency);
     const source = normalizeRelativePath(cycle[0], repositoryRoot);
     violations.push({
@@ -422,6 +701,31 @@ export function scanTypeScriptValueImportCycles({ repositoryRoot = REPOSITORY_RO
       `${right.rule}|${right.source}|${right.target}`,
     ),
   );
+}
+
+/**
+ * Known cycle exceptions may not rot: a fixed cycle must fail the gate until its
+ * owner task removes the entry.
+ */
+export function scanValueCycleExceptionIntegrity({
+  cycleExceptions = KNOWN_VALUE_CYCLE_EXCEPTIONS,
+  matchedExceptions = [],
+} = {}) {
+  return cycleExceptions
+    .filter(
+      (exception) =>
+        !matchedExceptions.some(
+          (matched) =>
+            matched.taskId === exception.taskId &&
+            matched.members.join("\n") === exception.members.join("\n"),
+        ),
+    )
+    .map((exception) => ({
+      rule: "stale-value-cycle-exception",
+      source: [...exception.members].sort().join(" -> "),
+      target: exception.taskId,
+      taskId: exception.taskId,
+    }));
 }
 
 function parseTypeScriptValueImports(source, fileName) {
@@ -587,9 +891,12 @@ export function scanCrossCuttingDefinitions({ repositoryRoot = REPOSITORY_ROOT }
 /**
  * 手写超时原语语义化检测：同文件内同时出现 `new Promise` 构造与 `setTimeout`
  * 调用即视为手写"Promise + 定时器"原语，应统一收敛到 Runtime deadline 模块。
- * 对抗审查（B）的"同文件共现"签名实测：全仓 31 个文件共现，除 canonical 外
- * 均为 pre-existing（白名单见 HANDWRITTEN_TIMEOUT_WHITELIST，含误报 3 +
- * 既有原语 27），因此本规则当前零新增违规，只拦截新引入的共现。
+ * 规则只拦截新引入的共现；既有平台/传输/移动端定时器由
+ * HANDWRITTEN_TIMEOUT_WHITELIST 显式豁免。
+ *
+ * 白名单启动校验：每条路径必须存在（`stale-timeout-whitelist-entry`），
+ * 因此删除迁移代码而不删白名单会立即失败。`*.generated.ts` 是构建时生成的
+ * 第三方打包产物（如移动端 xterm HTML），不属于手写原语，直接跳过。
  *
  * 精确性说明：
  * - `new Promise` 可能以 new Promise<...> / new Promise(( 形式出现，取
@@ -602,14 +909,27 @@ export function scanCrossCuttingDefinitions({ repositoryRoot = REPOSITORY_ROOT }
 const NEW_PROMISE_TOKEN = /\bnew\s+Promise\s*[<(]/;
 const SET_TIMEOUT_TOKEN = /\bsetTimeout\s*\(/;
 
-export function scanHandwrittenTimeoutPrimitives({ repositoryRoot = REPOSITORY_ROOT } = {}) {
+export function scanHandwrittenTimeoutPrimitives({
+  repositoryRoot = REPOSITORY_ROOT,
+  whitelist = HANDWRITTEN_TIMEOUT_WHITELIST,
+} = {}) {
+  const violations = [];
+  for (const [relativePath, reason] of whitelist) {
+    if (!existsSync(resolve(repositoryRoot, relativePath))) {
+      violations.push({
+        rule: "stale-timeout-whitelist-entry",
+        source: relativePath,
+        target: reason,
+      });
+    }
+  }
   const sourceFiles = SOURCE_ROOTS.flatMap((root) =>
     listSourceFiles(resolve(repositoryRoot, root)),
   );
-  const violations = [];
   for (const file of sourceFiles) {
     const relative = normalizeRelativePath(file, repositoryRoot);
-    if (HANDWRITTEN_TIMEOUT_WHITELIST.has(relative)) continue;
+    if (relative.endsWith(".generated.ts")) continue;
+    if (whitelist.has(relative)) continue;
     const source = stripComments(readFileSync(file, "utf8"));
     if (NEW_PROMISE_TOKEN.test(source) && SET_TIMEOUT_TOKEN.test(source)) {
       violations.push({
@@ -672,16 +992,7 @@ const MODEL_PROCESS_ENTRYPOINTS = new Set([
   "packages/pico-host/src/hooks/executors/executor.ts",
   "packages/pico-host/src/hooks/config/command-shell.ts",
   "packages/pico-host/src/code-intelligence/lsp-client.ts",
-  // Preserve checks for historical fixtures while production implementations live above.
-  "src/tools/bash.ts",
-  "src/tools/background-manager.ts",
-  "src/tools/grep.ts",
-  "src/mcp/stdio-client.ts",
-  "src/hooks/executors/executor.ts",
-  "src/hooks/config/command-shell.ts",
-  "src/safety/background-autonomous-policy.ts",
   "packages/pico-host/src/background-autonomous-policy.ts",
-  "src/code-intelligence/lsp-client.ts",
 ]);
 
 /** 模型可触发的进程入口只能消费 ChildProcess 类型，实际启动必须收口到 launcher。 */
@@ -823,25 +1134,50 @@ export function scanRootSourceLayout({ repositoryRoot = REPOSITORY_ROOT } = {}) 
   return violations;
 }
 
+function printExceptions(title, exceptions) {
+  if (exceptions.length === 0) return;
+  const seen = new Set();
+  const unique = exceptions.filter((exception) => {
+    const key = `${exception.taskId}|${exception.from ?? ""}|${exception.to ?? ""}|${exception.specifier ?? exception.members?.join("->")}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  console.log(`[architecture-boundaries] ${title} (${unique.length})，仅随 owner 任务删除：`);
+  for (const exception of unique) {
+    const subject = exception.specifier ? ` (${exception.specifier})` : "";
+    const edge = exception.from
+      ? `${exception.from} -> ${exception.to}`
+      : exception.members?.join(" -> ");
+    console.log(`  - ${exception.taskId}: ${edge}${subject} — ${exception.reason}`);
+  }
+}
+
 function main() {
   if (process.argv.length > 2) {
     console.error("用法: node scripts/check-architecture-boundaries.mjs");
     process.exitCode = 2;
     return;
   }
+  const matchedBoundaryExceptions = [];
+  const matchedCycleExceptions = [];
   const violations = [
     ...scanRootSourceLayout(),
     ...scanArchitectureBoundaries(),
-    ...scanWorkspacePackageBoundaries(),
-    ...scanTypeScriptValueImportCycles(),
+    ...scanWorkspacePackageBoundaries({ matchedExceptions: matchedBoundaryExceptions }),
+    ...scanTypeScriptValueImportCycles({ matchedExceptions: matchedCycleExceptions }),
     ...scanCrossCuttingDefinitions(),
     ...scanHandwrittenTimeoutPrimitives(),
     ...scanCanonicalPrimitiveRedefinitions(),
     ...scanManagedProcessEntrypoints(),
+    ...scanBoundaryExceptionIntegrity({ matchedExceptions: matchedBoundaryExceptions }),
+    ...scanValueCycleExceptionIntegrity({ matchedExceptions: matchedCycleExceptions }),
   ];
   console.log(
     `[architecture-boundaries] 扫描 ${SOURCE_ROOTS.join(", ")}，发现 ${violations.length} 条受控边界记录。`,
   );
+  printExceptions("已知边界例外", matchedBoundaryExceptions);
+  printExceptions("已知值循环例外", matchedCycleExceptions);
   printViolations("边界违规", violations);
   if (violations.length > 0) {
     process.exitCode = 1;

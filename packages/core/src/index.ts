@@ -50,3 +50,11 @@ export * from "./goal-evidence-trace.js";
 export * from "./task-experience-contracts.js";
 
 export * from "./experience-feedback-contracts.js";
+
+// 纯原语基座（ADR-0012）。显式列出，避免 core 公开面被新文件意外扩大。
+export { isRecord, isJsonValue, toJsonValue, stableStringify } from "./json.js";
+export { errorMessage, isNodeCode } from "./errors.js";
+export { computeBackoffDelay } from "./backoff.js";
+export type { BackoffDelayOptions } from "./backoff.js";
+export { truncateCodePoints, formatBytes } from "./text.js";
+export type { FormatBytesOptions } from "./text.js";
