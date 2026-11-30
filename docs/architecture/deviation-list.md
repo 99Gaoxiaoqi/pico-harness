@@ -170,7 +170,7 @@ artifact 发布归 host；删除 storage 的 `marked` 依赖。
 核心因此依赖具体 SDK 的字符串。**目标**：core 定义 `FinishReason` 枚举/映射，
 Provider adapter 负责归一化，runtime 只消费归一化值。
 
-**状态（2026-12-01）**：✅ GOV-27 已落地（ADR-0016）：core `provider-errors.ts` 定义
+**状态（2026-12-01）**：✅ GOV-27 已落地（ADR-0017）：core `provider-errors.ts` 定义
 归一化 `FinishReason` 与 `normalizeFinishReason` / `isTruncatedFinishReason` /
 `isFailedFinishReason`；Provider 适配器写入前归一化，runtime/host 不再比较 SDK 字面量。
 
@@ -230,7 +230,7 @@ wire 字符串（与 GOV-27 合并）。
 各自定义 code 集合。数种 `INVALID_PARAMS`/`CONFLICT` 重复但无共享常量。
 **目标**：core 定义类别，protocol/remote 各自投影；远端错误保留脱敏边界。
 
-**状态（2026-12-01）**：✅ GOV-27 已落地（ADR-0016）。core 定义
+**状态（2026-12-01）**：✅ GOV-27 已落地（ADR-0017）。core 定义
 `ERROR_CATEGORIES`/`ERROR_CATEGORY_PROFILES`；protocol、gateway、relay、host client
 分别维护 code → 类别投影，gateway 独立状态/重试表与 host 操作码 switch 已删除。
 DEV-16 的 2,957 处 `throw new Error` 仍保留（领域内部错误不强制迁移，边界统一投影）。
