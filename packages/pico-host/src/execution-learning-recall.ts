@@ -76,7 +76,7 @@ export async function executionLearningRecallTargets(
   env: Readonly<NodeJS.ProcessEnv> = process.env,
 ): Promise<readonly { targetId: string; scopeHash: string }[]> {
   const result: { targetId: string; scopeHash: string }[] = [];
-  for (const candidate of await store.executionLearning.listExecutionLearningCandidates(
+  for (const candidate of await store.taskExperiences.listExecutionLearningCandidates(
     workspaceKey,
   )) {
     if (candidate.state !== "saved") continue;

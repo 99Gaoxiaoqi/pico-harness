@@ -19,7 +19,7 @@ import { queryMemoryContentIndex } from "./memory-content-index.js";
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import { ExecutionLearningSqliteStore } from "./execution-learning-store.js";
+import { SqliteExperienceStore } from "./execution-learning-store.js";
 import { SqliteExperienceLedgerStore, scrubExperienceLedger } from "./experience-feedback-store.js";
 import {
   closeSync,
@@ -253,11 +253,9 @@ interface SqliteMemoryKeySearchQuery {
 
 /** Atomic memory database. The composition root owns its private directory and lifetime. */
 export class SqliteMemoryItemStore implements AtomicMemoryStore {
-  readonly executionLearning: ExecutionLearningSqliteStore;
+  /** The single experience port: task review plus its execution-evidence subdomain. */
+  readonly taskExperiences: SqliteExperienceStore;
   readonly experienceLedger: SqliteExperienceLedgerStore;
-  get taskExperiences(): ExecutionLearningSqliteStore {
-    return this.executionLearning;
-  }
   readonly #database: DatabaseSync;
   readonly #options: SqliteMemoryItemStoreOptions;
   #closed = false;
@@ -277,10 +275,10 @@ export class SqliteMemoryItemStore implements AtomicMemoryStore {
         settings: (workspaceKey) => this.#readSettings(workspaceKey),
         deletionRevision: () => this.#deletionRevision(),
         itemAcceptance: (itemId, contentHash) =>
-          this.executionLearning.readItemAcceptance(itemId, contentHash),
+          this.taskExperiences.readItemAcceptance(itemId, contentHash),
         cursorError: (message) => new MemoryItemListCursorError(message),
       });
-      this.executionLearning = new ExecutionLearningSqliteStore(this.#database, {
+      this.taskExperiences = new SqliteExperienceStore(this.#database, {
         experienceLedger: this.experienceLedger,
         now: this.#options.now ?? Date.now,
         settings: (workspaceKey) => this.#readSettings(workspaceKey),
@@ -313,7 +311,7 @@ export class SqliteMemoryItemStore implements AtomicMemoryStore {
           return { itemId: saved.itemId, contentHash: write.contentHash };
         },
       });
-      this.executionLearning.repairDeletedExperiences();
+      this.taskExperiences.repairDeletedExperiences();
       if (path !== ":memory:") secureExistingDatabaseFiles(path);
     } catch (error) {
       this.#database.close();
@@ -2008,7 +2006,7 @@ export class SqliteMemoryItemStore implements AtomicMemoryStore {
             .get() as {
             revision: number;
           }
-        ).revision + (input.learningVersion === 2 ? this.executionLearning.readRevision() : 0);
+        ).revision + (input.learningVersion === 2 ? this.taskExperiences.readRevision() : 0);
       if (cursor && cursor.revision !== revision)
         throw new MemoryItemStoreConflictError("version_conflict", "Memory list changed; refresh");
       const counts = this.#database
@@ -2048,7 +2046,7 @@ export class SqliteMemoryItemStore implements AtomicMemoryStore {
         return {
           item,
           sourceCount,
-          ...this.executionLearning.readItemAcceptance(item.itemId, item.contentHash),
+          ...this.taskExperiences.readItemAcceptance(item.itemId, item.contentHash),
           ...(firstSource ? { firstSource: decodeSource(firstSource) } : {}),
         };
       });
@@ -2252,7 +2250,7 @@ export class SqliteMemoryItemStore implements AtomicMemoryStore {
       }
       const deletedAt = (this.#options.now ?? Date.now)();
       // Resolve provenance before the item's foreign-key cascade removes its mapping.
-      this.executionLearning.invalidateItem(itemId, deletedAt);
+      this.taskExperiences.invalidateItem(itemId, deletedAt);
       this.#database.prepare("DELETE FROM memory_items WHERE item_id = ?").run(itemId);
       scrubExperienceLedger(this.#database, { itemId }, deletedAt);
       this.#options.failpoint?.("after_item_write");
@@ -2375,7 +2373,7 @@ export class SqliteMemoryItemStore implements AtomicMemoryStore {
       return mutationResult(mutationIndex, "update", current, "noop");
     }
     const updatedAt = Math.max(committedAt, current.updatedAt);
-    this.executionLearning.invalidateItem(
+    this.taskExperiences.invalidateItem(
       mutation.itemId,
       updatedAt,
       mutation.item.origin === "user_requested" && mutation.item.sources.length === 0,
@@ -2527,7 +2525,7 @@ export class SqliteMemoryItemStore implements AtomicMemoryStore {
       item,
       keys: keys.map(decodeKey),
       sources: sources.map(decodeSource),
-      ...this.executionLearning.readItemAcceptance(item.itemId, item.contentHash),
+      ...this.taskExperiences.readItemAcceptance(item.itemId, item.contentHash),
     };
   }
 

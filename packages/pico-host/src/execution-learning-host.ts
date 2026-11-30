@@ -104,8 +104,7 @@ export function executionLearningHost(options: {
   const repository = new SqliteMemoryItemStore(atomicMemoryDatabasePath(options.picoHome));
   const worker = acquireExecutionLearningWorker({
     picoHome: options.picoHome,
-    store: repository.executionLearning,
-    taskExperiences: repository.taskExperiences,
+    store: repository.taskExperiences,
     ...options.workerOptions,
     onClose: () => repository.close(),
     onError: (error) =>
@@ -117,13 +116,13 @@ export function executionLearningHost(options: {
       options.onChanged?.({
         workspacePath: candidate.workDir,
         workspaceKey: candidate.workspaceKey,
-        revision: repository.executionLearning.readRevision(),
+        revision: repository.taskExperiences.readRevision(),
       }),
     onChanged: (candidate) =>
       options.onChanged?.({
         workspacePath: candidate.claim.admission.workDir,
         workspaceKey: candidate.claim.admission.workspaceKey,
-        revision: repository.executionLearning.readRevision(),
+        revision: repository.taskExperiences.readRevision(),
       }),
     ...(options.lifecycle
       ? {
@@ -258,7 +257,7 @@ export function executionLearningHost(options: {
       });
       try {
         const matches = [];
-        for (const native of await repository.executionLearning.listExecutionLearningCandidates(
+        for (const native of await repository.taskExperiences.listExecutionLearningCandidates(
           candidate.workspaceKey,
         )) {
           const claim = native.claim;
@@ -318,7 +317,7 @@ export function executionLearningHost(options: {
     },
   }).worker;
   options.lifecycle?.onClose(() => closeExecutionLearningWorker(options.picoHome));
-  void repository.executionLearning.recoverSettledExecutionLearningJobs(Date.now()).then(
+  void repository.taskExperiences.recoverSettledExecutionLearningJobs(Date.now()).then(
     () => worker.wake(),
     (error) =>
       logger.debug(
@@ -364,7 +363,7 @@ async function nativePreparation(options: {
     a.turnId === b.turnId;
   const lines = ["本工作区同一检查范围的准备记录（不代表整段建议已验证）："];
   const sources: MemoryItemSource[] = [];
-  const admissions = await repository.executionLearning.listAdmissions();
+  const admissions = await repository.taskExperiences.listAdmissions();
   await primeTokenizer();
   for (const step of claim.recipe) {
     if (signal.aborted) return undefined;
@@ -380,7 +379,7 @@ async function nativePreparation(options: {
         a.workspaceKey === candidate.workspaceKey,
     );
     if (!admission) continue;
-    const records = await repository.executionLearning.listNativeFacts(admission.admissionId);
+    const records = await repository.taskExperiences.listNativeFacts(admission.admissionId);
     const record = records.find(
       (record) =>
         record.preparedEventId === canonical.operation.preparedEventId &&

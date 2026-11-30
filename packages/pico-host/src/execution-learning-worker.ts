@@ -5,7 +5,6 @@ import { resolve } from "node:path";
 import type {
   ExecutionLearningCandidate,
   ExecutionLearningJob,
-  ExecutionLearningStore,
   TaskExperienceStore,
   TaskExperienceCandidate,
   TaskExperienceObservation,
@@ -18,8 +17,7 @@ import type { AtomicMemoryModelLease } from "./atomic-memory-runtime.js";
 export interface ExecutionLearningWorkerOptions {
   readonly picoHome: string;
   /** A worker-owned connection, never a foreground Run's repository. */
-  readonly store: ExecutionLearningStore;
-  readonly taskExperiences?: TaskExperienceStore;
+  readonly store: TaskExperienceStore;
   readonly taskExperienceModelFactory?: (input: {
     readonly job: ExecutionLearningJob;
     readonly candidate: TaskExperienceCandidate;
@@ -197,12 +195,7 @@ export class ExecutionLearningWorker {
 
   /** The SQL repository guards current settings and candidate identity without debiting budget. */
   private reflectionEligible(candidate: TaskExperienceCandidate): boolean {
-    const store = this.options.taskExperiences as
-      | (TaskExperienceStore & {
-          taskExperienceAllowed?: (candidate: TaskExperienceCandidate) => boolean;
-        })
-      | undefined;
-    return store?.taskExperienceAllowed?.(candidate) === true;
+    return this.options.store.taskExperienceAllowed?.(candidate) === true;
   }
 
   private async claimAndProcess(): Promise<boolean> {
@@ -225,7 +218,7 @@ export class ExecutionLearningWorker {
       const candidate = await this.options.store.readExecutionLearningCandidate(job.candidateId);
       if (!this.current(job, controller.signal)) return false;
       if (!candidate) {
-        const experience = await this.options.taskExperiences?.readTaskExperienceCandidate(
+        const experience = await this.options.store.readTaskExperienceCandidate(
           job.candidateId,
         );
         if (experience && job.kind === "reflect") {
@@ -251,7 +244,7 @@ export class ExecutionLearningWorker {
     candidate: TaskExperienceCandidate,
     signal: AbortSignal,
   ): Promise<void> {
-    const store = this.options.taskExperiences!;
+    const store = this.options.store;
     const complete = async (output: {
       content?: string;
       applicability?: ExperienceApplicability;
