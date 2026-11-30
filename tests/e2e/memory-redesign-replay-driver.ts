@@ -127,7 +127,7 @@ async function run(input: ReplayInput): Promise<void> {
   let candidate: TaskExperienceCandidate | undefined;
   if (["method", "case", "expired"].includes(input.scenario)) {
     const settings = await store.readSettings(key);
-    const epoch = await store.executionLearning.advanceExecutionLearningInput(key);
+    const epoch = await store.taskExperiences.advanceExecutionLearningInput(key);
     const source = {
       sessionId: "frozen-source",
       runId: "frozen-run",
@@ -206,7 +206,7 @@ async function run(input: ReplayInput): Promise<void> {
       updatedAt: now,
     };
     await store.taskExperiences.createTaskExperienceCandidate(initial);
-    const job = await store.executionLearning.claimExecutionLearningJob(
+    const job = await store.taskExperiences.claimExecutionLearningJob(
       "replay-fixture",
       now + 1,
       90_000,

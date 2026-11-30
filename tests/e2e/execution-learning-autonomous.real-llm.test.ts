@@ -192,10 +192,10 @@ realModelTest(
       ),
     );
     const candidate = (
-      await repository.executionLearning.listExecutionLearningCandidates(paths.workspace.id)
+      await repository.taskExperiences.listExecutionLearningCandidates(paths.workspace.id)
     ).find((entry) => entry.claim.candidateId === proposal.nativeEvidence!.candidateId);
     assert.ok(candidate);
-    const native = await repository.executionLearning.listNativeFacts(
+    const native = await repository.taskExperiences.listNativeFacts(
       candidate.claim.admission.admissionId,
     );
     const checkTargets = native

@@ -43,7 +43,7 @@ async function waiting(
 ) {
   const now = Date.now();
   const settings = await store.readSettings("workspace");
-  const epoch = await store.executionLearning.advanceExecutionLearningInput("workspace");
+  const epoch = await store.taskExperiences.advanceExecutionLearningInput("workspace");
   const task: TaskExperienceTask = {
     taskId: "task",
     taskVersion: 1,
@@ -121,7 +121,7 @@ async function waiting(
     leaseUntil: 0,
     fencingToken: 0,
   };
-  await store.executionLearning.enqueueExecutionLearningJob(job);
+  await store.taskExperiences.enqueueExecutionLearningJob(job);
   return { candidate, task, job };
 }
 const proposal = (representation = "method") =>
@@ -209,8 +209,7 @@ test("有来源的命令方法通过经验上下文，秘密和越权仍拒绝�
     let modelCalls = 0;
     const worker = new ExecutionLearningWorker({
       picoHome: `/fixture-command-${name}`,
-      store: store.executionLearning,
-      taskExperiences: store.taskExperiences,
+      store: store.taskExperiences,
       idleMs: 0,
       pollMs: 60_000,
       validateTaskExperienceSources: async () => sourceValid,
@@ -298,8 +297,7 @@ test("Host只为已引用完整表格成功证据补检索锚点，未引用或�
     await waiting(store, "/fixture", true, extra);
     const worker = new ExecutionLearningWorker({
       picoHome: `/fixture-anchor-${kind}`,
-      store: store.executionLearning,
-      taskExperiences: store.taskExperiences,
+      store: store.taskExperiences,
       idleMs: 0,
       pollMs: 60_000,
       validateTaskExperienceSources: async () => true,
@@ -379,8 +377,7 @@ test("无工具方法由明确来源成为建议；未支持因果的输出留�
     await waiting(store, "/fixture", kind === "method");
     const worker = new ExecutionLearningWorker({
       picoHome: `/fixture-${kind}`,
-      store: store.executionLearning,
-      taskExperiences: store.taskExperiences,
+      store: store.taskExperiences,
       idleMs: 0,
       pollMs: 60_000,
       validateTaskExperienceSources: async () => true,
@@ -718,8 +715,7 @@ test("10秒空闲后反思，新输入中断后用新租约恢复有效冻结来
   });
   const worker = new ExecutionLearningWorker({
     picoHome: "/interrupted-fixture",
-    store: store.executionLearning,
-    taskExperiences: store.taskExperiences,
+    store: store.taskExperiences,
     now: () => now,
     pollMs: 60_000,
     validateTaskExperienceSources: async () => true,
@@ -746,7 +742,7 @@ test("10秒空闲后反思，新输入中断后用新租约恢复有效冻结来
   const interrupted = worker.flushOnce();
   await modelStarted;
   worker.notifyForegroundInput("workspace");
-  await store.executionLearning.advanceExecutionLearningInput("workspace");
+  await store.taskExperiences.advanceExecutionLearningInput("workspace");
   await interrupted;
   assert.equal(
     (await store.taskExperiences.readTaskExperienceCandidate("candidate"))!.state,

@@ -28,7 +28,7 @@ async function seed(
   now: number,
   kind: "verify" | "reflect" = "verify",
 ) {
-  const store = repository.executionLearning;
+  const store = repository.taskExperiences;
   const settings = await repository.readSettings("workspace");
   const epoch = await store.advanceExecutionLearningInput("workspace");
   const admission = {
@@ -145,8 +145,7 @@ for (const kind of ["verify", "reflect"] as const)
     let modelCalls = 0;
     const worker = new ExecutionLearningWorker({
       picoHome: root,
-      store: repository.executionLearning,
-      taskExperiences: repository.taskExperiences,
+      store: repository.taskExperiences,
       idleMs: 0,
       pollMs: 60000,
       taskExperienceModelFactory: async () => {
@@ -167,7 +166,7 @@ for (const kind of ["verify", "reflect"] as const)
     assert.equal(modelCalls, 0);
     assert.equal((await repository.listItems({ workspaceKey: "workspace" })).length, 0);
     assert.notEqual(
-      (await repository.executionLearning.readExecutionLearningCandidate(fixture.claim.candidateId))
+      (await repository.taskExperiences.readExecutionLearningCandidate(fixture.claim.candidateId))
         ?.state,
       "saved",
     );

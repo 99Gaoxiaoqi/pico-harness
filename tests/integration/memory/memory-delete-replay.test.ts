@@ -221,7 +221,7 @@ async function recordUse(
 
 async function seedReviewed(f: Fixture) {
   const settings = await f.store.readSettings(f.workspaceKey);
-  const input = await f.store.executionLearning.advanceExecutionLearningInput(f.workspaceKey);
+  const input = await f.store.taskExperiences.advanceExecutionLearningInput(f.workspaceKey);
   const task = {
     taskId: "reviewed-task",
     taskVersion: 1,
@@ -279,7 +279,7 @@ async function seedReviewed(f: Fixture) {
     updatedAt: 100,
   };
   await f.store.taskExperiences.createTaskExperienceCandidate(candidate);
-  const job = await f.store.executionLearning.claimExecutionLearningJob("worker", 200, 90_000);
+  const job = await f.store.taskExperiences.claimExecutionLearningJob("worker", 200, 90_000);
   assert.ok(job);
   const pending = await f.store.taskExperiences.completeTaskExperienceJob({
     job,

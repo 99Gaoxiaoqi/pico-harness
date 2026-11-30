@@ -107,7 +107,7 @@ test(
     const foreground = worker.foregroundRun(paths.workspace.id);
     held.foreground = foreground;
     const seed = (
-      await repository.executionLearning.listExecutionLearningCandidates(paths.workspace.id)
+      await repository.taskExperiences.listExecutionLearningCandidates(paths.workspace.id)
     )[0];
     assert.ok(seed, "the first real failed test must create an admitted candidate");
     assert.equal(seed.state, "waiting", "queued reflection must leave the seed eligible at T1");
@@ -143,7 +143,7 @@ test(
       1,
       "natural execution of the next Run has a persisted T1 ticket and complete result",
     );
-    const frozen = await repository.executionLearning.readExecutionLearningCandidate(
+    const frozen = await repository.taskExperiences.readExecutionLearningCandidate(
       seed.claim.candidateId,
     );
     assert.ok(frozen);
@@ -155,7 +155,7 @@ test(
     await worker.flushOnce();
     await worker.drain();
     assert.equal(
-      (await repository.executionLearning.readExecutionLearningCandidate(seed.claim.candidateId))
+      (await repository.taskExperiences.readExecutionLearningCandidate(seed.claim.candidateId))
         ?.state,
       "waiting",
       "native receipt remains an internal evidence record",
@@ -172,7 +172,7 @@ test(
     const items = await repository.listItems({ workspaceKey: paths.workspace.id });
     assert.equal(items.length, 0);
     assert.equal(
-      (await repository.executionLearning.readExecutionLearningCandidate(seed.claim.candidateId))
+      (await repository.taskExperiences.readExecutionLearningCandidate(seed.claim.candidateId))
         ?.state,
       "waiting",
     );
@@ -202,7 +202,7 @@ test("反思入队后关闭自动提取会在模型工厂和额度扣减之前�
   });
   const workspaceKey = "policy-workspace";
   const settings = await repository.readSettings(workspaceKey);
-  const generation = await repository.executionLearning.advanceExecutionLearningInput(workspaceKey);
+  const generation = await repository.taskExperiences.advanceExecutionLearningInput(workspaceKey);
   const admission: ExecutionLearningAdmission = {
     admissionId: "policy-admission",
     workspaceKey,
@@ -215,7 +215,7 @@ test("反思入队后关闭自动提取会在模型工厂和额度扣减之前�
     inputEpoch: generation.inputEpoch,
     createdAt: Date.now(),
   };
-  await repository.executionLearning.admitExecutionLearning(admission);
+  await repository.taskExperiences.admitExecutionLearning(admission);
   const claim: ExecutionAcceptanceClaim = {
     candidateId: "policy-candidate",
     revision: 1,
@@ -244,8 +244,8 @@ test("反思入队后关闭自动提取会在模型工厂和额度扣减之前�
     },
     createdAt: Date.now(),
   };
-  await repository.executionLearning.saveExecutionLearningClaim(claim);
-  await repository.executionLearning.enqueueExecutionLearningJob({
+  await repository.taskExperiences.saveExecutionLearningClaim(claim);
+  await repository.taskExperiences.enqueueExecutionLearningJob({
     jobId: "policy-reflection",
     workspaceKey,
     sessionId: admission.sessionId,
@@ -267,7 +267,7 @@ test("反思入队后关闭自动提取会在模型工厂和额度扣减之前�
   let factoryCalls = 0;
   const worker = new ExecutionLearningWorker({
     picoHome: root,
-    store: repository.executionLearning,
+    store: repository.taskExperiences,
     idleMs: 0,
     pollMs: 60_000,
     taskExperienceModelFactory: async () => {
@@ -289,7 +289,7 @@ test("反思入队后关闭自动提取会在模型工厂和额度扣减之前�
     db.close();
   }
   assert.equal(
-    (await repository.executionLearning.readExecutionLearningCandidate(claim.candidateId))?.state,
+    (await repository.taskExperiences.readExecutionLearningCandidate(claim.candidateId))?.state,
     "waiting",
   );
 });

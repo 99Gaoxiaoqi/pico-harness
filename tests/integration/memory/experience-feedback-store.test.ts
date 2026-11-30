@@ -51,7 +51,7 @@ async function generic(store: SqliteMemoryItemStore) {
       createdAt: 1,
     },
   ]);
-  const epoch = await store.executionLearning.advanceExecutionLearningInput("workspace");
+  const epoch = await store.taskExperiences.advanceExecutionLearningInput("workspace");
   const candidate: TaskExperienceCandidate = {
     candidateId: "lesson",
     kind: "task-lesson",
@@ -81,7 +81,7 @@ async function generic(store: SqliteMemoryItemStore) {
     updatedAt: 1,
   };
   await store.taskExperiences.createTaskExperienceCandidate(candidate);
-  const job = await store.executionLearning.claimExecutionLearningJob("worker", 10, 1000);
+  const job = await store.taskExperiences.claimExecutionLearningJob("worker", 10, 1000);
   assert.ok(job);
   const pending = await store.taskExperiences.completeTaskExperienceJob({
     job,
@@ -448,7 +448,7 @@ test("统一账本：native权威反例归档；fence/分页作用域与当前�
   await store.deleteItem({ itemId, expectedVersion: 2, operationId: "delete-native" });
   assert.equal((await store.experienceLedger.readExperienceUse("native-use"))!.deleted, true);
   assert.equal(
-    (await store.executionLearning.readExecutionLearningCandidate("native"))!.claim.target.command,
+    (await store.taskExperiences.readExecutionLearningCandidate("native"))!.claim.target.command,
     "",
   );
   const settings = await store.readSettings("workspace");

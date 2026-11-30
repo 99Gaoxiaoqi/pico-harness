@@ -193,7 +193,7 @@ test("cache hits recheck current Host permission/native conditions and method id
   const store = f.external;
   const source = { sessionId: "fixture", runId: "run", turnId: "turn", eventId: "event" };
   const settings = await store.readSettings(workspaceKey);
-  const epoch = await store.executionLearning.advanceExecutionLearningInput(workspaceKey);
+  const epoch = await store.taskExperiences.advanceExecutionLearningInput(workspaceKey);
   await store.taskExperiences.appendTaskExperienceObservations(
     {
       taskId: "task",
@@ -254,7 +254,7 @@ test("cache hits recheck current Host permission/native conditions and method id
     createdAt: 1,
     updatedAt: 1,
   });
-  await store.executionLearning.enqueueExecutionLearningJob({
+  await store.taskExperiences.enqueueExecutionLearningJob({
     jobId: "reflect",
     workspaceKey,
     candidateId: "method",
@@ -268,7 +268,7 @@ test("cache hits recheck current Host permission/native conditions and method id
     leaseUntil: 0,
     fencingToken: 0,
   });
-  const job = await store.executionLearning.claimExecutionLearningJob("worker", 200, 90_000);
+  const job = await store.taskExperiences.claimExecutionLearningJob("worker", 200, 90_000);
   assert.ok(job);
   const pending = await store.taskExperiences.completeTaskExperienceJob({
     job,

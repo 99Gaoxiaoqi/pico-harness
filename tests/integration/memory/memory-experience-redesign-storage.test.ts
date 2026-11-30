@@ -38,7 +38,7 @@ async function seed(
   },
 ) {
   const settings = await store.readSettings("workspace");
-  const epoch = await store.executionLearning.advanceExecutionLearningInput("workspace");
+  const epoch = await store.taskExperiences.advanceExecutionLearningInput("workspace");
   const task: TaskExperienceTask = {
     taskId: `task-${id}`,
     taskVersion: 1,
@@ -95,7 +95,7 @@ async function seed(
     updatedAt: 1,
   };
   await store.taskExperiences.createTaskExperienceCandidate(candidate);
-  const job = (await store.executionLearning.claimExecutionLearningJob("worker", 10, 1000))!;
+  const job = (await store.taskExperiences.claimExecutionLearningJob("worker", 10, 1000))!;
   const completed = (await store.taskExperiences.completeTaskExperienceJob({
     job,
     expectedRecordRevision: 1,
@@ -394,7 +394,7 @@ test("v3存储：无工具方法可建议，案例不发布；到期即时排除
     );
     const expired = caseRecord.expiresAt! + 1;
     await store.taskExperiences.maintainTaskExperiences(expired);
-    await store.executionLearning.claimExecutionLearningJob("pruner", expired + 1, 1000);
+    await store.taskExperiences.claimExecutionLearningJob("pruner", expired + 1, 1000);
     const archived = (await store.taskExperiences.readTaskExperienceCandidate("case"))!;
     assert.equal(archived.lifecycleState, "archived");
     assert.equal(archived.content, caseRecord.content);
@@ -680,7 +680,7 @@ test("v3后台：新输入释放租约并保留冻结身份，旧owner失效；�
   const store = new SqliteMemoryItemStore(":memory:", { now: () => 1000 });
   try {
     const { candidate, task } = await seed(store, "queue");
-    const epoch = await store.executionLearning.advanceExecutionLearningInput("workspace");
+    const epoch = await store.taskExperiences.advanceExecutionLearningInput("workspace");
     const { itemId: _itemId, ...unpublished } = candidate;
     const waiting: TaskExperienceCandidate = {
       ...unpublished,
@@ -696,28 +696,28 @@ test("v3后台：新输入释放租约并保留冻结身份，旧owner失效；�
       inputEpoch: epoch.inputEpoch,
     };
     await store.taskExperiences.createTaskExperienceCandidate(waiting);
-    const old = (await store.executionLearning.claimExecutionLearningJob(
+    const old = (await store.taskExperiences.claimExecutionLearningJob(
       "old-owner",
       1001,
       90000,
     ))!;
     assert.equal(
-      await store.executionLearning.reserveExecutionLearningModelAttempt(
+      await store.taskExperiences.reserveExecutionLearningModelAttempt(
         waiting.failureKey,
         "workspace",
         1001,
       ),
       true,
     );
-    const advanced = await store.executionLearning.advanceExecutionLearningInput("workspace");
-    const resumed = (await store.executionLearning.claimExecutionLearningJob(
+    const advanced = await store.taskExperiences.advanceExecutionLearningInput("workspace");
+    const resumed = (await store.taskExperiences.claimExecutionLearningJob(
       "new-owner",
       1002,
       90000,
     ))!;
     assert.ok(resumed);
     assert.equal(
-      await store.executionLearning.reserveExecutionLearningModelAttempt(
+      await store.taskExperiences.reserveExecutionLearningModelAttempt(
         waiting.failureKey,
         "workspace",
         1002,
@@ -725,7 +725,7 @@ test("v3后台：新输入释放租约并保留冻结身份，旧owner失效；�
       true,
     );
     assert.equal(
-      await store.executionLearning.reserveExecutionLearningModelAttempt(
+      await store.taskExperiences.reserveExecutionLearningModelAttempt(
         waiting.failureKey,
         "workspace",
         1002,

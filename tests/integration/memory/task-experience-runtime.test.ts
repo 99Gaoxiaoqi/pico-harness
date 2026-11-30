@@ -258,7 +258,7 @@ test("普通任务按 canonical 用户消息关联纠正并版本化；建议引
   assert.ok(candidate.sources.some((source) => source.eventId === "first-input"));
   assert.ok(candidate.sources.some((source) => source.eventId === "correction-input"));
 
-  const job = await store.executionLearning.claimExecutionLearningJob(
+  const job = await store.taskExperiences.claimExecutionLearningJob(
     "fixture-worker",
     Date.now(),
     60_000,
@@ -924,7 +924,7 @@ test(
       ),
     );
     assert.equal(
-      (await store.executionLearning.listAdmissions()).length,
+      (await store.taskExperiences.listAdmissions()).length,
       0,
       "未暴露native学习工具时不创建Node admission",
     );
@@ -1002,7 +1002,7 @@ test("非Excel通用建议的使用说明不充当硬条件，采用与验证保
   await source.completed("source");
   const candidate = (await store.taskExperiences.queryTaskExperiences(workspaceKey))[0];
   assert.ok(candidate);
-  const job = await store.executionLearning.claimExecutionLearningJob(
+  const job = await store.taskExperiences.claimExecutionLearningJob(
     "general-worker",
     Date.now(),
     60_000,
@@ -1117,7 +1117,7 @@ test("非Excel通用建议的使用说明不充当硬条件，采用与验证保
     createdAt: Date.now(),
     updatedAt: Date.now(),
   });
-  await store.executionLearning.enqueueExecutionLearningJob({
+  await store.taskExperiences.enqueueExecutionLearningJob({
     ...job,
     jobId: "gate-sheet-job",
     candidateId: sheetSeed.candidateId,
@@ -1127,7 +1127,7 @@ test("非Excel通用建议的使用说明不充当硬条件，采用与验证保
     createdAt: Date.now(),
     updatedAt: Date.now(),
   });
-  const sheetJob = await store.executionLearning.claimExecutionLearningJob(
+  const sheetJob = await store.taskExperiences.claimExecutionLearningJob(
     "gate-sheet-worker",
     Date.now(),
     60_000,
@@ -1439,7 +1439,6 @@ test("慢采集在后台续跑落盘，只有硬上限中止才诊断，且都�
     store: {
       readSettings: (workspace) => store.readSettings(workspace),
       readDeletionRevision: () => store.readDeletionRevision(),
-      executionLearning: store.executionLearning,
       taskExperiences: crashBeforeCandidate,
     },
     gate: async () => ({ allowed: true }),
@@ -1550,14 +1549,14 @@ test("慢采集在后台续跑落盘，只有硬上限中止才诊断，且都�
     1,
     "重复恢复不复制候选",
   );
-  const job = await store.executionLearning.claimExecutionLearningJob(
+  const job = await store.taskExperiences.claimExecutionLearningJob(
     "restart-worker",
     Date.now(),
     60_000,
   );
   assert.equal(job?.candidateId, candidate.candidateId);
   assert.equal(
-    await store.executionLearning.claimExecutionLearningJob("second-worker", Date.now(), 60_000),
+    await store.taskExperiences.claimExecutionLearningJob("second-worker", Date.now(), 60_000),
     undefined,
     "重复恢复不复制job",
   );

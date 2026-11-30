@@ -113,5 +113,5 @@ test("retired memory_learn is absent from discovery and cannot write through an 
   assert.equal(run.finalMessage, "retired");
   const key = resolvePicoPaths(workDir, { picoHome }).workspace.id;
   assert.deepEqual(await store.listItems({ workspaceKey: key }), []);
-  assert.deepEqual(await store.executionLearning.listAdmissions(), []);
+  assert.deepEqual(await store.taskExperiences.listAdmissions(), []);
 });

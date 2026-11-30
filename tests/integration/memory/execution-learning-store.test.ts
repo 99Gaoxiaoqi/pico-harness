@@ -89,7 +89,7 @@ async function admittedClaim(
   suffix: string,
 ): Promise<ExecutionAcceptanceClaim> {
   const settings = await store.readSettings(workspaceKey);
-  const generation = await store.executionLearning.advanceExecutionLearningInput(workspaceKey);
+  const generation = await store.taskExperiences.advanceExecutionLearningInput(workspaceKey);
   const admission: ExecutionLearningAdmission = {
     admissionId: `admission-${suffix}`,
     workspaceKey,
@@ -102,7 +102,7 @@ async function admittedClaim(
     inputEpoch: generation.inputEpoch,
     createdAt: 100,
   };
-  await store.executionLearning.admitExecutionLearning(admission);
+  await store.taskExperiences.admitExecutionLearning(admission);
   const claim: ExecutionAcceptanceClaim = {
     candidateId: `candidate-${suffix}`,
     revision: 1,
@@ -135,7 +135,7 @@ async function admittedClaim(
     failure: source(`native-failure-${suffix}`),
     createdAt: 200,
   };
-  await store.executionLearning.saveExecutionLearningClaim(claim);
+  await store.taskExperiences.saveExecutionLearningClaim(claim);
   return claim;
 }
 
@@ -165,7 +165,7 @@ async function receiptAndJob(
     before: observation,
     createdAt: 300,
   };
-  await store.executionLearning.registerExecutionVerification(ticket);
+  await store.taskExperiences.registerExecutionVerification(ticket);
   const result: ExecutionVerificationResult = {
     ticketId: ticket.ticketId,
     source: { ...source("native-success"), runId: ticket.runId },
@@ -174,7 +174,7 @@ async function receiptAndJob(
     exitCode: 0,
     settledAt: 400,
   };
-  if (options.settle !== false) await store.executionLearning.settleExecutionVerification(result);
+  if (options.settle !== false) await store.taskExperiences.settleExecutionVerification(result);
   const job: ExecutionLearningJob = {
     jobId: `job-${claim.candidateId}`,
     workspaceKey,
@@ -190,7 +190,7 @@ async function receiptAndJob(
     leaseUntil: 0,
     fencingToken: 0,
   };
-  if (options.enqueue !== false) await store.executionLearning.enqueueExecutionLearningJob(job);
+  if (options.enqueue !== false) await store.taskExperiences.enqueueExecutionLearningJob(job);
   return { ticket, result, job };
 }
 
@@ -205,7 +205,7 @@ test("v9, v10 and v11 memory databases upgrade to v16 preserving facts and retir
     const existingNative =
       version === 11 ? await admittedClaim(store, "existing-native") : undefined;
     const nativeBefore = existingNative
-      ? await store.executionLearning.readExecutionLearningCandidate(existingNative.candidateId)
+      ? await store.taskExperiences.readExecutionLearningCandidate(existingNative.candidateId)
       : undefined;
     store.close();
     const old = new DatabaseSync(path);
@@ -229,12 +229,12 @@ test("v9, v10 and v11 memory databases upgrade to v16 preserving facts and retir
       assert.deepEqual(await store.readItem(itemId), before);
       if (existingNative)
         assert.deepEqual(
-          await store.executionLearning.readExecutionLearningCandidate(existingNative.candidateId),
+          await store.taskExperiences.readExecutionLearningCandidate(existingNative.candidateId),
           nativeBefore,
         );
       const claim = await admittedClaim(store, `migration-${version}`);
       assert.equal(
-        (await store.executionLearning.readExecutionLearningCandidate(claim.candidateId))?.state,
+        (await store.taskExperiences.readExecutionLearningCandidate(claim.candidateId))?.state,
         "waiting",
       );
       const db = new DatabaseSync(path, { readOnly: true });
@@ -268,19 +268,19 @@ test("restart preserves internal receipts without native enqueue; retired jobs c
     claimHash: hash("pending-gap-revision"),
     conditions: [{ kind: "file" as const, path: join(root, "ready.flag"), hash: hash("ready") }],
   };
-  await store.executionLearning.saveExecutionLearningClaim(pending);
+  await store.taskExperiences.saveExecutionLearningClaim(pending);
   const pendingReceipt = await receiptAndJob(store, pending, { settle: false, enqueue: false });
   await writeFile(join(root, "ready.flag"), "ready");
   store.close();
   store = new SqliteMemoryItemStore(path);
-  await store.executionLearning.recoverSettledExecutionLearningJobs(600);
-  await store.executionLearning.recoverSettledExecutionLearningJobs(601);
-  assert.deepEqual(await store.executionLearning.readExecutionVerification(ticket.ticketId), {
+  await store.taskExperiences.recoverSettledExecutionLearningJobs(600);
+  await store.taskExperiences.recoverSettledExecutionLearningJobs(601);
+  assert.deepEqual(await store.taskExperiences.readExecutionVerification(ticket.ticketId), {
     ticket,
     result,
   });
   assert.equal(
-    (await store.executionLearning.readExecutionVerification(pendingReceipt.ticket.ticketId))
+    (await store.taskExperiences.readExecutionVerification(pendingReceipt.ticket.ticketId))
       ?.result,
     undefined,
   );
@@ -293,15 +293,15 @@ test("restart preserves internal receipts without native enqueue; retired jobs c
   } finally {
     db.close();
   }
-  await store.executionLearning.enqueueExecutionLearningJob(job); // Simulate an already queued pre-retirement job.
-  const lease = await store.executionLearning.claimExecutionLearningJob(
+  await store.taskExperiences.enqueueExecutionLearningJob(job); // Simulate an already queued pre-retirement job.
+  const lease = await store.taskExperiences.claimExecutionLearningJob(
     "recovered-worker",
     602,
     1000,
   );
   assert.equal(lease?.ticketId, ticket.ticketId);
   assert.ok(lease);
-  const skipped = await store.executionLearning.completeExecutionLearningJob({
+  const skipped = await store.taskExperiences.completeExecutionLearningJob({
     jobId: lease.jobId,
     fencingToken: lease.fencingToken,
     candidateRevision: settled.revision,
@@ -312,21 +312,21 @@ test("restart preserves internal receipts without native enqueue; retired jobs c
   assert.equal((await store.listItems({ workspaceKey })).length, 0);
   const saved = await seedSavedNative(store, path, settled);
   const { ticketId: _ticketId, ...reflectionBase } = job;
-  await store.executionLearning.enqueueExecutionLearningJob({
+  await store.taskExperiences.enqueueExecutionLearningJob({
     ...reflectionBase,
     jobId: "late-reflection",
     kind: "reflect",
     createdAt: 604,
     updatedAt: 604,
   });
-  const reflection = await store.executionLearning.claimExecutionLearningJob(
+  const reflection = await store.taskExperiences.claimExecutionLearningJob(
     "late-worker",
     605,
     1000,
   );
   assert.equal(reflection?.kind, "reflect");
   assert.ok(reflection);
-  const unchanged = await store.executionLearning.completeExecutionLearningJob({
+  const unchanged = await store.taskExperiences.completeExecutionLearningJob({
     jobId: reflection.jobId,
     fencingToken: reflection.fencingToken,
     candidateRevision: settled.revision,
@@ -347,19 +347,19 @@ test("verification receipts and fences survive restart; retired jobs cannot publ
   t.after(() => store.close());
   const claim = await admittedClaim(store, "persist");
   const { ticket, result, job } = await receiptAndJob(store, claim);
-  const first = await store.executionLearning.claimExecutionLearningJob("worker-old", 600, 100);
+  const first = await store.taskExperiences.claimExecutionLearningJob("worker-old", 600, 100);
   assert.ok(first);
   store.close();
   store = new SqliteMemoryItemStore(path);
-  assert.deepEqual(await store.executionLearning.readExecutionVerification(ticket.ticketId), {
+  assert.deepEqual(await store.taskExperiences.readExecutionVerification(ticket.ticketId), {
     ticket,
     result,
   });
   assert.equal(
-    await store.executionLearning.claimExecutionLearningJob("worker-new", 650, 100),
+    await store.taskExperiences.claimExecutionLearningJob("worker-new", 650, 100),
     undefined,
   );
-  const replacement = await store.executionLearning.claimExecutionLearningJob(
+  const replacement = await store.taskExperiences.claimExecutionLearningJob(
     "worker-new",
     701,
     100,
@@ -367,7 +367,7 @@ test("verification receipts and fences survive restart; retired jobs cannot publ
   assert.ok(replacement);
   assert.equal(replacement.fencingToken, first.fencingToken + 1);
   await assert.rejects(
-    store.executionLearning.completeExecutionLearningJob({
+    store.taskExperiences.completeExecutionLearningJob({
       jobId: job.jobId,
       fencingToken: first.fencingToken,
       candidateRevision: claim.revision,
@@ -377,7 +377,7 @@ test("verification receipts and fences survive restart; retired jobs cannot publ
     /Stale execution learning fence/,
   );
   assert.equal((await store.listItems({ workspaceKey })).length, 0);
-  const skipped = await store.executionLearning.completeExecutionLearningJob({
+  const skipped = await store.taskExperiences.completeExecutionLearningJob({
     jobId: job.jobId,
     fencingToken: replacement.fencingToken,
     candidateRevision: claim.revision,
@@ -392,7 +392,7 @@ test("verification receipts and fences survive restart; retired jobs cannot publ
   assert.ok(saved.itemId);
   assert.equal((await store.readItem(saved.itemId))?.sourceType, "execution-validated");
   assert.equal((await store.readItem(saved.itemId))?.taskAcceptance?.claimHash, claim.claimHash);
-  await store.executionLearning.completeExecutionLearningJob({
+  await store.taskExperiences.completeExecutionLearningJob({
     jobId: job.jobId,
     fencingToken: replacement.fencingToken,
     candidateRevision: claim.revision,
@@ -469,10 +469,10 @@ test("discard and a deletion during an active verification lease prevent publica
     const userItem = reason === "delete" ? await createUserItem(store) : undefined;
     const claim = await admittedClaim(store, reason),
       { job } = await receiptAndJob(store, claim);
-    const lease = await store.executionLearning.claimExecutionLearningJob("worker", 600, 1000);
+    const lease = await store.taskExperiences.claimExecutionLearningJob("worker", 600, 1000);
     assert.ok(lease);
     if (reason === "discard")
-      await store.executionLearning.discardExecutionLearning(
+      await store.taskExperiences.discardExecutionLearning(
         claim.candidateId,
         workspaceKey,
         claim.revision,
@@ -486,7 +486,7 @@ test("discard and a deletion during an active verification lease prevent publica
     store.close();
     store = new SqliteMemoryItemStore(path);
     try {
-      const completed = await store.executionLearning.completeExecutionLearningJob({
+      const completed = await store.taskExperiences.completeExecutionLearningJob({
         jobId: job.jobId,
         fencingToken: lease.fencingToken,
         candidateRevision: claim.revision,
@@ -496,12 +496,12 @@ test("discard and a deletion during an active verification lease prevent publica
       assert.equal(completed.state, reason === "discard" ? "discarded" : "waiting");
       assert.equal((await store.listItems({ workspaceKey })).length, 0);
       await assert.rejects(
-        store.executionLearning.saveExecutionLearningClaim(claim),
+        store.taskExperiences.saveExecutionLearningClaim(claim),
         /discarded|policy changed/,
       );
       if (reason === "discard") {
         assert.equal(
-          await store.executionLearning.readExecutionVerification(`ticket-${claim.candidateId}`),
+          await store.taskExperiences.readExecutionVerification(`ticket-${claim.candidateId}`),
           undefined,
         );
         assert.deepEqual(completed.claim.recipe, []);
