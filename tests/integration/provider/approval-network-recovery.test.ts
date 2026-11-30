@@ -7,7 +7,7 @@ import { executeAgentRuntime } from "@pico/pico-host/agent-runtime";
 import { AiSdkProvider } from "@pico/pico-host/provider/ai-sdk-provider";
 import { ApprovalManager } from "@pico/pico-host/global-approval-manager";
 import { globalSessionManager } from "@pico/pico-host/session";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
 

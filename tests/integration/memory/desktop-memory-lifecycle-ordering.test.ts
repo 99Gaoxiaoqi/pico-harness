@@ -10,7 +10,7 @@ import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { memorySessionKey } from "@pico/core/atomic-memory-runtime-contracts";
 import { sessionMemoryLane } from "@pico/runtime/atomic-memory/session-lane";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { writeDesktopModelRouting } from "../../fixtures/desktop-model-routing.js";
 

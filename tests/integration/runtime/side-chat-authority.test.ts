@@ -19,7 +19,7 @@ import { createSessionForkRuntimePort } from "@pico/pico-host/session-fork-runti
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { getOrCreateSessionSettings } from "@pico/pico-host/input/session-settings";
 import { ingestDesktopRuntimeNotification } from "@pico/pico-host/desktop-transcript-persistence";
-import { projectTranscriptEvents } from "@pico/pico-host/transcript-event-store";
+import { projectTranscriptEvents } from "@pico/transcript-replica/transcript-event-store";
 import { createRuntimeNotification } from "@pico/protocol";
 import { parseConversation } from "../../../apps/desktop/src/renderer/conversation/runtime-projection.js";
 

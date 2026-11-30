@@ -2,7 +2,7 @@ import type {
   TranscriptProjection as TuiProjection,
   TranscriptSubagentLifecycle as TuiSubagentLifecycle,
   TranscriptSubagentTraceItem as TuiSubagentTraceItem,
-} from "@pico/pico-host/transcript-event-store";
+} from "@pico/transcript-replica/transcript-event-store";
 import { summarizeToolTarget } from "./tool-format.js";
 
 export const MAIN_AGENT_ID = "main";

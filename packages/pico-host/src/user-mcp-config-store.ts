@@ -12,7 +12,7 @@ import {
   type RuntimeMcpServerPublicPatch,
   type RuntimeSecretEdits,
 } from "@pico/protocol";
-import { resolvePicoHome } from "./pico-paths.js";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 import { parseMcpConfig, type McpConfig, type McpServerConfig } from "./mcp-config.js";
 
 const LOCK_RETRY_MS = 10;

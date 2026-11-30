@@ -13,19 +13,9 @@ import type {
 import type { ProviderKind } from "../provider/factory.js";
 import type { LspServerConfig } from "../code-intelligence/lsp-server-discovery.js";
 import type { WorkspaceSandboxConfig } from "../workspace-sandbox.js";
-import {
-  KEYBINDING_ACTIONS,
-  KEYBINDING_CONTEXTS,
-  type KeybindingAction,
-  type KeybindingContext,
-  type KeybindingMap,
-  type KeybindingValue,
-} from "@pico/core/keybindings-schema";
+import { parseKeybindingMap, type KeybindingMap } from "@pico/core/keybindings-schema";
 
 const CONFIG_VERSION = 1 as const;
-
-const KEYBINDING_CONTEXT_SET: ReadonlySet<string> = new Set(KEYBINDING_CONTEXTS);
-const KEYBINDING_ACTION_SET: ReadonlySet<string> = new Set(KEYBINDING_ACTIONS);
 
 export interface PicoProjectConfig {
   version: typeof CONFIG_VERSION;
@@ -936,52 +926,13 @@ function parseAdditionalDirectories(value: unknown, configPath: string): string[
 }
 
 function parseKeybindings(value: unknown, configPath: string): KeybindingMap {
-  if (value === undefined) return {};
-  if (!isRecord(value)) {
-    throw configError(configPath, "keybindings", "must be an object");
+  try {
+    return parseKeybindingMap(value);
+  } catch (error) {
+    throw new Error(`${configPath}: ${error instanceof Error ? error.message : String(error)}`, {
+      cause: error,
+    });
   }
-
-  const keybindings: KeybindingMap = {};
-  for (const [rawContext, rawBindings] of Object.entries(value)) {
-    if (!isKeybindingContext(rawContext)) {
-      throw configError(configPath, `keybindings.${rawContext}`, "is not a known context");
-    }
-    if (!isRecord(rawBindings)) {
-      throw configError(configPath, `keybindings.${rawContext}`, "must be an object");
-    }
-
-    const bindings: Record<string, KeybindingValue> = {};
-    for (const [rawKey, rawBinding] of Object.entries(rawBindings)) {
-      const key = rawKey.trim().toLowerCase();
-      const fieldPath = `keybindings.${rawContext}.${rawKey}`;
-      if (key.length === 0) {
-        throw configError(configPath, fieldPath, "key must not be empty");
-      }
-      if (Object.hasOwn(bindings, key)) {
-        throw configError(configPath, fieldPath, `duplicates normalized key ${key}`);
-      }
-      if (!isKeybindingValue(rawBinding)) {
-        throw configError(configPath, fieldPath, "must be an action, command:/..., or null");
-      }
-      bindings[key] = rawBinding;
-    }
-    keybindings[rawContext] = bindings;
-  }
-  return keybindings;
-}
-
-function isKeybindingContext(value: string): value is KeybindingContext {
-  return KEYBINDING_CONTEXT_SET.has(value);
-}
-
-function isKeybindingValue(value: unknown): value is KeybindingValue {
-  if (value === null) return true;
-  if (typeof value !== "string") return false;
-  return isKeybindingAction(value) || /^command:\/.+/u.test(value);
-}
-
-function isKeybindingAction(value: string): value is KeybindingAction {
-  return KEYBINDING_ACTION_SET.has(value);
 }
 
 function configError(configPath: string, fieldPath: string, detail: string): Error {

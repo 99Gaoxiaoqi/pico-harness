@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { RuntimeMemoryExtractionBoundary } from "@pico/core";
 import { memorySessionKey } from "@pico/core/atomic-memory-runtime-contracts";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { AgentEngine } from "@pico/pico-host/agent-engine";
 import {
   AtomicMemoryRuntime,

@@ -15,7 +15,7 @@ import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
 import { Session } from "@pico/pico-host/session";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { LLMProvider } from "@pico/core";
 import type { Message } from "@pico/core";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";

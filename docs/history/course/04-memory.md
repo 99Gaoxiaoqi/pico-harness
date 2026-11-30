@@ -14,7 +14,7 @@ Agent 读过文件、执行过命令，并不意味着下次启动还能接着�
 | 模型上下文 | 从会话事件形成的当前请求视图                | 在有限窗口中继续当前工作     |
 | 长期记忆   | 独立的偏好、背景、知识、失败经验或笔记      | 在之后的相关问题中复用信息   |
 
-会话事实位于工作区存储根的 `pico.sqlite`。默认由 `$PICO_HOME/workspaces/<workspace-id>` 定位该根，具体路径由 [pico-paths.ts](../../../packages/pico-host/src/pico-paths.ts) 计算。长期记忆位于用户级 `$PICO_HOME/memory.sqlite`，并通过条目的 `global` 或 `workspace` 范围区分可见性。
+会话事实位于工作区存储根的 `pico.sqlite`。默认由 `$PICO_HOME/workspaces/<workspace-id>` 定位该根，具体路径由 [pico-paths.ts](../../../packages/storage/src/pico-paths.ts) 计算。长期记忆位于用户级 `$PICO_HOME/memory.sqlite`，并通过条目的 `global` 或 `workspace` 范围区分可见性。
 
 工作区存储根不等于项目源码目录；两个 Session 可以共享项目文件，同时保有独立的消息与执行链。长期记忆也不是会话备份：删除记忆不会删掉原始聊天，删除会话不会自动撤销已经提交的记忆。
 

@@ -1,4 +1,5 @@
 import { isRecord } from "@pico/core/json";
+import type { WorkspaceTrustPrompt } from "@pico/core/workspace-trust-contract";
 import { realpath } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { VersionedJsonStore } from "./versioned-json-store.js";
@@ -76,6 +77,50 @@ export class WorkspaceTrustStore {
 
 function emptyTrustFile(): WorkspaceTrustFile {
   return { version: TRUST_STORE_VERSION, workspaces: [] };
+}
+
+export interface EnsureWorkspaceTrustedOptions {
+  /** Missing interactive UI must fail closed rather than auto-trust a project. */
+  readonly prompt?: WorkspaceTrustPrompt;
+  /** Capability disclosure shown before asking for a decision. */
+  readonly risks: readonly string[];
+}
+
+export type WorkspaceTrustResult =
+  | { readonly status: "already-trusted"; readonly workspacePath: string }
+  | { readonly status: "trusted-now"; readonly workspacePath: string };
+
+/**
+ * Shared trust gate over the durable store. Callers own the product defaults
+ * (user-state directory, prompt surface, disclosure copy); this function owns
+ * the decision semantics so CLI and daemon entry points cannot diverge.
+ */
+export async function ensureWorkspaceTrusted(
+  store: WorkspaceTrustStore,
+  workspacePath: string,
+  options: EnsureWorkspaceTrustedOptions,
+): Promise<WorkspaceTrustResult> {
+  const canonicalWorkspacePath = await store.canonicalize(workspacePath);
+  if (await store.isTrusted(canonicalWorkspacePath)) {
+    return { status: "already-trusted", workspacePath: canonicalWorkspacePath };
+  }
+
+  if (!options.prompt) {
+    throw new Error(
+      `工作区尚未信任: ${canonicalWorkspacePath}。非交互环境不会自动信任项目；请先在交互式终端运行 pico 并确认工作区信任。`,
+    );
+  }
+
+  const decision = await options.prompt.requestTrust({
+    workspacePath: canonicalWorkspacePath,
+    risks: options.risks,
+  });
+  if (decision !== "trust") {
+    throw new Error(`已取消启动：工作区未被信任 (${canonicalWorkspacePath})`);
+  }
+
+  await store.trust(canonicalWorkspacePath);
+  return { status: "trusted-now", workspacePath: canonicalWorkspacePath };
 }
 
 function parseTrustFile(value: unknown, filePath: string): WorkspaceTrustFile {

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { DesktopAtomicMemoryService } from "@pico/pico-host/desktop-atomic-memory-service";
 import { parseRuntimeResult, parseStrictRuntimeParams, RuntimeProtocolError } from "@pico/protocol";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 
 test("desktop atomic memory exposes Item edits, archive/restore, delete, preview and settings", async () => {

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AiSdkProvider } from "@pico/pico-host/provider/ai-sdk-provider";
 import { Session } from "@pico/pico-host/session";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { CostTracker } from "@pico/pico-host/cost-tracker";

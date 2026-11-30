@@ -20,7 +20,7 @@ import {
 import { createProductionRuntimeServices } from "@pico/pico-host/production-host";
 import { hostShellDialect } from "@pico/runtime/host-shell";
 import { globalSessionManager, Session } from "@pico/pico-host/session";
-import { resolvePicoPaths } from "@pico/pico-host/pico-paths";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import {
   createManagedExecutionBoundary,

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { operationalDatabasePath } from "@pico/storage";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RUNTIME_FORK_BOOTSTRAP_RUN_PREFIX, type Message } from "@pico/core";

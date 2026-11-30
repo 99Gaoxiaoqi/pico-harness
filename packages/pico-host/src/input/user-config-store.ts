@@ -17,7 +17,7 @@ import {
   type PicoSubagentSettings,
 } from "@pico/protocol/subagent-settings";
 import { renameWithTransientRetry, syncDirectory } from "@pico/storage";
-import { resolvePicoHome } from "../pico-paths.js";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 import type { ModelProviderConfig } from "../provider/model-router.js";
 import { parseModelProviderConfigs, parseModelRouteId } from "./pico-config.js";
 

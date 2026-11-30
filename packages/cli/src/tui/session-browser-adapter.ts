@@ -1,4 +1,4 @@
-import type { CliSessionSummary } from "@pico/cli/session-resolver";
+import type { CliSessionSummary } from "@pico/storage/session-resolver";
 import type { SessionBrowserSession } from "./session-browser.js";
 
 export type CliSessionBrowserSummary = CliSessionSummary;

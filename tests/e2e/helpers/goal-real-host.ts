@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import type { TestContext } from "node:test";
 import { toCanonicalUsage, type GoalEvidenceTrace } from "@pico/core";
-import { resolvePicoHome, resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoHome, resolvePicoPaths } from "@pico/storage/pico-paths";
 import { createProductionRuntimeServices } from "@pico/pico-host/production-host";
 import { globalSessionManager } from "@pico/pico-host/session";
 import {

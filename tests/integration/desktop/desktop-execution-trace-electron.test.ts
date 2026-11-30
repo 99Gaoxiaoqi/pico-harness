@@ -10,7 +10,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { build } from "esbuild";
 import { DatabaseSync } from "node:sqlite";
 import { operationalDatabasePath } from "@pico/storage";
-import { resolvePicoPaths } from "@pico/pico-host/pico-paths";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import {
   readHostRegistration,
   resolveRootControlNamespace,

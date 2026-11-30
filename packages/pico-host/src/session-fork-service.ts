@@ -3,7 +3,11 @@ import { errorMessage, isNodeCode } from "@pico/core/errors";
 import { isRecord } from "@pico/core/json";
 import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { resolvePicoHome, resolvePicoPaths, type PicoWorkspacePaths } from "./pico-paths.js";
+import {
+  resolvePicoHome,
+  resolvePicoPaths,
+  type PicoWorkspacePaths,
+} from "@pico/storage/pico-paths";
 import { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 import { sessionOwnerLeaseDirectory } from "@pico/storage";
 import { logger } from "./logger.js";
@@ -70,7 +74,7 @@ import {
   type RuntimeSessionForkSeedEntry,
 } from "@pico/runtime/session-runtime-projection";
 import { assertDurableTranscriptEvent, type DurableTranscriptEvent } from "@pico/core";
-import { projectTranscriptEvents } from "./transcript-event-store.js";
+import { projectTranscriptEvents } from "@pico/transcript-replica/transcript-event-store";
 import { decodeRuntimeEvent } from "@pico/storage/runtime-event";
 import type { RuntimePlanEvent } from "@pico/core";
 import { planOperationFingerprint, PlanConflictError } from "@pico/core";

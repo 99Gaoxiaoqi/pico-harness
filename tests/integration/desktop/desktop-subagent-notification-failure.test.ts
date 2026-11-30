@@ -18,7 +18,7 @@ import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registrati
 import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { logger } from "@pico/pico-host/logger";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { operationalDatabasePath } from "@pico/storage";
 import { prepareCurrentWorkspaceSqliteStorageSync } from "@pico/storage";
 

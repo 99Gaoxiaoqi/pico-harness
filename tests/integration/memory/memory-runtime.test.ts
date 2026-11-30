@@ -15,7 +15,7 @@ import {
   memorySessionKey,
   type MemoryExtractionModel,
 } from "@pico/core/atomic-memory-runtime-contracts";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { LLMProvider } from "@pico/core";
 import { executeAgentRuntime } from "@pico/pico-host/agent-runtime";
 import { sessionMemoryLane } from "@pico/runtime/atomic-memory/session-lane";

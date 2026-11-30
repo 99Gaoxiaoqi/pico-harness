@@ -4,7 +4,7 @@ import { isRecord } from "@pico/core/json";
 import { createReadStream } from "node:fs";
 import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { resolvePicoPaths } from "../pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import type {
   PluginCompatibility,
   PluginCapabilityDeclaration,

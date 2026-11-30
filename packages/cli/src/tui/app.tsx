@@ -54,7 +54,7 @@ import {
   useTerminalMouseMode,
 } from "./mouse-input.js";
 import { AskUserDialog, type AskUserDialogProps } from "./ask-user-dialog.js";
-import { resolvePicoPaths } from "@pico/pico-host/pico-paths";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { ChangesDialogContent, type ChangesDialogContentProps } from "./changes-panel.js";
 import { InspectorDialogContent, type InspectorDialogContentProps } from "./inspector.js";
 import {

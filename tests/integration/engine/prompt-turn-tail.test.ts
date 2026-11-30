@@ -11,7 +11,7 @@ import { GoalManager } from "@pico/runtime/goal-manager";
 import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
 import { globalSessionManager, Session } from "@pico/pico-host/session";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { closeAllOperationalDatabasesForTest } from "@pico/storage";
 import { ContextOverflowError } from "@pico/core";
 import type { LLMProvider } from "@pico/core";

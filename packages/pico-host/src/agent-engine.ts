@@ -5,7 +5,7 @@ import {
 } from "@pico/runtime/agent-engine";
 import type { EngineFileHistoryScope, EngineToolRegistry } from "@pico/runtime/agent-engine-ports";
 import type { Tracer } from "@pico/runtime/trace";
-import { canonicalizeWorkspacePath } from "./pico-paths.js";
+import { canonicalizeWorkspacePath } from "@pico/storage/pico-paths";
 import { safeResolve } from "./file-tool-helpers.js";
 import type { WorkspaceRoots } from "./workspace-roots.js";
 import type { Registry } from "./tool-registry-contract.js";

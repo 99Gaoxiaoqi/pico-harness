@@ -10,7 +10,7 @@ import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-s
 import { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 import { DesktopAtomicMemoryService } from "../../../packages/pico-host/src/desktop-atomic-memory-service.js";
 import { querySessionExecution } from "../../../packages/pico-host/src/session-execution-query.js";
-import { resolvePicoPaths } from "../../../packages/pico-host/src/pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 

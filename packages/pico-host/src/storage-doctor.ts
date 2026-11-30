@@ -21,7 +21,7 @@ import {
   type WorkspaceStorageRootIdentity,
   withWorkspaceBindingScope,
 } from "@pico/storage";
-import { canonicalizeWorkspacePath, resolvePicoPaths } from "./pico-paths.js";
+import { canonicalizeWorkspacePath, resolvePicoPaths } from "@pico/storage/pico-paths";
 
 /**
  * SQLite 纪元的跨持久层只读诊断器(票 09 重写,ADR 24 §5/M6)。

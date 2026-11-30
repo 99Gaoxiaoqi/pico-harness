@@ -4,7 +4,7 @@ import {
   CronRuntimeScheduler,
   type CronRuntimeSchedulerOptions,
 } from "./cron-runtime-scheduler.js";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { CronService, type CronPolicyGuard } from "@pico/runtime/cron-service";
 import type { CronRunRecord } from "@pico/storage/runtime-control-types";
 

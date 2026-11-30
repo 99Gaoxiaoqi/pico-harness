@@ -94,7 +94,7 @@ CSS：**35 文件，14,841 行**。测试：**623 个 test 文件**（`tests/int
 | 上下文/压缩          | `runtime/context-budget.ts`、`full-compactor.ts`、`safe-boundary-resume.ts`、`prompt-cache.ts`                                                                  | `AgentEngine` 读侧视图、compaction checkpoint                               |
 | 长期记忆             | `runtime/atomic-memory/*`；`pico-host/atomic-memory-*`；`storage/sqlite/atomic-memory-schema.ts`、`sqlite-memory-item-store.ts`(3783)                           | `AtomicMemoryLifecycle`、`memory.*` RPC                                     |
 | 任务经验/执行学习    | `core/*-contracts`；`pico-host/task-experience-*`、`execution-learning-*`、`experience-feedback-runtime.ts`；`storage/sqlite/execution-learning-store.ts`(2490) | `TaskExperienceRuntime`、`ExecutionLearningHost`、`memory.experience.*` RPC |
-| 工作区/信任/注册     | `pico-host/pico-paths.ts`、`workspace-registry.ts`、`workspace-trust.ts`；`storage/workspace-path.ts`、`workspace-trust-store.ts`                               | `resolvePicoPaths`、`WorkspaceRuntimeService`                               |
+| 工作区/信任/注册     | `storage/pico-paths.ts`、`workspace-path.ts`、`workspace-trust-store.ts`；`pico-host/workspace-registry.ts`、`workspace-trust.ts`（daemon 适配）                | `resolvePicoPaths`、`WorkspaceRuntimeService`                               |
 | 文件历史/回滚        | `pico-host/file-history.ts`、`file-history-runtime.ts`(2909)；`storage/file-history-*`                                                                          | `FileHistoryRuntime`、`rewind.*` RPC                                        |
 | 后台任务/自动化/Cron | `pico-host/background-*`、`job-service`、`cron-*`；`runtime/schedule-task.ts`                                                                                   | `BackgroundTaskManager`、`CronRuntimeScheduler`                             |
 | Plan/Graph/Swarm     | `runtime/plan-*`、`agent-graph-*`；`storage/sqlite/agent-graph-control-store.ts`(2774)                                                                          | `PlanCoordinator`、`AgentGraphService`                                      |
@@ -188,7 +188,7 @@ canonical: workspace pico.sqlite
   Session 内存状态          runtime/session-runtime-projection.ts
   模型读取视图              runtime/session-runtime-read-model.ts
   Storage transcript page   sqlite-runtime-event-store.readTranscriptProjectionPage
-  CLI TUI entries           pico-host/transcript-event-store.projectTranscriptEvents
+  CLI TUI entries           transcript-replica.projectTranscriptEvents
   Desktop ViewModel         renderer/conversation/runtime-projection.ts
   手机副本                  transcript-replica.TranscriptReplica
 ```

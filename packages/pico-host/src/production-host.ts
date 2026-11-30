@@ -26,7 +26,7 @@ type ApprovalNotice = HostApprovalNotice<PermissionSessionScope>;
 type ApprovalNotifier = HostApprovalNotifier<PermissionSessionScope>;
 import { bashCommandFromArgs } from "@pico/runtime/bash-paths";
 import { assertValidAgentGraphOperatorProfileSnapshot } from "@pico/runtime";
-import { createCliSessionId, listCliSessionCatalogEntries } from "./session-resolver.js";
+import { createCliSessionId, listCliSessionCatalogEntries } from "@pico/storage/session-resolver";
 import { globalSessionManager } from "./session.js";
 import type { SessionManagerLease } from "./session-manager.js";
 import {
@@ -78,7 +78,7 @@ import {
 import { resolveModelRouteCapabilities } from "@pico/runtime";
 import { loadEffectiveModelRuntime } from "./provider/effective-model-runtime.js";
 import { logger } from "./logger.js";
-import { resolvePicoHome, resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoHome, resolvePicoPaths } from "@pico/storage/pico-paths";
 import { coordinateReasoningLevel } from "@pico/runtime";
 import {
   BACKGROUND_HARDLINE_VERSION,

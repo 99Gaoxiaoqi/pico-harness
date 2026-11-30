@@ -26,7 +26,7 @@ import {
   type UserConfigSnapshot,
   type UserModelProviderConfig,
 } from "../input/user-config-store.js";
-import { resolvePicoHome, resolvePicoPaths } from "../pico-paths.js";
+import { resolvePicoHome, resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { CredentialVault } from "../provider/credential-vault.js";
 import { loadEffectiveModelRuntime } from "../provider/effective-model-runtime.js";
 import { DEFAULT_PROVIDER_TIMEOUT_MS, computeBackoffDelay, type LLMProvider } from "@pico/core";

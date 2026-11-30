@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { ModelRoute } from "@pico/pico-host/provider/model-router";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import {
   AgentRuntime,
   type RunAgentCliDependencies,

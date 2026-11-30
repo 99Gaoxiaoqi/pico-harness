@@ -19,7 +19,7 @@ import type { TaskExperienceCandidate, TaskExperienceReuse } from "@pico/core";
 import { executionLearningPathAuthorizer } from "./execution-learning-host.js";
 import { projectExperienceDelivery } from "./experience-delivery-evidence.js";
 import { taskExperienceRecallTargets } from "./task-experience-recall.js";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import {
   MemoryItemListCursorError,
   SqliteMemoryItemStore,

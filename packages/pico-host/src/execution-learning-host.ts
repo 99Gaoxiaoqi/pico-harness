@@ -7,7 +7,7 @@ import type {
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 import { SqliteRuntimeEventStore } from "./product-runtime-event-store.js";
 import { atomicMemoryDatabasePath } from "./atomic-memory-runtime.js";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import {
   validateCanonicalExecutionSource,
   type ExecutionNativeCommandFact,

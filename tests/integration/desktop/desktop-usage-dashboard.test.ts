@@ -9,7 +9,7 @@ import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registration";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { SqliteRuntimeControlStore } from "@pico/storage/sqlite/sqlite-runtime-control-store";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";

@@ -26,7 +26,7 @@ import {
   findCliSessionCatalogEntry,
   listCliSessionCatalogEntries,
   removeCliSessionFile,
-} from "./session-resolver.js";
+} from "@pico/storage/session-resolver";
 import { createContextBudget, estimateMessagesTokens } from "@pico/runtime/context-budget";
 import { FullCompactor } from "@pico/runtime/full-compactor";
 import { recordRuntimeCompactionCheckpoint } from "@pico/runtime/runtime-compaction-checkpoint";
@@ -97,7 +97,7 @@ import {
 } from "./goal-continuation-coordinator.js";
 import { WorkspaceRunBusyError } from "./workspace-task-runtime.js";
 import type { ProviderOperationJournal } from "./provider/provider-operation-journal.js";
-import { resolvePicoHome, resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoHome, resolvePicoPaths } from "@pico/storage/pico-paths";
 import {
   readExistingSqliteSessionEventSlice,
   SqliteRuntimeEventStore,
@@ -209,7 +209,10 @@ import {
   isDesktopRunBoundaryNotification,
   isDesktopTranscriptNotification,
 } from "./desktop-transcript-persistence.js";
-import { projectTranscriptEvents, type TranscriptEvent } from "./transcript-event-store.js";
+import {
+  projectTranscriptEvents,
+  type TranscriptEvent,
+} from "@pico/transcript-replica/transcript-event-store";
 import { PluginRuntimeSnapshotRegistry } from "./plugins/plugin-runtime-snapshot-registry.js";
 import { PluginCapabilityActivationScope } from "./plugins/plugin-capability.js";
 import { activatePluginProviderCapabilities } from "./plugins/plugin-provider-activation.js";

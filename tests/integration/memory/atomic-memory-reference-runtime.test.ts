@@ -10,7 +10,7 @@ import { globalSessionManager } from "@pico/pico-host/session";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { LLMProvider } from "@pico/core";
 import { createHookManagementCommands } from "@pico/commands/hook-management-commands";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";

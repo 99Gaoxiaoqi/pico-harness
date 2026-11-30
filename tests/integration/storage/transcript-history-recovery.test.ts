@@ -10,7 +10,7 @@ import { Session } from "@pico/pico-host/session";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { createSessionForkRuntimePort } from "@pico/pico-host/session-fork-runtime-port-adapter";
 import { ingestDesktopRuntimeNotification } from "@pico/pico-host/desktop-transcript-persistence";
-import { projectTranscriptEvents } from "@pico/pico-host/transcript-event-store";
+import { projectTranscriptEvents } from "@pico/transcript-replica/transcript-event-store";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import { operationalDatabasePath } from "@pico/storage";
 import type { RuntimeTranscriptProjectionPage } from "@pico/storage/runtime-event-store-contracts";

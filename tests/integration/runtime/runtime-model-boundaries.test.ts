@@ -10,7 +10,7 @@ import { createEngineRuntimeCapability } from "@pico/pico-host/engine-runtime-po
 import { DefaultHookExecutor } from "@pico/pico-host/hooks/executors";
 import type { HookInput, ResolvedHookHandler } from "@pico/pico-host/hooks/types";
 import { CostTracker } from "@pico/pico-host/cost-tracker";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { LLMProvider } from "@pico/core";
 
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";

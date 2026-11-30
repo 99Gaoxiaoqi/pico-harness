@@ -10,7 +10,7 @@ import { SilentReporter } from "@pico/runtime/silent-reporter";
 import type { LLMProvider } from "@pico/core";
 import type { ModelRoute } from "@pico/pico-host/provider/model-router";
 import type { Message } from "@pico/core";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import {
   AgentRuntime,
   type RunAgentCliDependencies,

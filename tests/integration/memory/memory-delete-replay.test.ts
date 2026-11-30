@@ -12,7 +12,7 @@ import type {
   TaskExperienceCandidate,
 } from "@pico/core";
 import { DesktopAtomicMemoryService } from "@pico/pico-host/desktop-atomic-memory-service";
-import { resolvePicoPaths } from "@pico/pico-host/pico-paths";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { parseRuntimeResult, RuntimeProtocolError } from "@pico/protocol";
 import type { RuntimeNotificationMap, RuntimeParams } from "@pico/protocol";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";

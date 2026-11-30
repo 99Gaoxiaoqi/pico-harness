@@ -11,7 +11,7 @@ import {
 import { LocalRuntimeClient } from "@pico/pico-host/local-runtime-client";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { SqliteRuntimeControlStore } from "@pico/storage/sqlite/sqlite-runtime-control-store";
-import { resolvePicoPaths } from "@pico/pico-host/pico-paths";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { createRuntimeHostCompositionFactory } from "@pico/pico-host/runtime-host-composition";
 import {
   ensurePicoRuntimeHostOperationsRegistered,

@@ -1,7 +1,7 @@
 import { logger } from "./logger.js";
 import { RuntimeSessionManager, type RuntimeSessionManagerLease } from "@pico/runtime";
 import { canonicalSessionEntryKey } from "@pico/runtime/session-manager-state";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { Session, SessionOptions } from "./session.js";
 
 export interface SessionManagerOptions {

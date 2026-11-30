@@ -19,7 +19,7 @@ import {
   type FileHistoryIo,
 } from "@pico/pico-host/file-history-runtime";
 import { StorageOperationJournal } from "@pico/storage/operation-journal";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 
 /**
  * 票 08(波次 3):attachments/operations/kv 三 scope 的 SQLite 迁移验收。

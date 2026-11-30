@@ -3,7 +3,7 @@ import { errorMessage } from "@pico/core/errors";
 import { randomUUID } from "node:crypto";
 import { chmod, mkdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { isPicoIsolatedTemporaryWorkspace, resolvePicoHome } from "./pico-paths.js";
+import { isPicoIsolatedTemporaryWorkspace, resolvePicoHome } from "@pico/storage/pico-paths";
 import { logger } from "./logger.js";
 import { resolveWorkspaceTopLevel } from "./workspace-registry.js";
 

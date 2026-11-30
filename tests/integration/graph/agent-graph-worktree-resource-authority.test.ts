@@ -11,7 +11,7 @@ import type { AgentGraphProfileSnapshot } from "@pico/core/agent-graph-contracts
 import { AgentGraphWorkspaceResourceAuthority } from "@pico/pico-host/agent-graph-workspace-resource-authority";
 import { SqliteAgentGraphControlStore } from "@pico/storage/sqlite/agent-graph-control-store";
 import { Session } from "@pico/pico-host/session";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 
 const execFileAsync = promisify(execFile);
 

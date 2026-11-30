@@ -26,12 +26,14 @@ daemon 只提供当前用户本机 IPC，不开放网络；远程连接由 `remo
 2. 连接、重连、重生状态机唯一在 `LocalRuntimeClient`；外壳只展示推送相位。
 3. 外壳经类型化协议（`@pico/protocol`）调用；Desktop 再经 Preload allowlist。
 4. 允许的例外必须满足：无状态、纯函数、无 I/O、无产品配置/凭证，并写入门禁 allowlist。
-   当前事实上的例外：CLI 导入 host 纯投影/类型、`FileIndex` 本地只读索引。
-5. 例外是否保留由 [GOV-17](../architecture/task-pool.md) 决策；未决策前不得扩大。
+   GOV-17 已决策（[ADR-0016](./0016-cli-thin-client-boundary.md)，方案 A）：CLI 保持瘦客户端，
+   投影迁 `@pico/transcript-replica`，路径/会话目录/信任库下沉 `@pico/storage`，
+   `FileIndex` 归 CLI 本地只读索引；CLI 仅保留连接入口与 `import type` 契约。
+5. CLI→host 导入只能取 `CLI_HOST_IMPORT_ALLOWLIST` 的分类条目；服务类禁止。
 
 ## 后果
 
 - 正面：执行语义单点；崩溃恢复/并发/权限只在一个进程实现；外壳可独立替换。
-- 负面：CLI 为本地补全/展示仍需部分 host 代码，形成“瘦客户端”叙述与事实的差距。
-- 迁移：GOV-17 做分类 allowlist；GOV-25/26 拆 daemon 服务时保持方法边界。
+- 负面：CLI 本地仍保留只读文件索引与共享存储读模型（客户端状态，不经 host 服务）。
+- 迁移：GOV-17 已完成分类 allowlist；GOV-25/26 拆 daemon 服务时保持方法边界。
 - 验证：D14、`runtime-client-kernel`、`runtime-client-replay`、`desktop-live-subscription`。

@@ -4,7 +4,7 @@ import { executeAgentRuntime } from "@pico/pico-host/agent-runtime";
 import { createProvider } from "@pico/pico-host/provider/factory";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
-import { resolvePicoHome } from "@pico/pico-host";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
 import { EffectiveConfigResolver } from "@pico/pico-host/input/effective-config";
 import { loadEffectiveModelRuntime } from "@pico/pico-host/provider/effective-model-runtime";

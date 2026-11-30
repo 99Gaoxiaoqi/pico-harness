@@ -1,6 +1,6 @@
 // 诊断探针：连接指定用户根；host 未运行时可能启动它。
 import { parseArgs } from "node:util";
-import { resolvePicoHome } from "@pico/pico-host/pico-paths";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 import { LocalRuntimeClient } from "@pico/pico-host/local-runtime-client";
 import { connectOrSpawnRuntimeHost, RUNTIME_HOST_PROTOCOL_VERSION } from "@pico/runtime-host";
 

@@ -21,7 +21,7 @@ import {
   EMPTY_USER_CONFIG_REVISION,
   UserConfigStore,
 } from "@pico/pico-host/input/user-config-store";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { ModelRoute } from "@pico/pico-host/provider/model-router";
 import type { ToolCall } from "@pico/core";
 import { AgentRuntime, type RunAgentCliOptions } from "@pico/pico-host/agent-runtime";

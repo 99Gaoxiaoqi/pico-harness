@@ -8,7 +8,7 @@ import type { ConfiguredSubagentCatalogPort } from "@pico/core/subagent-capabili
 import { requireSubagentCapability } from "@pico/core/subagent-capabilities";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
 import { type Reporter, type SubagentActivityEvent } from "@pico/core";
-import { TranscriptEventStore } from "@pico/pico-host/transcript-event-store";
+import { TranscriptEventStore } from "@pico/transcript-replica/transcript-event-store";
 import { Session, globalSessionManager } from "@pico/pico-host/session";
 import { ModelRouter } from "@pico/pico-host/provider/model-router";
 import { resolveModelRouteCapabilities } from "@pico/runtime";

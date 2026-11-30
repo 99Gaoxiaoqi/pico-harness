@@ -8,14 +8,14 @@ import type { RuntimeEvent } from "@pico/storage/runtime-event";
 import { Session } from "@pico/pico-host/session";
 import { summaryFromRuntimeSession } from "@pico/storage/session-summary";
 import { projectRuntimeSessionMessages } from "@pico/runtime/session-runtime-projection";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { operationalDatabasePath } from "@pico/storage";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import {
   findCliSessionSummary,
   listCliSessionSummaries,
   resolveCliSession,
-} from "@pico/cli/session-resolver";
+} from "@pico/storage/session-resolver";
 import { initializeRuntimeEventOwner } from "../helpers/runtime-event-owner.js";
 
 /**

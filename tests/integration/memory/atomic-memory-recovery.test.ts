@@ -12,7 +12,7 @@ import {
   memorySessionKey,
   type MemoryModelRequest,
 } from "@pico/core/atomic-memory-runtime-contracts";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { AtomicMemoryRuntime } from "@pico/pico-host/atomic-memory-runtime";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";

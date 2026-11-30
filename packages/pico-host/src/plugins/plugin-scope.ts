@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { errorMessage } from "@pico/core/errors";
 import { lstat, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { resolvePicoPaths, type ResolvePicoPathsOptions } from "../pico-paths.js";
+import { resolvePicoPaths, type ResolvePicoPathsOptions } from "@pico/storage/pico-paths";
 import type { PluginDiagnostic, PluginScope } from "./plugin-types.js";
 
 /**

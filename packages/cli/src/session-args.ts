@@ -1,7 +1,7 @@
 import { mkdir, realpath } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseCliSessionArguments } from "@pico/cli";
-import { resolveCliSession, type CliSessionSelection } from "@pico/cli/session-resolver";
+import { resolveCliSession, type CliSessionSelection } from "@pico/storage/session-resolver";
 
 export interface CliStartupSession {
   workDir: string;

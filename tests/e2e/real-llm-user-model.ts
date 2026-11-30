@@ -1,6 +1,6 @@
 import { EffectiveConfigResolver } from "@pico/pico-host/input/effective-config";
 import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
-import { resolvePicoHome } from "@pico/pico-host";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 import {
   loadEffectiveModelRuntime,
   type EffectiveModelRuntime,

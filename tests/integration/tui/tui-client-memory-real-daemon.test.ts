@@ -9,7 +9,7 @@ import { ClientSessionRuntime } from "@pico/cli/tui/client-session-runtime";
 import { createClientCommandRegistry, processClientInput } from "@pico/commands/client-commands";
 import { TuiReporter } from "@pico/cli/tui/tui-reporter";
 import { TestRuntimeHostCandidateTracker } from "../helpers/test-runtime-daemon.js";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 
 test(

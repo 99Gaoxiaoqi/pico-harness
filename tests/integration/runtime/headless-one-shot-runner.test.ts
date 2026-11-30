@@ -41,7 +41,7 @@ import {
 } from "@pico/pico-host/internal/headless-one-shot-runner";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import type { RunAgentCliOptions, RunAgentCliResult } from "@pico/runtime/runtime-contract";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { closeAllOperationalDatabasesForTest } from "@pico/storage";
 import { physicalProviderFixture } from "../helpers/physical-provider.js";
 

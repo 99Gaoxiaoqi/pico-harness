@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { AgentRuntime, type RunAgentCliOptions } from "@pico/pico-host/agent-runtime";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteDeepResearchStore, SqliteSessionWorkbarRepository } from "@pico/storage";
 import { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 import { SilentReporter } from "@pico/runtime/silent-reporter";

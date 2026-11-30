@@ -3,9 +3,9 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { findCliSessionSummary, listCliSessionSummaries } from "@pico/cli/session-resolver";
+import { findCliSessionSummary, listCliSessionSummaries } from "@pico/storage/session-resolver";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { RuntimeEvent } from "@pico/storage/runtime-event";
 import { initializeRuntimeEventOwner } from "../helpers/runtime-event-owner.js";
 

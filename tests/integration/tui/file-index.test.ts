@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { FileIndex, listFileSuggestions } from "@pico/pico-host/file-index";
+import { FileIndex, listFileSuggestions } from "@pico/cli/file-index";
 
-test("Pico Host FileIndex preserves discovery fallback, filtering and cache invalidation", async () => {
+test("CLI-local FileIndex preserves discovery fallback, filtering and cache invalidation", async () => {
   let calls = 0;
   const index = FileIndex.create({
     cwd: "/virtual/workspace",

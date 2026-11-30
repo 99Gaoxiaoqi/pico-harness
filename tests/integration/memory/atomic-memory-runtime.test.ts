@@ -20,7 +20,7 @@ import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { FullCompactor } from "@pico/pico-host/product-full-compactor";
 import { recordRuntimeCompactionCheckpoint } from "@pico/runtime/runtime-compaction-checkpoint";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import {

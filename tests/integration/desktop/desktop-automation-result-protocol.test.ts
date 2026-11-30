@@ -8,7 +8,7 @@ import {
   DesktopAutomationService,
   type DesktopAutomationSecurity,
 } from "@pico/pico-host/desktop-automation-service";
-import { resolvePicoPaths } from "@pico/pico-host/pico-paths";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { parseRuntimeResult, RUNTIME_ERROR_CODES, RuntimeProtocolError } from "@pico/protocol";
 import { CronService } from "@pico/runtime/cron-service";
 

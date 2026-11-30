@@ -32,7 +32,7 @@ import {
   createDesktopTerminalCleanupFence,
   DesktopTerminalGenerationController,
 } from "./daemon-controller.js";
-import { resolveCanonicalPicoHome } from "@pico/pico-host/pico-paths";
+import { resolveCanonicalPicoHome } from "@pico/storage/pico-paths";
 
 let mainWindow: BrowserWindow | undefined;
 let disposeIpc: (() => void) | undefined;

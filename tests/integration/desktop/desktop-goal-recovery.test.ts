@@ -12,7 +12,7 @@ import { CreateGoalTool } from "@pico/pico-host/goal-tools";
 import { RuntimeRunExecutor } from "@pico/pico-host/runtime-run-executor";
 import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
-import { resolvePicoPaths } from "@pico/pico-host/pico-paths";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import type { StartDaemonRunInput } from "@pico/pico-host/workspace-runtime-service";

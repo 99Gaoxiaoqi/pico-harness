@@ -42,6 +42,17 @@ export interface TimeoutPrimitiveScanOptions extends ArchitectureBoundaryScanOpt
   readonly whitelist?: ReadonlyMap<string, string>;
 }
 
+export type CliHostImportCategory = "connection" | "pure" | "types";
+
+/** CLI→pico-host classified allowlist (ADR-0016 方案 A). */
+export const CLI_HOST_IMPORT_ALLOWLIST: ReadonlyMap<string, CliHostImportCategory>;
+
+export const CLI_HOST_IMPORT_CATEGORIES: readonly CliHostImportCategory[];
+
+export function scanCliHostImports(
+  options?: ArchitectureBoundaryScanOptions,
+): ArchitectureBoundaryViolation[];
+
 export function resolveWorkspaceSpecifier(
   specifier: string,
   options?: ArchitectureBoundaryScanOptions,

@@ -3,7 +3,7 @@ import { isRecord } from "@pico/core/json";
 import { lstat, realpath } from "node:fs/promises";
 import { join, normalize, resolve } from "node:path";
 import { VersionedJsonStore } from "@pico/storage";
-import { resolvePicoHome } from "../../pico-paths.js";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 import { stableStringify } from "@pico/core";
 import {
   resolveCommandHookExecution,

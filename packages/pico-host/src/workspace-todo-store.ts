@@ -1,5 +1,5 @@
 import { TodoStore as StorageTodoStore, type TodoStoreLogger } from "@pico/storage/todo-store";
-import { resolvePicoPaths, type ResolvePicoPathsOptions } from "./pico-paths.js";
+import { resolvePicoPaths, type ResolvePicoPathsOptions } from "@pico/storage/pico-paths";
 
 /** Host adapter from workspace identity to Storage's canonical Todo store root. */
 export class WorkspaceTodoStore extends StorageTodoStore {

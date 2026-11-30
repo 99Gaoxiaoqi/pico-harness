@@ -14,7 +14,7 @@ import {
   EMPTY_USER_CONFIG_REVISION,
   UserConfigStore,
 } from "@pico/pico-host/input/user-config-store";
-import { resolvePicoHome } from "@pico/pico-host";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 import { ClientSessionRuntime } from "@pico/cli/tui/client-session-runtime";
 import { createClientCommandRegistry, processClientInput } from "@pico/commands/client-commands";
 import { TuiReporter } from "@pico/cli/tui/tui-reporter";

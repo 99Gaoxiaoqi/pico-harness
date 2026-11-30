@@ -1,7 +1,4 @@
-import {
-  globalApprovalManager,
-  type ApprovalNotice,
-} from "@pico/pico-host/global-approval-manager";
+import type { ApprovalNotice } from "@pico/pico-host/global-approval-manager";
 import { errorMessage } from "@pico/core/errors";
 import type { DialogRequest } from "./dialog-arbiter.js";
 import {
@@ -18,8 +15,8 @@ import type { TuiReporter } from "./tui-reporter.js";
  * 审批对话框共享装配（3-D Phase 2 提取，repl.tsx 与 client-repl.tsx 共同消费）。
  *
  * 普通工具审批与 PlanControl 使用独立的 notice、面板和 action 路由。
- * 工具审批默认走进程内 globalApprovalManager；client 模式注入
- * approval.respond。PlanControl 始终通过显式 port 发送 plan.respond。
+ * 工具审批一律经注入的 approval.respond RPC（客户端不含进程内审批管理器）；
+ * PlanControl 始终通过显式 port 发送 plan.respond。
  */
 
 export const APPROVAL_DIALOG_PRIORITY = 80;
@@ -49,15 +46,13 @@ export interface ApprovalDialogDeps {
   readonly reporter: Pick<TuiReporter, "pushSystemMessage">;
   readonly closeDialog?: ((id: string) => void) | undefined;
   /**
-   * 覆盖普通审批动作解析（client 模式注入：approval.respond RPC，异步）。
-   * 缺省走进程内 globalApprovalManager（跨进程不可达）。
+   * 普通审批动作解析（client 模式注入：approval.respond RPC，异步）。
+   * 客户端不含进程内审批管理器：所有审批必须回到 daemon。
    */
-  readonly resolvePlain?:
-    | ((
-        action: "approve" | "approve-session" | "reject",
-        taskId: string,
-      ) => boolean | Promise<boolean>)
-    | undefined;
+  readonly resolvePlain: (
+    action: "approve" | "approve-session" | "reject",
+    taskId: string,
+  ) => boolean | Promise<boolean>;
 }
 
 export interface PlanControlDialogDeps {
@@ -77,12 +72,9 @@ export function createApprovalDialogRequest(
     content: (
       <InteractiveApprovalPanel
         {...notice}
-        onAction={(action) => {
-          if (deps.resolvePlain) {
-            return resolveApprovalActionVia(deps.resolvePlain, action, notice.taskId, deps);
-          }
-          return resolveApprovalAction({ action, taskId: notice.taskId }, deps);
-        }}
+        onAction={(action) =>
+          resolveApprovalActionVia(deps.resolvePlain, action, notice.taskId, deps)
+        }
       />
     ),
   };
@@ -208,32 +200,9 @@ export function resolveApprovalActionVia(
 }
 
 /**
- * 普通审批动作解析（进程内 globalApprovalManager）。client 模式不调用本函数
- * （跨进程不可达），自行映射 approval.respond RPC；提示语经
- * approvalResolutionMessage 共享。
+ * 普通审批动作解析在客户端一律经注入的 approval.respond RPC
+ * （`resolveApprovalActionVia`）；提示语经 `approvalResolutionMessage` 共享。
  */
-export function resolveApprovalAction(
-  parsed:
-    | { action: PlainApprovalAction; taskId: string }
-    | { action: "modify"; taskId: string; content: string },
-  deps: Pick<ApprovalDialogDeps, "reporter" | "closeDialog">,
-): boolean {
-  const ok =
-    parsed.action === "modify"
-      ? globalApprovalManager.resolveApprovalWithModify(parsed.taskId, "TUI modify", parsed.content)
-      : parsed.action === "approve-session"
-        ? globalApprovalManager.resolveApprovalForSession(parsed.taskId, "TUI approve-session")
-        : globalApprovalManager.resolveApproval(
-            parsed.taskId,
-            parsed.action === "approve",
-            `TUI ${parsed.action}`,
-          );
-
-  deps.closeDialog?.(approvalDialogId(parsed.taskId));
-  deps.reporter.pushSystemMessage(approvalResolutionMessage(parsed.action, ok));
-  return ok;
-}
-
 export function approvalResolutionMessage(
   action: PlainApprovalAction | "modify",
   ok: boolean,

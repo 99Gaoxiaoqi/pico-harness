@@ -74,7 +74,7 @@ Desktop Renderer
                  └─ current-user local daemon
 ```
 
-TUI 和 Desktop 都通过 `LocalRuntimeClient` 调用本机 daemon。TUI 不再装配 Agent 执行内核；Desktop Renderer 不直接访问 Node.js、文件系统或 Runtime，而是通过类型化 Preload bridge 进入 Electron Main，再进入同一连接层。
+TUI 和 Desktop 都通过 `LocalRuntimeClient` 调用本机 daemon。TUI 不再装配 Agent 执行内核，也不导入 host 服务类（ADR-0016）：transcript 投影/事件状态机在 `@pico/transcript-replica`，设备本地路径与会话目录只读模型在 `@pico/storage`，`@` 补全使用 CLI 本地的只读 `FileIndex`；项目配置与审批经 RPC。Desktop Renderer 不直接访问 Node.js、文件系统或 Runtime，而是通过类型化 Preload bridge 进入 Electron Main，再进入同一连接层。
 
 当前 daemon 只提供当前用户本机 IPC，不直接开放网络传输。远程连接由独立的 remote 包和协议扩展提供。
 

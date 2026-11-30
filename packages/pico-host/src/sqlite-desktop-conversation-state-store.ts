@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { JsonObject, RuntimeUserInput } from "@pico/protocol";
-import { resolvePicoHome, resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoHome, resolvePicoPaths } from "@pico/storage/pico-paths";
 import { canonicalizeWorkspacePath } from "@pico/storage/workspace-path";
 import {
   FIRST_SEND_CLAIM_RETENTION_MS,

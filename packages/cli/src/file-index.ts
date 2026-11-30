@@ -3,7 +3,14 @@ import { readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
 
-/** Host command boundary used by local file discovery. */
+/**
+ * CLI-local, read-only file index for `@` completion.
+ *
+ * This is deliberately NOT a daemon/host service: it discovers paths in the
+ * client process (git ls-files, then ripgrep, then directory scan), keeps a
+ * short TTL cache, and never mutates the workspace. Workspace semantics stay
+ * in the daemon; this index only suggests paths that the user can type.
+ */
 export type CommandRunner = (command: string, args: string[], cwd: string) => Promise<string>;
 
 export interface FileIndexOptions {

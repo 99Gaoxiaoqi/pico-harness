@@ -25,7 +25,7 @@ import type {
   RuntimeLifecycleEvent,
   RunAgentUsage,
 } from "@pico/runtime/runtime-contract";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 
 export interface RuntimeRunExecutorEventStore {
   readRun(sessionId: string, runId: string): Promise<readonly RuntimeEvent[]>;

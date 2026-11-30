@@ -16,7 +16,7 @@ import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-servi
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { SqliteSessionWorkbarRepository } from "@pico/storage";
 import { buildDefaultToolRegistry } from "@pico/pico-host/default-registry";

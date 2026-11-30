@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { ExperienceUse } from "@pico/core";
 import { operationalDatabasePath } from "@pico/storage";
 import { isPreparedMemoryRecallDiagnostic } from "@pico/runtime";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 
 export interface ExperienceDeliveryEvidenceOptions {
   readonly workDir: string;

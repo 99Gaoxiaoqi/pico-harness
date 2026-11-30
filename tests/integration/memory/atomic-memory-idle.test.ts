@@ -14,7 +14,7 @@ import { AtomicMemoryRuntime } from "@pico/pico-host/atomic-memory-runtime";
 import { FullCompactor } from "@pico/pico-host/product-full-compactor";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { Session } from "@pico/pico-host/session";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 
 const empty = JSON.stringify({

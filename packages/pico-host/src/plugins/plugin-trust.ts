@@ -3,7 +3,7 @@ import { isRecord } from "@pico/core/json";
 import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { VersionedJsonStore } from "@pico/storage";
-import { resolvePicoPaths, type WorkspaceId } from "../pico-paths.js";
+import { resolvePicoPaths, type WorkspaceId } from "@pico/storage/pico-paths";
 import type { InstalledPlugin } from "./plugin-manager.js";
 import type { PluginScope } from "./plugin-types.js";
 

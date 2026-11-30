@@ -1,6 +1,6 @@
 import { chmodSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "pathe";
-import { resolvePicoPaths } from "./pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { Tracer as RuntimeTracer, type TracerOptions, type Span } from "@pico/runtime/trace";
 export * from "@pico/runtime/trace";
 export class Tracer extends RuntimeTracer {

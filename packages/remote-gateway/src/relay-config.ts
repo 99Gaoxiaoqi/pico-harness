@@ -5,7 +5,7 @@ import { createRelayIdentity } from "@pico/protocol/relay-crypto";
 import { parseRelayEndpoint, type RemoteRelayEndpoint } from "@pico/protocol/relay";
 import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registration";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
-import { resolveCanonicalPicoHome } from "@pico/pico-host/pico-paths";
+import { resolveCanonicalPicoHome } from "@pico/storage/pico-paths";
 import { acquireGatewayLock } from "./control.js";
 import {
   defaultGatewayHome,

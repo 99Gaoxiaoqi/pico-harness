@@ -12,7 +12,7 @@ import type { WorkspaceTaskRuntime } from "@pico/pico-host/workspace-task-runtim
 import { credentialRefForProvider } from "@pico/pico-host/provider/credential-vault";
 import { SqliteRuntimeControlStore } from "@pico/storage/sqlite/sqlite-runtime-control-store";
 import { openOperationalDatabaseForBindingRepairSync } from "@pico/storage";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { TaskHostRuntime } from "@pico/pico-host/task-host-runtime";
 import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 

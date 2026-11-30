@@ -7,7 +7,7 @@ import type { Message } from "@pico/core";
 import { normalizeLongTermMemoryContent } from "@pico/core/atomic-memory-contracts";
 import { AtomicMemoryContextBuilder } from "@pico/runtime/atomic-memory/context-builder";
 import { sanitizeMemoryContent } from "@pico/runtime/atomic-memory/content-safety";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 
 const executeFile = promisify(execFile);

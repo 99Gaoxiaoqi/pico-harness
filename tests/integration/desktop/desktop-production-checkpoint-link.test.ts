@@ -21,7 +21,7 @@ import {
 import type { RuntimePort } from "../../../apps/mobile/src/core.js";
 import { RemoteProtocolError } from "@pico/protocol/remote";
 import { SqliteRuntimeControlStore } from "@pico/storage/sqlite/sqlite-runtime-control-store";
-import { resolvePicoPaths } from "@pico/pico-host/pico-paths";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { writeDesktopModelRouting } from "../../fixtures/desktop-model-routing.js";
 
 test(

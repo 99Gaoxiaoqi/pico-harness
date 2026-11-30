@@ -1,5 +1,5 @@
 import { join, resolve } from "node:path";
-import { resolvePicoPaths } from "../pico-paths.js";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { PluginManager, type InstalledPlugin } from "./plugin-manager.js";
 import { resolvePluginContributions } from "./plugin-resolver.js";
 import {

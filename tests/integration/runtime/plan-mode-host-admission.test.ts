@@ -7,7 +7,7 @@ import { createRuntimeRequest, RUNTIME_ERROR_CODES, RuntimeProtocolError } from 
 import { createProductionRuntimeServices } from "@pico/pico-host/production-host";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { globalSessionManager } from "@pico/pico-host/session";
-import { resolvePicoPaths } from "@pico/pico-host";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { PlanCoordinator } from "@pico/runtime/plan-coordinator";
 import { planReviewOperationId, planReviewRunId } from "@pico/core/plan-review-identity";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
