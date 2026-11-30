@@ -187,7 +187,16 @@ export interface ExecutionLearningStatus {
   readonly reason?: string;
   readonly sources: readonly MemoryItemSource[];
 }
-export interface ExecutionLearningStore {
+/**
+ * Experience evidence subdomain port (GOV-34 方案 B).
+ *
+ * This store is NOT a peer domain of task experience: it owns only the acceptance
+ * predicate, command/file conditions, native facts and verification jobs that prove a
+ * reviewed experience. It is composed through `TaskExperienceStore`, which extends this
+ * port, so hosts must never wire it as an independent root. The file name is retained
+ * only while `packages/core/src/index.ts` remains outside the GOV-34 write scope.
+ */
+export interface ExperienceEvidenceStore {
   /** Current policy/identity check before acquiring a model lease; no budget debit. */
   executionLearningAllowed?(claim: ExecutionAcceptanceClaim): boolean;
   readExecutionLearningInputEpoch(workspaceKey: string): Promise<number>;
