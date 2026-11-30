@@ -17,6 +17,7 @@ import {
   type RuntimeMediaReference,
 } from "@pico/protocol";
 import { SqliteSessionWorkbarRepository, type SessionArtifactRecord } from "@pico/storage";
+import { projectInlineMessageMedia } from "@pico/runtime/inline-message-media";
 import { WorkspaceRoots } from "./workspace-roots.js";
 
 /** Drop untrusted provider metadata. Only this host may register media identities. */
@@ -116,8 +117,26 @@ export async function prepareSessionMedia(options: {
     if (bytes.toString("base64") !== data) return undefined;
     return publish(bytes, kind === "image" ? "图片" : "视频", source, mimeType, explicitImage);
   };
+  const projectInline = (text: string): string => {
+    const projection = projectInlineMessageMedia({
+      content: text,
+      sessionId: options.sessionId,
+      existing: media,
+    });
+    for (const artifact of projection.artifacts)
+      repository.publishArtifactSnapshot({
+        sessionId: options.sessionId,
+        artifactId: artifact.artifactId,
+        title: artifact.title,
+        mimeType: artifact.mimeType,
+        content: artifact.content,
+      });
+    for (const item of projection.media)
+      if (!media.some((reference) => reference.artifactId === item.artifactId)) media.push(item);
+    return projection.content;
+  };
   const rewriteText = (text: string): string =>
-    text.replace(
+    projectInline(text).replace(
       /data:((?:image|video)\/[a-z0-9.+-]+);base64,([a-z0-9+/=]+)/giu,
       (uri, mime: string, data: string) => {
         try {

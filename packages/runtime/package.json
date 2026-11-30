@@ -494,6 +494,10 @@
     "./tool-message-pairs": {
       "types": "./dist/tool-message-pairs.d.ts",
       "import": "./dist/tool-message-pairs.js"
+    },
+    "./inline-message-media": {
+      "types": "./dist/inline-message-media.d.ts",
+      "import": "./dist/inline-message-media.js"
     }
   },
   "files": [
