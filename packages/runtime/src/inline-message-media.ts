@@ -69,11 +69,12 @@ export function projectInlineMessageMedia(input: {
     }
     let destination = "pico://unavailable";
     const bytes =
-      token.base64.length <= MAX_HREF_LENGTH ? Buffer.from(token.base64, "base64") : undefined;
+      registered.length < MEDIA_MAX_REFERENCES && token.base64.length <= MAX_HREF_LENGTH
+        ? Buffer.from(token.base64, "base64")
+        : undefined;
     const inspected = bytes && inspectMediaBytes(bytes);
     if (
       bytes &&
-      registered.length < MEDIA_MAX_REFERENCES &&
       bytes.length > 0 &&
       bytes.length <= MEDIA_IMAGE_MAX_BYTES &&
       bytes.toString("base64") === token.base64 &&
