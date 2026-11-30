@@ -1,5 +1,6 @@
 import { readGoalEvidenceRunSlice } from "./goal-evidence-query.js";
-import { errorMessage, isRecord } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import type { GoalEvidenceRunSlice } from "../goal-evidence-contracts.js";
 import { projectInlineMessageMedia } from "./markdown-inline-media.js";
 import { projectSessionMedia } from "./sqlite-session-workbar-repository.js";

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { waitForDelay } from "@pico/runtime/deadline";
 import {
   chmod,

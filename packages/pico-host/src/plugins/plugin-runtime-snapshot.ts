@@ -1,5 +1,5 @@
 import { readFile, stat } from "node:fs/promises";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { extname } from "node:path";
 import type { AgentExternalCatalogSource as HostAgentExternalCatalogSource } from "../agent-catalog.js";
 import type { ExternalResourceCatalogSource as CoreExternalResourceCatalogSource } from "@pico/core/resource-catalog";

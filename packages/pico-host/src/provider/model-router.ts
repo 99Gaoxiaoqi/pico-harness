@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { ProviderConfig } from "@pico/runtime/provider-config";
 import type { ProviderKind } from "@pico/core";
 import { resolveModelRouteCapabilities } from "@pico/runtime";

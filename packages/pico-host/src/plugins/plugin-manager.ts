@@ -1,5 +1,6 @@
 import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm } from "node:fs/promises";
-import { errorMessage, isRecord } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { join, resolve } from "node:path";
 import { resolvePicoPaths, type ResolvePicoPathsOptions } from "../pico-paths.js";
 import { writeJsonAtomic } from "@pico/storage";

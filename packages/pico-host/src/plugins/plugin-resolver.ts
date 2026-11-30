@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { errorMessage, isRecord } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { createReadStream } from "node:fs";
 import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";

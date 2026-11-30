@@ -4,7 +4,7 @@ import {
   type SessionUsageSnapshot,
   type Usage,
 } from "@pico/core";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { createHash, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { resolve } from "node:path";

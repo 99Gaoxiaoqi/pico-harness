@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { assertRegularNonSymlink, writeWorkspaceFileAtomic } from "@pico/storage/secure-file";
 import { resolvePicoPaths, type ResolvePicoPathsOptions } from "../../pico-paths.js";
 

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { existsSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";

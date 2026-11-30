@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
-import { errorMessage, isRecord } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import {
   DEFAULT_EVENT_LOG_RETENTION_POLICY,
   allowsEventLogWrite,

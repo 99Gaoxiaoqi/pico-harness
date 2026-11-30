@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { isNodeCode, isRecord } from "@pico/core";
+import { isNodeCode } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { lstat, mkdir, readFile, rename, rm } from "node:fs/promises";
 import { hostname } from "node:os";
 import { basename, dirname, join } from "node:path";

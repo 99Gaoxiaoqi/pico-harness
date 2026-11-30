@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { lstat, open, unlink, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
 import {

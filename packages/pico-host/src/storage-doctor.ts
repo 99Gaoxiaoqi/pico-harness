@@ -1,5 +1,5 @@
 import { existsSync, type Stats } from "node:fs";
-import { errorMessage, isNodeCode } from "@pico/core";
+import { errorMessage, isNodeCode } from "@pico/core/errors";
 import { lstat, readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { RuntimeProjectionService } from "@pico/runtime/runtime-projection-service";

@@ -1,5 +1,5 @@
 import type { Message } from "@pico/core";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 
 export const EXTERNAL_SESSION_ADAPTER_IDS = ["codex", "claude-code", "opencode"] as const;
 export type ExternalSessionAdapterId = (typeof EXTERNAL_SESSION_ADAPTER_IDS)[number];

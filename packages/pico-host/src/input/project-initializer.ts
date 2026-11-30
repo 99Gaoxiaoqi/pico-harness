@@ -1,5 +1,5 @@
 import { lstat, mkdir, realpath, writeFile } from "node:fs/promises";
-import { isNodeCode } from "@pico/core";
+import { isNodeCode } from "@pico/core/errors";
 import { join, relative, resolve, sep } from "node:path";
 
 export type ProjectEntrypointStatus = "created" | "existing";

@@ -4,7 +4,7 @@ import type {
   Message,
   PreparedProviderRequest,
 } from "@pico/core";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { memoryRecallTextHash, MEMORY_RECALL_TRACE_MAX_BYTES } from "./memory-recall-trace.js";
 
 export interface RecordedMemoryRecall {

@@ -51,7 +51,7 @@ import {
   requireText,
   toJsonValue,
 } from "./desktop-protocol-values.js";
-import { errorMessage, isNodeCode } from "@pico/core";
+import { errorMessage, isNodeCode } from "@pico/core/errors";
 import {
   publicProviderEndpoint,
   RUNTIME_ERROR_CODES,

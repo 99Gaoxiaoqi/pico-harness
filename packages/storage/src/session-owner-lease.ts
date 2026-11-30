@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isNodeCode } from "@pico/core";
+import { isNodeCode } from "@pico/core/errors";
 import { lstat, readdir } from "node:fs/promises";
 import { hostname } from "node:os";
 import { join } from "node:path";

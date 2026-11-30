@@ -1,5 +1,6 @@
 import type { ChildProcess } from "node:child_process";
-import { errorMessage, isRecord } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { analyzeHardlineCommand } from "@pico/runtime/approval-policy";

@@ -1,6 +1,6 @@
 /** Pico Host lifecycle owner for isolated Git worktree tasks. */
 import { execFile } from "node:child_process";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import { randomBytes } from "node:crypto";
 import { mkdir, realpath, stat } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";

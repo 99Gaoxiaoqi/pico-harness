@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { JsonObject, RuntimeUserInput } from "@pico/protocol";
 import { parseStrictRuntimeParams, isSafeSubagentPresetId } from "@pico/protocol";
 

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { ToolDefinition } from "@pico/core";
 import type { BaseTool, Registry, ToolExecutionContext } from "./tool-registry-contract.js";
 import { NO_FILE_SIDE_EFFECTS } from "./tool-registry-contract.js";

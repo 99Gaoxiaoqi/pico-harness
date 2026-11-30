@@ -1,5 +1,5 @@
 import type { RuntimeSubagentPresetContract, SubagentProfile } from "@pico/core";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import {
   SUBAGENT_CAPABILITIES,
   requireSubagentCapability,

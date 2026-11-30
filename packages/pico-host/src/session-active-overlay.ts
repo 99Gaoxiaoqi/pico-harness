@@ -1,5 +1,5 @@
 import type { RuntimeActiveOverlayEntry } from "@pico/protocol";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 
 export const ACTIVE_OVERLAY_FLUSH_INTERVAL_MS = 80;
 export const ACTIVE_OVERLAY_FLUSH_BYTES = 8 * 1024;

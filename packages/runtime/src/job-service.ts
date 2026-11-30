@@ -1,5 +1,5 @@
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
-import { isNodeCode } from "@pico/core";
+import { isNodeCode } from "@pico/core/errors";
 import {
   RuntimeConflictError,
   SqliteRuntimeControlStore,

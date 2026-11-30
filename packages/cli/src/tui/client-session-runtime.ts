@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import {
   parseApprovalRequestedPayload,
   type RuntimeMethod,

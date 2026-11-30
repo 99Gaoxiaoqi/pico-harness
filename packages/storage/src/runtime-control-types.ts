@@ -1,5 +1,5 @@
 import type { BackgroundAutonomousPolicySnapshotData } from "@pico/core/background-autonomous-policy-schema";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type {
   CredentialRef,
   ProviderCallPurpose,

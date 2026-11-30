@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { Message, ToolDefinition } from "@pico/core";
 import { normalizePromptCacheEndpoint } from "./provider-endpoint.js";
 

@@ -6,7 +6,7 @@
 // timeout 常量与 resolveBashTimeoutMs 经 registry-impl 门面 re-export,供测试消费。
 
 import type { ChildProcess } from "node:child_process";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { BaseTool, ToolExecutionContext } from "./tool-registry-contract.js";
 import { WORKSPACE_FILE_SIDE_EFFECTS } from "./tool-registry-contract.js";
 import type { ToolDefinition } from "@pico/core";

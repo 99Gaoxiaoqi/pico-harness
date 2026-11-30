@@ -1,5 +1,5 @@
 import type { ToolDefinition } from "@pico/core";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import {
   MAX_SANDBOX_BOUNDARY_FILESYSTEM_ENTRIES,
   MAX_SANDBOX_BOUNDARY_PATH_CHARS,

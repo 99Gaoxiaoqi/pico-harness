@@ -4,7 +4,8 @@ import type {
   PluginScope,
   ResolvedPluginIdentity,
 } from "./plugin-types.js";
-import { errorMessage, isRecord } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import type { LLMProvider } from "@pico/core";
 import type { BaseTool } from "../tool-registry-contract.js";
 

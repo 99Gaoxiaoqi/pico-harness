@@ -1,5 +1,5 @@
 import { lstat, readdir, realpath } from "node:fs/promises";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { homedir } from "node:os";
 import { isAbsolute, relative, resolve } from "node:path";
 import {

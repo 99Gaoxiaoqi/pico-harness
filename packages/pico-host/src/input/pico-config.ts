@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { resolveModelProtocol, type ModelProviderConfig } from "../provider/model-router.js";
 import type {

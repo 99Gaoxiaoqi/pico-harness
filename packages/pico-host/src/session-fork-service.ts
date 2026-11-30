@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { errorMessage, isNodeCode, isRecord } from "@pico/core";
+import { errorMessage, isNodeCode } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { resolvePicoHome, resolvePicoPaths, type PicoWorkspacePaths } from "./pico-paths.js";

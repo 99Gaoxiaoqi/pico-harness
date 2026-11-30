@@ -1,5 +1,5 @@
 import { isAbsolute } from "node:path";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { RuntimeEvent } from "@pico/core";
 
 export interface ChildRecord {

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { DatabaseSync } from "node:sqlite";
 import { FileStorageIntegrityError } from "./local-file-storage.js";
 import {

@@ -1,5 +1,5 @@
 import { isValidStoredCompactionSummary } from "./history-compact-summary-validation.js";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import {

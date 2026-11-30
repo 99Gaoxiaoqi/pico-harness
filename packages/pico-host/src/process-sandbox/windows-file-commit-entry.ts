@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { lstat, realpath } from "node:fs/promises";
 import { isAbsolute, dirname, resolve } from "node:path";
 import { stdin, stdout } from "node:process";

@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import type { DatabaseSync } from "node:sqlite";
 import { FileStorageIntegrityError } from "../local-file-storage.js";
 

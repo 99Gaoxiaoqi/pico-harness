@@ -1,5 +1,5 @@
 import type { ToolDefinition } from "@pico/core";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { ToolAccesses, type ToolAccesses as ToolAccessSet } from "./tool-access.js";
 
 export interface ConfiguredSubagentOutputQuery {

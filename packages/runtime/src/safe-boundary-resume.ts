@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import { canonicalizeWorkspacePath } from "@pico/storage/workspace-path";
 import {
   deriveRecoverableTaskLaunchId,

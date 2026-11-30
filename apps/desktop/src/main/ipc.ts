@@ -1,5 +1,5 @@
 import { registerCommandIpc } from "./command-ipc.js";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { isAbsolute } from "node:path";
 import { registerArtifactIpcHandlers } from "./artifact-ipc.js";
 import {

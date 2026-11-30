@@ -1,5 +1,5 @@
 import { lstat, realpath } from "node:fs/promises";
-import { isNodeCode } from "@pico/core";
+import { isNodeCode } from "@pico/core/errors";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export const PICO_PROJECT_MCP_RELATIVE_PATH = ".pico/mcp.json";

@@ -1,5 +1,5 @@
 import type { DurableTranscriptEvent, ToolResultEnvelope } from "@pico/core";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { projectTranscriptEvents, type TranscriptEvent } from "./transcript-event-store.js";
 
 export interface CanonicalTranscriptToolResult {

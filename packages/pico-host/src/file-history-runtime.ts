@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import {
   copyFile,
   mkdir,

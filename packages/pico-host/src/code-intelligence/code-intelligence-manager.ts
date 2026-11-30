@@ -1,5 +1,5 @@
 import { StdioLspClient, type LspDiagnosticLogger } from "./lsp-client.js";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import {
   discoverLspServer,
   type LspServerConfig,

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { FULL_COMPACTION_SUMMARY_MARKER } from "@pico/core";
 import type { PreparedProviderRequest } from "@pico/core";
 import {

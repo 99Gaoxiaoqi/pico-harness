@@ -1,5 +1,5 @@
 /** MCP server configuration, independent of transport and tool-registry implementation. */
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 
 export interface McpServerConfig {
   name: string;

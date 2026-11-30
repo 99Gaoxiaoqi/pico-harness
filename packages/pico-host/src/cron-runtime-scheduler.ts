@@ -1,5 +1,5 @@
 import type { CronJobRecord, CronRunRecord } from "@pico/storage/runtime-control-types";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import { CronService, type CronTickResult } from "@pico/runtime/cron-service";
 import {
   WorkspaceTaskRuntime,

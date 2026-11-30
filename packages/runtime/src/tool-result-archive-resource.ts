@@ -23,7 +23,7 @@ import {
   TOOL_RESULT_ARCHIVE_MAX_RESPONSE_CHARS,
   type BoundToolResultArchiveReader,
 } from "./tool-result-archive.js";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 export const TOOL_RESULT_ARCHIVE_DEFAULT_LIMIT = 4_000;
 export {
   TOOL_RESULT_ARCHIVE_MAX_LIMIT,

@@ -4,7 +4,7 @@ import {
   waitForDelay,
   type ScheduledDeadline,
 } from "@pico/runtime/deadline";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import { createHash } from "node:crypto";
 import { constants as fsConstants, type BigIntStats } from "node:fs";
 import {

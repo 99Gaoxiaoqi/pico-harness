@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { errorMessage, isRecord } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import type { ChildProcess } from "node:child_process";
 import { signalProcessTree, type WindowsProcessTreeFailure } from "@pico/runtime/process-tree";
 import { waitForDelay } from "@pico/runtime/deadline";

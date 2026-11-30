@@ -2,7 +2,7 @@ import {
   configuredSubagentList,
   type ConfiguredSubagentToolsOptions,
 } from "./configured-subagent-tools.js";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { AgentGraphWorkRequest } from "./agent-graph-work-request.js";
 import type { AgentGraphOperator } from "@pico/core/agent-graph-contracts";
 export { AGENT_GRAPH_SUPERVISOR_TOOL_NAMES } from "@pico/core/agent-graph-tool-names";

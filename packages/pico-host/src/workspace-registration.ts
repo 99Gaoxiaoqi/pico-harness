@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import { randomUUID } from "node:crypto";
 import { chmod, mkdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";

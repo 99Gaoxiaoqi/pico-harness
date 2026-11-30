@@ -3,7 +3,7 @@ import {
   type PreparedRequestCacheBreakpointChangeReason,
   type PreparedRequestCacheBreakpointLayer,
 } from "./provider-request-diagnostics.js";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 
 /** Read-only per-call facts consumed by cache diagnostics. */
 export interface ProviderCallCacheRecord {

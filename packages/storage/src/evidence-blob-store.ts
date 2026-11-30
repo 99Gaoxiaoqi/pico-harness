@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { errorMessage, isRecord } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { constants, type BigIntStats } from "node:fs";
 import { link, lstat, mkdir, open, unlink, type FileHandle } from "node:fs/promises";
 import { join, resolve } from "node:path";

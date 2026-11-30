@@ -1,5 +1,5 @@
 import { constants, type Dir, type Stats } from "node:fs";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import { open, opendir, type FileHandle } from "node:fs/promises";
 import { relative } from "node:path";
 import { WorkspaceRoots } from "../workspace-roots.js";

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import { link, lstat, mkdir, open, readFile, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { parseStrictRuntimeParams, type RuntimeParams } from "@pico/protocol";

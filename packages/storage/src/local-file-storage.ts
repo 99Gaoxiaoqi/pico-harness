@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { isNodeCode } from "@pico/core";
+import { isNodeCode } from "@pico/core/errors";
 import { randomUUID } from "node:crypto";
 import {
   chmodSync,

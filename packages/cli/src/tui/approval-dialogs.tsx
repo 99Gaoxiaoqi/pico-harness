@@ -2,7 +2,7 @@ import {
   globalApprovalManager,
   type ApprovalNotice,
 } from "@pico/pico-host/global-approval-manager";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import type { DialogRequest } from "./dialog-arbiter.js";
 import {
   approvalDialogId,

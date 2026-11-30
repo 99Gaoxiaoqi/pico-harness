@@ -1,5 +1,5 @@
 import { realpath, stat } from "node:fs/promises";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import {
   McpConnectionManager,
   type McpConnectionManagerOptions,

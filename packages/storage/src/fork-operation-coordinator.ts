@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { errorMessage, isNodeCode, isRecord } from "@pico/core";
+import { errorMessage, isNodeCode } from "@pico/core/errors";
+import { isRecord } from "@pico/core/json";
 import { lstat, mkdir, readFile, rm } from "node:fs/promises";
 import { isAbsolute, join, parse, relative, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";

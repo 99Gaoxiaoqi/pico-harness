@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import { chmodSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";

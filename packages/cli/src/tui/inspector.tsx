@@ -1,5 +1,5 @@
 import { optionalTextColor } from "./text-style.js";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Text, useInput } from "ink";
 import type { TranscriptToolCallProjection as TuiToolCallProjection } from "@pico/pico-host/transcript-event-store";

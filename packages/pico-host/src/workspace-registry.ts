@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { isNodeCode } from "@pico/core";
+import { isNodeCode } from "@pico/core/errors";
 import { realpath } from "node:fs/promises";
 import { resolve } from "node:path";
 import { isPicoIsolatedTemporaryWorkspace } from "./pico-paths.js";

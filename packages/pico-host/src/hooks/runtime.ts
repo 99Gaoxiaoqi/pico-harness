@@ -5,7 +5,7 @@ import {
   type LoadHookSnapshotResult,
   type HookConfigSourceSpec,
 } from "./config.js";
-import { errorMessage } from "@pico/core";
+import { errorMessage } from "@pico/core/errors";
 import { HookConfigReloader } from "./config/reloader.js";
 import {
   configureHookExecutorLogger,

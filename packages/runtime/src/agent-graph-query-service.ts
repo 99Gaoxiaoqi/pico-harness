@@ -1,5 +1,5 @@
 import { deterministicFingerprint } from "@pico/core/agent-graph-identities";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { AgentGraphRecord } from "@pico/core/agent-graph-store-contracts";
 import type { AgentGraphRuntimeEventEnvelope } from "@pico/core/agent-graph-runtime-event-contracts";
 import { SqliteAgentGraphControlStore } from "@pico/storage/sqlite/agent-graph-control-store";

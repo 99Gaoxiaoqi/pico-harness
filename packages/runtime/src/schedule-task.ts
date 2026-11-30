@@ -3,7 +3,7 @@ import type {
   ScheduleDraftOutcome,
   ScheduleTaskProposal,
 } from "@pico/core/cron-draft-contract";
-import { isRecord } from "@pico/core";
+import { isRecord } from "@pico/core/json";
 import type { ToolDefinition } from "@pico/core";
 import { ToolAccesses, type ToolAccesses as ToolAccessSet } from "./tool-access.js";
 
