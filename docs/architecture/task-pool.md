@@ -550,6 +550,12 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：engineering 测试禁止生产代码 `console.*`（白名单：entrypoint 兜底、CLI 输出）；logger 端口契约测试。
 - **风险/规模**：日志可用于故障诊断，字段不能丢；M。无产品决策。
 - **依赖/并行**：依赖 GOV-02；core-exports 串行（GOV-27 之后）。
+- **状态**：✅ 已完成（2026-12-02，分支 `gov/w2-logging`）。`@pico/core/logging` 提供
+  `Logger`/`LoggerMethod`/`silentLogger` 与无全局 console 依赖的 `createConsoleLogger`
+  （前缀/JSON/minimumLevel）；pico-host pino 直接实现端口，33 处调用点未改；Desktop main
+  15 处 `console.error`、relay/gateway 命令错误改用 adapter；CLI `TerminalReporter`
+  保持显式产品输出。新增 `logging-contract.test.ts` 锁定端口行为并扫描生产源码裸
+  `console.*`（仅放行 CLI 产品输出与启动兜底）。
 
 ### GOV-30 命名规则 + 高混淆项重命名
 

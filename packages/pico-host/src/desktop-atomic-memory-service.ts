@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
+import { errorMessage } from "@pico/core/errors";
+import { logger } from "./logger.js";
 import { sanitizeMemoryContent } from "@pico/runtime/atomic-memory/content-safety";
 import { AtomicMemoryContextBuilder } from "@pico/runtime/atomic-memory/context-builder";
 import { sleepForRetry } from "@pico/runtime/provider-retry";
@@ -882,10 +884,12 @@ export class DesktopAtomicMemoryService {
       Object.defineProperty(failure, "cause", { value: error });
       // The protocol keeps the cause off the wire; the daemon's stderr is the only
       // place a store-level fault (schema, lock, permissions) can be traced.
-      console.error(
-        `[atomic-memory] ${join(this.options.picoHome, "memory.sqlite")} ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+      logger.error(
+        {
+          memoryPath: join(this.options.picoHome, "memory.sqlite"),
+          err: errorMessage(error),
+        },
+        "[atomic-memory] memory store unavailable",
       );
       throw failure;
     }

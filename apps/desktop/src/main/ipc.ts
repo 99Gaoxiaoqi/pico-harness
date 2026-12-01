@@ -1,5 +1,7 @@
 import { registerCommandIpc } from "./command-ipc.js";
 import { isRecord } from "@pico/core/json";
+import { errorMessage } from "@pico/core/errors";
+import { mainLogger } from "./logging.js";
 import { isAbsolute } from "node:path";
 import { registerArtifactIpcHandlers } from "./artifact-ipc.js";
 import {
@@ -137,7 +139,10 @@ export function registerDesktopIpcHandlers(options: {
 
   const closeCommittedBrowserSession = async (sessionId: string): Promise<void> => {
     await browser.close(sessionId).catch((error: unknown) => {
-      console.error("Pico committed Session browser cleanup failed", error);
+      mainLogger.error(
+        { err: errorMessage(error) },
+        "Pico committed Session browser cleanup failed",
+      );
     });
   };
 

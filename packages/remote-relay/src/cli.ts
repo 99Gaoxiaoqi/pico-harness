@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 import { parsePicoEnv } from "@pico/core/env";
+import { createConsoleLogger } from "@pico/core/logging";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { startRelayServer, requestRelayControl } from "./index.js";
 import { RelayError } from "./state.js";
+
+const logger = createConsoleLogger(console, { prefix: "pico-relay" });
 
 async function main(): Promise<void> {
   const { positionals, values } = parseArgs({
@@ -83,6 +86,9 @@ async function main(): Promise<void> {
   throw new RelayError("INVALID_COMMAND");
 }
 void main().catch((error: unknown) => {
-  console.error(`Pico relay: ${error instanceof RelayError ? error.code : "COMMAND_FAILED"}`);
+  logger.error(
+    { code: error instanceof RelayError ? error.code : "COMMAND_FAILED" },
+    "Pico relay command failed",
+  );
   process.exitCode = 1;
 });

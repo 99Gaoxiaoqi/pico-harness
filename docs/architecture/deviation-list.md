@@ -26,7 +26,7 @@
 | DEV-15 | 命名   | 包名 `pico-host` 与其余名词包不一致                                                                                                        | 低     | GOV-30                      |
 | DEV-16 | 错误   | 2,957 处 `throw new Error` vs 99 个自定义 Error 类；3 处空 catch                                                                           | 中     | GOV-27                      |
 | DEV-17 | 错误   | RPC/Provider/Gateway/Relay 错误码各自维护，无统一 wire 映射                                                                                | 中     | GOV-27                      |
-| DEV-18 | 日志   | pino 仅 pico-host；desktop main/relay/gateway 用 console；CLI reporter 混合 UI                                                             | 中     | GOV-29                      |
+| DEV-18 | 日志   | 已治理：core Logger 端口；host pino 实现；Desktop/relay/gateway console adapter；console 门禁                                              | 中     | GOV-29                      |
 | DEV-19 | 配置   | 已治理：`@pico/core/env` schema + allowlist 门禁；散读与死变量已删除                                                                       | 中     | GOV-28                      |
 | DEV-20 | 配置   | 8 个版本化 JSON Store 各自实现版本/锁/原子写                                                                                               | 中     | GOV-11                      |
 | DEV-21 | 工具链 | 已治理：统一根 `tsconfig.base.json`，严格开关禁止子配置重复                                                                                | 中     | GOV-04                      |
@@ -235,7 +235,15 @@ wire 字符串（与 GOV-27 合并）。
 分别维护 code → 类别投影，gateway 独立状态/重试表与 host 操作码 switch 已删除。
 DEV-16 的 2,957 处 `throw new Error` 仍保留（领域内部错误不强制迁移，边界统一投影）。
 
-### DEV-18 日志策略分叉（中，P1/P7）
+### DEV-18 日志策略分叉（已治理，2026-12-02）
+
+已治理：`@pico/core/logging` 提供 `Logger` 端口与 `createConsoleLogger`；pico-host pino
+直接实现端口，Desktop main/relay/gateway 改用 console adapter 写 stderr；CLI
+`TerminalReporter` 保持显式产品输出。生产源码裸 `console.*` 由
+`tests/integration/engineering/logging-contract.test.ts` 扫描，仅放行登记的产品输出与
+启动失败兜底。
+
+治理前：
 
 | 区域           | 事实                                                                     |
 | -------------- | ------------------------------------------------------------------------ |
@@ -244,10 +252,6 @@ DEV-16 的 2,957 处 `throw new Error` 仍保留（领域内部错误不强制�
 | remote-relay   | 6 处 `console.log/error`（CLI 输出）                                     |
 | remote-gateway | 1 处；主要经注入 output                                                  |
 | CLI            | `terminal-reporter.ts` 9 处 `console.log`（这是 TUI 输出，不是运维日志） |
-
-**目标**：定义 `Logger` 端口（debug/info/warn/error + 结构化字段）；pico-host 用 pino
-实现，Desktop main/relay/gateway 用 console adapter；CLI 的 `TerminalReporter` 明确是
-产品输出，不走 logger。禁止生产代码裸 `console.*`（白名单：CLI 输出、启动失败兜底）。
 
 ## 4. 配置与环境
 
