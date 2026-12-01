@@ -1,4 +1,4 @@
-import { IconButton, Button } from "../components.js";
+import { Button, IconButton } from "../ui/primitives.js";
 import { CircleAlert, FileDiff, GitBranch, RefreshCw } from "lucide-react";
 
 export type ReviewChangeSource = "staged" | "unstaged";

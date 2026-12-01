@@ -5,7 +5,7 @@ import { Dialog } from "@astryxdesign/core/Dialog";
 import { Pause, Play, Target, X } from "lucide-react";
 import { useRef, useState } from "react";
 import type { RuntimeGoal, RuntimeGoalSnapshot } from "@pico/protocol";
-import { TextAreaField, TextField } from "../ui-controls.js";
+import { TextAreaField, TextField } from "../ui/primitives.js";
 import { goalStatusLabel } from "./goal-control.js";
 import { costStatusLabels } from "../view-format.js";
 

@@ -23,7 +23,7 @@ export class ConfiguredSubagentOutputNotFoundError extends Error {
   }
 }
 
-export { childRecord, type ChildRecord } from "@pico/runtime/configured-subagent-record";
+export { childRecord, type ChildRecord } from "./configured-subagent-record.js";
 
 export interface ConfiguredSubagentParentRecordScope {
   readonly parentSessionId: string;

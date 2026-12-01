@@ -5,7 +5,7 @@ import type {
   KeybindingContext,
   KeybindingMap,
   KeybindingValue,
-} from "@pico/cli/keybindings-schema";
+} from "@pico/core/keybindings-schema";
 
 export type UserKeybindingConfig = KeybindingMap;
 

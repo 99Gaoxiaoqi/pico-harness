@@ -33,6 +33,10 @@
     gap: 8px;
     padding: 8px;
   }
+  /*
+   * Astryx chat 输入区把 white-space 设为 pre-wrap，提示文本必须覆盖回 normal
+   * 才不会继承输入框的排版；这是跨 Astryx 组件的样式约定。
+   */
   .composer-replacement span {
     white-space: normal !important;
   }

@@ -1,7 +1,8 @@
-import { CheckboxField } from "../ui-controls.js";
+import { CheckboxField } from "../ui/primitives.js";
 import { useEffect, useRef, useState } from "react";
 import type { RuntimeMemoryMetrics } from "@pico/protocol";
-import { Button, InlineNotice } from "../components.js";
+import { Button } from "../ui/primitives.js";
+import { InlineNotice } from "../components.js";
 import { useRuntime } from "../runtime-context.js";
 
 export function MemoryPolicySection() {

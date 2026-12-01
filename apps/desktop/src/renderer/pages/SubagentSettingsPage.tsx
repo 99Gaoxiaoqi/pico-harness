@@ -1,4 +1,4 @@
-import { SwitchField, TextField, TextAreaField, SelectField } from "../ui-controls.js";
+import { SwitchField, TextField, TextAreaField, SelectField } from "../ui/primitives.js";
 import {
   isSafeSubagentPresetId,
   MAX_SUBAGENT_PRESETS,
@@ -14,7 +14,8 @@ import {
 import { ArrowLeft, Bot, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Button, EmptyState, InlineNotice } from "../components.js";
+import { Button } from "../ui/primitives.js";
+import { EmptyState, InlineNotice } from "../components.js";
 import { requestConfirm } from "../confirm-dialog.js";
 import {
   createSubagentDraft,

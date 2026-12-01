@@ -315,6 +315,8 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：`tests/integration/engineering/export-surface.test.ts`：数量上限、每条 export 至少一个消费者（tests 计入）、新增需在 allowlist 中带理由。
 - **风险/规模**：误删根发行/打包/动态引用；先 `rg` 全部说明符与字符串，再删除。M。无产品决策。
 - **依赖/并行**：依赖 GOV-01（自引用解析）与 GOV-16（命令契约移动会改 CLI exports）；package-exports 串行（按包）。
+- **状态**：✅ 已完成（分支 `gov/w2-export-prune`）。按外部消费者（src/apps/tests/scripts，先 `rg` 全部说明符确认无动态拼接）裁剪 5 包：pico-host 211→151（本次删除 55 条：32 条零消费者 + 22 条仅包内自引用 + `file-index`；`glob-tool`/`runtime-web-search` 因跨 dist/src 名义类型不能混用而保留；`process-sandbox/backend` 因无依赖的打包校验夹具保留为窄入口）、runtime 122→110（删除 14 条并新增 `agent-graph` 域入口 1 条；`agent-graph-*` 8 个合并）、core 60→56、storage 26→27（删除 `atomic-memory-schema`；main 并行新增 `pico-paths`/`session-resolver`）、cli 88→27（删除 39 条：38 条零消费者 + `keybindings-schema` 内部 shim；其余 22 条随 GOV-16 2A 迁出）。包内可安全迁移的自引用改为相对导入；`provider/*`、`input/*`、`plugins/*` 经插件/测试确认保留并写入 allowlist。新增 `tests/integration/engineering/export-surface.test.ts` 与 `export-surface.baseline.json`，覆盖 5 包（数量上限、每条 export 至少一个外部消费者、新增/通配需 allowlist 理由）。
+- **GOV-15 消费者清单**（rebase 前的导入方文件数，含 barrel 再导出；GOV-15 执行时用 `rg` 复核）：`cli/session-resolver` 10、`cli/tui/commands/automation-commands` 2、`pico-host/agent-output-tool` 9、`goal-tools` 4、`plan-tools` 4、`session-task-tools` 3、`configured-subagent-output-store` 5、`configured-subagent-output-tool` 3、`mcp-client-types` 17、`product-skill-catalog` 6、`product-tool-registry` 51、`product-approval-diff` 1、`runtime/runtime-compaction-checkpoint` 18、`storage/session-summary` 4。
 
 ### GOV-15 删除 `@deprecated` 适配器
 
@@ -444,6 +446,18 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：CSS 检查脚本（十六进制颜色/`!important`/裸 px 字体字号上限，生成主题与现有 baseline 例外）；原语导入边界（页面不得直接 import Astryx Button）。
 - **风险/规模**：视觉回归；M。无产品决策（不新增深色模式）。
 - **依赖/并行**：无前置；renderer-ui 组，可与 GOV-20 并行（不同文件），与 GOV-24 串行（页面依赖原语）。
+- **状态**：✅ 已完成（2026-12-01，分支 `gov/w2-design-system`）。原语集中到
+  `renderer/ui/primitives.tsx`（Button/IconButton/TextField/TextAreaField/SelectField/
+  SwitchField/CheckboxField），`ui-controls.tsx` 删除，`components.tsx` 只保留产品组合；
+  59 个消费文件改导入。`styles.css` token 层新增 40 个语义 token，`ToolPanels.css`
+  139 处回退色值与 `styles.css` 38 处规则内色值全部 token 化；手写十六进制 353→188，
+  `!important` 16→15（`provider-discovery-toggle` 改回非 `!important` 的选择器，
+  其余 15 条均在 16 行内注明跨 Astryx 覆盖原因）。新增
+  `scripts/check-renderer-styles.mjs`（接入 `npm run lint`）+ baseline
+  `scripts/renderer-style-baseline.json`（裸色值 90、裸 px 字号、Astryx 直连 20 个文件，
+  只允许下降）+ `tests/integration/engineering/renderer-style-gate.test.ts`。
+  另修 Windows 上 `ELECTRON_RUN_AS_NODE=""` 导致 Electron 退化为 Node 的测试环境问题
+  （两个 Astryx 基线测试）。
 
 ### GOV-24 ConversationPage 拆分
 

@@ -45,7 +45,7 @@ import {
   type EngineDiagnostics,
   SILENT_ENGINE_DIAGNOSTICS,
 } from "./agent-engine-ports.js";
-import { sanitizeToolPairs } from "@pico/runtime/tool-message-pairs";
+import { sanitizeToolPairs } from "./tool-message-pairs.js";
 import type {
   FullCompactionPreview,
   FullCompactionRequest,
@@ -54,7 +54,7 @@ import type {
 import { recordRuntimeCompactionCheckpoint } from "@pico/runtime/runtime-compaction-checkpoint";
 import type { ContextBudget } from "@pico/runtime/context-budget";
 import { estimateMessagesTokens } from "@pico/runtime/context-budget";
-import { findSafeCompactionCut } from "@pico/runtime/safe-compaction-boundary";
+import { findSafeCompactionCut } from "./safe-compaction-boundary.js";
 import { withProviderCallContext } from "@pico/runtime";
 
 import { RecoveryManager } from "@pico/runtime/recovery";

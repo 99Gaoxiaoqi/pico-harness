@@ -1,5 +1,5 @@
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
-import { SelectField } from "../ui-controls.js";
+import { SelectField } from "../ui/primitives.js";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import {

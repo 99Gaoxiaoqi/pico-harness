@@ -4,7 +4,7 @@ import {
   CheckboxField,
   TextAreaField,
   SwitchField,
-} from "./ui-controls.js";
+} from "./ui/primitives.js";
 import { Dialog } from "@astryxdesign/core/Dialog";
 import {
   BrainCircuit,
@@ -18,7 +18,8 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Button, EmptyState, IconButton, InlineNotice } from "./components.js";
+import { Button, IconButton } from "./ui/primitives.js";
+import { EmptyState, InlineNotice } from "./components.js";
 import { requestConfirm } from "./confirm-dialog.js";
 import type {
   ProviderCredentialStatus,

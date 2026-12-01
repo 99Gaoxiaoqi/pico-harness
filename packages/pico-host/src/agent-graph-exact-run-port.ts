@@ -5,10 +5,7 @@ import type {
   AgentGraphRunLaunchState,
   StartExactAgentGraphRunInput,
 } from "@pico/runtime";
-import {
-  agentGraphInputMessageId,
-  inspectAgentGraphExactRun,
-} from "@pico/runtime/agent-graph-exact-run-inspection";
+import { agentGraphInputMessageId, inspectAgentGraphExactRun } from "@pico/runtime/agent-graph";
 import { canonicalizeWorkspacePath } from "@pico/storage/workspace-path";
 import type { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 

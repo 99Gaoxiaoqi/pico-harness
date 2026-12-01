@@ -16,13 +16,13 @@ import { isRuntimeRunLive, RuntimeRun } from "@pico/runtime/runtime-run";
 import {
   SqliteAgentGraphExactRunPort as PicoHostAgentGraphExactRunPort,
   type AgentGraphExactRunRuntimePort,
-} from "@pico/pico-host/agent-graph-exact-run-port";
+} from "./agent-graph-exact-run-port.js";
 
 export {
   agentGraphInputMessageId,
   agentGraphInputRuntimeEventId,
   inspectAgentGraphExactRun,
-} from "@pico/runtime/agent-graph-exact-run-inspection";
+} from "@pico/runtime/agent-graph";
 
 export type {
   AgentGraphExactRunIndeterminateReason,

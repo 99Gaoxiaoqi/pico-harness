@@ -1,4 +1,4 @@
-import { IconButton, Button } from "../components.js";
+import { Button, IconButton } from "../ui/primitives.js";
 import { GripVertical, PanelRightClose, PanelRightOpen, Pin, Plus, X } from "lucide-react";
 import {
   useEffect,

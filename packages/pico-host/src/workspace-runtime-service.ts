@@ -67,7 +67,7 @@ import {
   runWorkspaceBlobGcOnce as runStorageWorkspaceBlobGcOnce,
   type WorkspaceBlobGcResult,
 } from "@pico/storage/workspace-blob-gc";
-import type { AgentGraphApplicationService } from "@pico/runtime/agent-graph-service";
+import type { AgentGraphApplicationService } from "@pico/runtime/agent-graph";
 
 export interface DaemonRunExecutor {
   (input: {

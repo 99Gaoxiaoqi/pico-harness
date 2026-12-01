@@ -2,7 +2,7 @@ import "../../apps/desktop/src/renderer/layers.css";
 import { ChatLayout } from "@astryxdesign/core/Chat";
 import { Button } from "@astryxdesign/core/Button";
 import { Cpu, Folder } from "lucide-react";
-import { SelectField } from "../../apps/desktop/src/renderer/ui-controls.js";
+import { SelectField } from "../../apps/desktop/src/renderer/ui/primitives.js";
 import type { ComposerStatus } from "../../apps/desktop/src/renderer/conversation/types.js";
 import { createRoot } from "react-dom/client";
 import { useRef, useState } from "react";

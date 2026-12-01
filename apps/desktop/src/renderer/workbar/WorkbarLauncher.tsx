@@ -1,4 +1,4 @@
-import { Button } from "../components.js";
+import { Button } from "../ui/primitives.js";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 import {

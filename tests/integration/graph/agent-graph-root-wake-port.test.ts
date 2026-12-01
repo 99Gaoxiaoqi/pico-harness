@@ -6,7 +6,7 @@ import {
   AgentGraphRootWakeRuntimePort,
   renderRootWakePrompt,
   rootWakeState,
-} from "@pico/runtime/agent-graph-root-wake-port";
+} from "@pico/runtime/agent-graph";
 import type { StartExactAgentGraphRunInput } from "@pico/runtime";
 
 const identity = {

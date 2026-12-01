@@ -1,7 +1,8 @@
 import { CheckCircle2, Folder, FolderGit2, Plus, RefreshCw, ShieldCheck } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Button, EmptyState, WorkspaceModeCard } from "./components.js";
+import { Button } from "./ui/primitives.js";
+import { EmptyState, WorkspaceModeCard } from "./components.js";
 import { useRuntime } from "./runtime-context.js";
 import {
   workspaceDisplayName,

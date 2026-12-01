@@ -41,4 +41,4 @@ export {
   MAX_BASH_TIMEOUT_MS,
   resolveBashTimeoutMs,
 } from "@pico/pico-host/bash-tool";
-export { safeResolve } from "@pico/pico-host/file-tool-helpers";
+export { safeResolve } from "./file-tool-helpers.js";

@@ -15,7 +15,7 @@ import { CostTracker, type CostTrackerOptions } from "@pico/pico-host/cost-track
 import {
   PromptCachePrewarmCoordinator,
   withPromptCachePrewarm,
-} from "@pico/pico-host/product-prompt-cache-prewarm";
+} from "./product-prompt-cache-prewarm.js";
 
 /** Runtime-owned provider factory. Network configuration stays outside this assembly boundary. */
 export type RuntimeProviderFactory = (

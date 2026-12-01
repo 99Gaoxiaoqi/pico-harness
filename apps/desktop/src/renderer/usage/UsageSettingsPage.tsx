@@ -1,6 +1,5 @@
-import { Button } from "../components.js";
 import { TabList, Tab as AstryxTab } from "@astryxdesign/core/TabList";
-import { SelectField, TextField, CheckboxField } from "../ui-controls.js";
+import { Button, SelectField, TextField, CheckboxField } from "../ui/primitives.js";
 import { useMemo, useState, type ReactNode } from "react";
 import type { UsageActivity, UsageBreakdown, UsageCostStatus } from "@pico/protocol";
 import type { UsageView, WorkspaceView } from "../model.js";

@@ -16,10 +16,7 @@ import {
   intentIdFor,
   operatorIdFor,
 } from "@pico/core/agent-graph-identities";
-import {
-  AgentGraphReconciler,
-  deterministicAgentGraphIdentities,
-} from "@pico/runtime/agent-graph-reconciler";
+import { AgentGraphReconciler, deterministicAgentGraphIdentities } from "@pico/runtime/agent-graph";
 import { createBuiltinAgentGraphOperatorProfileCatalog } from "@pico/runtime";
 import type {
   AgentGraphRuntimePort,

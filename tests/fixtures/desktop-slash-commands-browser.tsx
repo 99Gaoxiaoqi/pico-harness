@@ -27,7 +27,7 @@ import {
 } from "../../apps/desktop/src/shared/command-policy.ts";
 import { applyConversationSettings } from "../../apps/desktop/src/renderer/conversation/conversation-settings.ts";
 import { ComposerModelPicker } from "../../apps/desktop/src/renderer/ComposerModelPicker.tsx";
-import { SelectField } from "../../apps/desktop/src/renderer/ui-controls.tsx";
+import { SelectField } from "../../apps/desktop/src/renderer/ui/primitives.tsx";
 import {
   ConversationComposer,
   type ConversationComposerHandle,

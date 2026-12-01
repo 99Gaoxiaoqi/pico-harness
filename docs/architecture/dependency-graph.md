@@ -240,6 +240,9 @@ God 组件：
 3. 外壳之间的 `desktop → cli` 值依赖已消除：命令契约与 UI-free 实现迁入
    `@pico/commands`，Desktop 不再依赖 CLI（ADR-0015 / GOV-16）。
 4. CLI → host 的 41 条声明需要区分“纯投影/类型”与“本地服务”，否则“瘦客户端”不可验证（GOV-17）。
-5. `pico-host` 的 211 个 subpath exports 使任何内部模块都成为公开面；35 个（含 tests/scripts）
-   无外部消费者，43 个 CLI subpath 同样无外部消费者（GOV-14）。
+5. `pico-host` 的 subpath exports 曾使任何内部模块都成为公开面；GOV-14 已按外部消费者裁剪：
+   pico-host 211→151、runtime 122→110（`agent-graph-*` 合并为 `runtime/agent-graph`）、core 60→56、
+   storage 26→27（GOV-17/18 新增路径与语义入口）、cli 88→27，并删除内部自引用 subpath（改为相对
+   导入）。`provider/*`、`input/*`、`plugins/*` 通配经插件/测试确认保留；导出预算由
+   `tests/integration/engineering/export-surface.test.ts` 守护。
 6. Renderer 的耦合中心是单 store 与两个 UI 抓包模块，不是文件数量（GOV-20/21/22/24）。

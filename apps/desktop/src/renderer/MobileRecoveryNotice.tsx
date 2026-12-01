@@ -1,5 +1,6 @@
 import { RefreshCw } from "lucide-react";
-import { Button, InlineNotice } from "./components.js";
+import { Button } from "./ui/primitives.js";
+import { InlineNotice } from "./components.js";
 
 /**
  * Startup recovery is silent by design; this is the only user-facing surface.

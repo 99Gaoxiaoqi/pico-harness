@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
-import { HttpMcpClient } from "@pico/pico-host/http-mcp-client";
-import { StdioMcpClient } from "@pico/pico-host/stdio-mcp-client";
+import { HttpMcpClient } from "./http-mcp-client.js";
+import { StdioMcpClient } from "./stdio-mcp-client.js";
 import type { McpClient, McpServerConfig } from "@pico/pico-host/mcp-client-types";
 import type { McpClientDiagnostics } from "./mcp-client-types.js";
 import {

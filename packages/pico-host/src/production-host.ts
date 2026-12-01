@@ -36,7 +36,7 @@ import {
 } from "./agent-runtime.js";
 import { currentRuntimeRun, RuntimeRun } from "./product-runtime-run.js";
 import type { AgentGraphRunLaunchState } from "@pico/runtime";
-import { inspectAgentGraphExactRun } from "@pico/runtime/agent-graph-exact-run-inspection";
+import { inspectAgentGraphExactRun } from "@pico/runtime/agent-graph";
 import type { PlanHandoff } from "@pico/runtime/plan-handoff";
 import { PlanCoordinator } from "@pico/runtime/plan-coordinator";
 import type { PlanProjection } from "@pico/core";
@@ -53,7 +53,7 @@ import {
   type CreateAgentGraphWorkspaceHostOptions,
   type ExecuteHostedAgentGraphRunInput,
 } from "./product-agent-graph-host.js";
-import { assertAgentGraphRootRunSettled } from "@pico/runtime/agent-graph-root-run-settlement";
+import { assertAgentGraphRootRunSettled } from "@pico/runtime/agent-graph";
 import { createSessionRuntime } from "./session-runtime.js";
 import type {
   WorkspaceRunContext,
@@ -128,7 +128,7 @@ import { BrowserAgentCommandBroker } from "./browser-agent-command-broker.js";
 import { ClientCapabilityCommandBroker } from "./client-capability-command-broker.js";
 import { loadDesktopClientToken } from "./desktop-client-token.js";
 import { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
-import type { AgentGraphApplicationService } from "@pico/runtime/agent-graph-service";
+import type { AgentGraphApplicationService } from "@pico/runtime/agent-graph";
 import type { AgentGraph } from "@pico/core/agent-graph-contracts";
 import { AGENT_GRAPH_SUPERVISOR_TOOL_NAMES } from "./agent-graph-tools.js";
 import { PluginRuntimeSnapshotRegistry } from "./plugins/plugin-runtime-snapshot-registry.js";

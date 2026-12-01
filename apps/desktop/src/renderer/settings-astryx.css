@@ -266,3 +266,15 @@
   gap: 8px;
   justify-content: flex-end;
 }
+
+/*
+ * `.settings-field` is an unlayered grid, so this seam must be unlayered too and
+ * use the compound selector instead of `!important` to win on specificity.
+ */
+.settings-field.provider-discovery-toggle {
+  display: flex;
+  min-height: 39px;
+  align-items: center;
+  align-self: end;
+  padding: 0 2px;
+}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Button } from "./components.js";
+import { Button } from "./ui/primitives.js";
 import "./ExperienceDrawer.css";
 
 /** A local detail surface: the conversation and its composer stay mounted underneath. */

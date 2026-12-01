@@ -1,4 +1,3 @@
-import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import {
   AlertTriangle,
   Check,
@@ -9,74 +8,11 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { Children, isValidElement, type ComponentProps, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Button } from "./ui/primitives.js";
 import type { CapabilityView, WorkspaceMode } from "./model.js";
 
-type AstryxButtonProps = ComponentProps<typeof AstryxButton>;
-
-/** Astryx props are exact-optional; drop absent native props instead of forwarding undefined. */
-const withoutUndefined = <T,>(props: object): T =>
-  Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as T;
-
-export function IconButton({
-  label,
-  children,
-  disabled,
-  className = "icon-button",
-  ...props
-}: ComponentProps<"button"> & { readonly label: string }) {
-  return (
-    <AstryxButton
-      {...withoutUndefined<AstryxButtonProps>(props)}
-      type={props.type ?? "button"}
-      label={label}
-      className={className}
-      variant="ghost"
-      isIconOnly
-      icon={children}
-      isDisabled={disabled ?? false}
-      tooltip={label}
-    />
-  );
-}
-
-export function Button({
-  variant = "secondary",
-  className = "",
-  children,
-  disabled,
-  ...props
-}: ComponentProps<"button"> & {
-  readonly variant?: "primary" | "secondary" | "quiet" | "danger";
-}) {
-  return (
-    <AstryxButton
-      {...withoutUndefined<AstryxButtonProps>(props)}
-      type={props.type ?? "button"}
-      label={props["aria-label"] ?? nodeLabel(children) ?? props.title ?? "操作"}
-      variant={variant === "quiet" ? "ghost" : variant === "danger" ? "destructive" : variant}
-      isDisabled={disabled ?? false}
-      size="lg"
-      className={`button button--${variant} ${className}`.trim()}
-    >
-      {children}
-    </AstryxButton>
-  );
-}
-
-function nodeLabel(children: ReactNode): string | undefined {
-  const text = Children.toArray(children)
-    .map((child) => {
-      if (typeof child === "string" || typeof child === "number") return String(child);
-      return isValidElement<{ children?: ReactNode }>(child)
-        ? (nodeLabel(child.props.children) ?? "")
-        : "";
-    })
-    .join("")
-    .trim();
-  return text || undefined;
-}
-
+/** Product compositions built on the design-system primitives in `ui/primitives`. */
 export function EmptyState({
   icon = <Circle aria-hidden="true" />,
   title,

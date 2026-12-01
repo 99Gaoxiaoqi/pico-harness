@@ -323,8 +323,9 @@ TUI 不装配 Agent 内核；`architecture-invariants.test.ts` 的 D14 锁定这
 5. **桌面 Renderer 由单 store 走向域组合（GOV-20 phase A）**：`runtime.ts` 4,120 行，仅保留
    连接/数据/错误与域编排；pending-send/文件草稿（`usePendingSendActions.ts`）与
    Provider/config（`useProviderActions.ts`，纯状态机在 `provider-config-state.ts`）已移出；
-   44 个 hooks 与 17 个消费模块的对外字段保持不变。`ConversationPage.tsx` 2,134 行；共享 UI
-   原语集中在 `components.tsx`(35 个消费) 与 `ui-controls.tsx`(24 个消费)。
+   44 个 hooks 与 17 个消费模块的对外字段保持不变。`ConversationPage.tsx` 2,134 行；设计系统
+   原语集中在 `ui/primitives.tsx`（Button/IconButton/TextField/TextArea/Select/Switch/Checkbox），
+   产品组合仍按域放置（`components.tsx` 的 CapabilityList/WorkspaceMode\*）。
 6. **文档漂移已修复（GOV-32，2026-11-30）**：错误的 `pico-package-boundaries.*` 冻结图已删除；
    `01/02/04/05/13/18` 等文档标题下已补“旧 `src/` → 当前包”对照；ARCHITECTURE §3/§13 与
    [`dependency-graph.md`](./dependency-graph.md) 对齐。超时白名单的 legacy 路径仍由 GOV-01 处理。

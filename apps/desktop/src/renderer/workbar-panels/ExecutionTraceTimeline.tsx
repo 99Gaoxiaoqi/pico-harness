@@ -1,5 +1,5 @@
 import { experienceManagementHref } from "../experience-management-route.js";
-import { Button, IconButton } from "../components.js";
+import { Button, IconButton } from "../ui/primitives.js";
 import { useEffect, useId, useState, memo } from "react";
 import { Check, ChevronDown, ChevronRight, Copy } from "lucide-react";
 import type {

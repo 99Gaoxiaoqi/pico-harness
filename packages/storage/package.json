@@ -114,10 +114,6 @@
       "types": "./dist/sqlite/file-history-manifest-store.d.ts",
       "import": "./dist/sqlite/file-history-manifest-store.js"
     },
-    "./sqlite/atomic-memory-schema": {
-      "types": "./dist/sqlite/atomic-memory-schema.d.ts",
-      "import": "./dist/sqlite/atomic-memory-schema.js"
-    },
     "./sqlite/sqlite-memory-item-store": {
       "types": "./dist/sqlite/sqlite-memory-item-store.d.ts",
       "import": "./dist/sqlite/sqlite-memory-item-store.js"

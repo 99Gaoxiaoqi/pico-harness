@@ -6,7 +6,7 @@ import { setImmediate as waitForImmediate } from "node:timers/promises";
 import test, { type TestContext } from "node:test";
 
 import { createRuntimeRequest } from "../../../packages/protocol/src/index.js";
-import type { AgentGraphApplicationService } from "@pico/runtime/agent-graph-service";
+import type { AgentGraphApplicationService } from "@pico/runtime/agent-graph";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import type { WorkspaceTaskRuntime } from "@pico/pico-host/workspace-task-runtime";
 
