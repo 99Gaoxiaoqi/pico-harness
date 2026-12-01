@@ -685,15 +685,21 @@ test("媒体定稿拒绝越界/超限/假引用，保留文字；pure media 与 
   );
 });
 
-test("Markdown 内嵌图片登记短引用，历史重建幂等且保留原始 Provider 消息", async (t) => {
+test("Markdown 内嵌图片由 host 写入前登记短引用，storage 只持久化结构化引用", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "pico-inline-media-"));
-  const store = new SqliteRuntimeEventStore({ storageRoot: root });
+  await mkdir(join(root, "workspace"));
+  const workspace = await realpath(join(root, "workspace"));
+  const options = {
+    persistence: true,
+    picoHome: join(root, "home"),
+    runtimePort: createEngineRuntimePort(),
+  };
+  const session = new Session("inline-media", workspace, options);
   t.after(async () => {
-    await store.close();
+    await session.close();
     await rm(root, { recursive: true, force: true });
   });
-  const sessionId = "inline-media";
-  const { ownerFence } = await initializeRuntimeEventOwner(store, { sessionId, workDir: root });
+  await session.recover();
   const uri = `data:image/png;base64,${png.toString("base64")}`;
   const content = `\`![代码](${uri})\`\n\n> 说明\n> ![generated image 1](${uri})\n\n- 列表说明\n  ![列表图片](${uri})\n\n[普通链接](${uri})\n\n\`\`\`md\n![代码](${uri})\n\`\`\``;
   const message = {
@@ -701,69 +707,105 @@ test("Markdown 内嵌图片登记短引用，历史重建幂等且保留原始 P
     content,
     providerData: { signedReplay: "untouched" },
   };
-  const event = {
-    schemaVersion: 2 as const,
-    eventId: "inline",
-    sessionId,
-    invocationId: "inline",
-    runId: "inline-run",
-    turnId: "inline-turn",
-    at: new Date().toISOString(),
-    partial: false,
-    visibility: "model" as const,
-    kind: "message.committed" as const,
-    data: { message },
-  };
-  await store.append(event, { ownerFence });
-  const repository = new SqliteSessionWorkbarRepository({ storageRoot: root });
-  const first = await store.readTranscriptProjectionPage({ sessionId, maxBytes: 1024 * 1024 });
-  const item = first.items[0]!.payload as { content: string; media: RuntimeMediaReference[] };
-  assert.equal(item.media.length, 1);
-  assert.equal(item.media[0]!.alt, "generated image 1");
-  assert.ok(item.content.includes(`> ![generated image 1](${item.media[0]!.source})`));
-  assert.ok(item.content.includes(`\`![代码](${uri})\``));
-  assert.ok(item.content.includes(`  ![列表图片](${item.media[0]!.source})`));
-  assert.ok(item.content.includes(`[普通链接](${uri})`));
-  assert.ok(item.content.includes(`\`\`\`md\n![代码](${uri})`));
-  const chunk = repository.readArtifactChunk({ sessionId, artifactId: item.media[0]!.artifactId });
+  await session.commitMessageOnce("inline", message);
+  const canonical = await session.runtimeEventStore!.readSessionEvent(session.id, "inline");
+  assert.equal(canonical?.event.kind, "message.committed");
+  if (canonical?.event.kind !== "message.committed") throw new Error("message not durable");
+  const saved = canonical.event.data.message;
+  assert.ok(!saved.content.includes("data:image/"), "写入前内嵌图片已替换为短引用");
+  const refs = saved.providerData?.["picoMedia"] as RuntimeMediaReference[];
+  assert.equal(refs.length, 1);
+  assert.equal(refs[0]!.alt, "generated image 1");
+  assert.equal(saved.providerData?.["signedReplay"], "untouched");
+  assert.ok(saved.content.includes(`> ![generated image 1](${refs[0]!.source})`));
+
+  const repository = new SqliteSessionWorkbarRepository({
+    storageRoot: session.runtimeStorageRoot,
+  });
+  const first = await session.runtimeEventStore!.readTranscriptProjectionPage({
+    sessionId: session.id,
+    maxBytes: 1024 * 1024,
+  });
+  const item = first.items.find((record) =>
+    JSON.stringify(record.payload).includes("generated image 1"),
+  )!.payload as { content: string; media: RuntimeMediaReference[] };
+  assert.deepEqual(item.media, refs);
+  const chunk = repository.readArtifactChunk({
+    sessionId: session.id,
+    artifactId: refs[0]!.artifactId,
+  });
   assert.deepEqual(Buffer.from(chunk.contentBase64, "base64"), png);
-  const revision = repository.queryArtifacts({ sessionId }).revision;
-  const database = new DatabaseSync(operationalDatabasePath(root));
+  const revision = repository.queryArtifacts({ sessionId: session.id }).revision;
+  const database = new DatabaseSync(operationalDatabasePath(session.runtimeStorageRoot));
   try {
     database
       .prepare(
         "UPDATE runtime_transcript_projection_state SET projector_version = 10 WHERE session_id = ?",
       )
-      .run(sessionId);
+      .run(session.id);
   } finally {
     database.close();
   }
-  const recovered = await store.readTranscriptProjectionPage({ sessionId, maxBytes: 1024 * 1024 });
-  assert.deepEqual(recovered.items[0]!.payload, item);
-  assert.equal(repository.queryArtifacts({ sessionId }).revision, revision);
-  const canonical = (await store.readSession(sessionId)).find(
-    (entry) => entry.eventId === event.eventId,
-  )!;
-  assert.equal(canonical.kind, "message.committed");
-  if (canonical.kind === "message.committed") assert.deepEqual(canonical.data.message, message);
-
-  await store.append(
-    {
-      ...event,
-      eventId: "invalid",
-      turnId: "invalid",
-      data: {
-        message: {
-          role: "assistant",
-          content: `![错误格式](data:image/jpeg;base64,${png.toString("base64")})\n![SVG](data:image/svg+xml;base64,PHN2Zy8+)\n![超限](data:image/png;base64,${Buffer.alloc(2 * 1024 * 1024 + 1).toString("base64")})`,
-        },
-      },
-    },
-    { ownerFence },
+  const recovered = await session.runtimeEventStore!.readTranscriptProjectionPage({
+    sessionId: session.id,
+    maxBytes: 1024 * 1024,
+  });
+  assert.deepEqual(
+    recovered.items.find((record) => JSON.stringify(record.payload).includes("generated image 1"))!
+      .payload,
+    item,
   );
-  const invalid = await store.readTranscriptProjectionPage({ sessionId, maxBytes: 1024 * 1024 });
+  assert.equal(repository.queryArtifacts({ sessionId: session.id }).revision, revision);
+
+  await session.commitMessageOnce("invalid", {
+    role: "assistant",
+    content: `![错误格式](data:image/jpeg;base64,${png.toString("base64")})\n![SVG](data:image/svg+xml;base64,PHN2Zy8+)\n![超限](data:image/png;base64,${Buffer.alloc(2 * 1024 * 1024 + 1).toString("base64")})`,
+  });
+  const invalid = await session.runtimeEventStore!.readTranscriptProjectionPage({
+    sessionId: session.id,
+    maxBytes: 1024 * 1024,
+  });
   const failed = invalid.items.at(-1)!.payload as { content: string; media?: unknown[] };
   assert.ok(!failed.media?.length);
   assert.ok(failed.content.length < 200);
-  assert.equal(repository.queryArtifacts({ sessionId }).revision, revision);
+  assert.equal(repository.queryArtifacts({ sessionId: session.id }).revision, revision);
+
+  // Storage no longer parses Markdown: an unprepared raw event keeps its data URI
+  // and gains no media reference, proving the projector only persists structured refs.
+  const rawRoot = await mkdtemp(join(tmpdir(), "pico-inline-media-raw-"));
+  const rawStore = new SqliteRuntimeEventStore({ storageRoot: rawRoot });
+  try {
+    const sessionId = "raw-inline-media";
+    const { ownerFence } = await initializeRuntimeEventOwner(rawStore, {
+      sessionId,
+      workDir: root,
+    });
+    const rawContent = `![原始](${uri})`;
+    await rawStore.append(
+      {
+        schemaVersion: 2,
+        eventId: "raw",
+        sessionId,
+        invocationId: "raw",
+        runId: "raw-run",
+        turnId: "raw-turn",
+        at: new Date().toISOString(),
+        partial: false,
+        visibility: "model",
+        kind: "message.committed",
+        data: { message: { role: "assistant", content: rawContent } },
+      },
+      { ownerFence },
+    );
+    const raw = await rawStore.readTranscriptProjectionPage({
+      sessionId,
+      maxBytes: 1024 * 1024,
+    });
+    const rawItem = raw.items[0]!.payload as { content: string; media?: unknown[] };
+    assert.equal(rawItem.content, rawContent);
+    assert.equal(rawItem.media, undefined);
+  } finally {
+    await rawStore.close();
+    await rm(rawRoot, { recursive: true, force: true });
+  }
 });

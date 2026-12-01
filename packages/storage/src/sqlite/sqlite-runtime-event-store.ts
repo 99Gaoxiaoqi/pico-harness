@@ -2,7 +2,6 @@ import { readGoalEvidenceRunSlice } from "./goal-evidence-query.js";
 import { errorMessage } from "@pico/core/errors";
 import { isRecord } from "@pico/core/json";
 import type { GoalEvidenceRunSlice } from "../goal-evidence-contracts.js";
-import { projectInlineMessageMedia } from "./markdown-inline-media.js";
 import { projectSessionMedia } from "./sqlite-session-workbar-repository.js";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -2288,25 +2287,17 @@ export class SqliteRuntimeEventStore {
     const agentGraphPresentation = presentationRunId
       ? this.isInternalAgentGraphRunLocked(event.sessionId, presentationRunId, event)
       : { internal: false, hidesUserInput: false };
-    let projectedEvent = event;
     let media: readonly Record<string, unknown>[] = [];
     if (event.kind === "message.committed") {
-      const recovered = projectInlineMessageMedia(
+      media = projectSessionMedia(
         this.lease.database,
         event.sessionId,
-        event.data.message,
-        projectSessionMedia(
-          this.lease.database,
-          event.sessionId,
-          event.data.message.providerData?.["picoMedia"],
-          event.runId.startsWith(RUNTIME_FORK_BOOTSTRAP_RUN_PREFIX),
-        ),
+        event.data.message.providerData?.["picoMedia"],
+        event.runId.startsWith(RUNTIME_FORK_BOOTSTRAP_RUN_PREFIX),
       );
-      projectedEvent = { ...event, data: { ...event.data, message: recovered.message } };
-      media = recovered.media;
     }
     const mutations = transcriptMutationsForEvent(
-      projectedEvent,
+      event,
       sequence,
       agentGraphPresentation,
       (itemId) => this.readCurrentTranscriptItemLocked(event.sessionId, itemId),

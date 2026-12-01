@@ -18,7 +18,7 @@
 | DEV-07 | 边界   | （已治理）CLI 保持瘦客户端：投影迁 `transcript-replica`、路径/会话目录/信任下沉 storage、`FileIndex` 归 CLI；仅 connection/types allowlist | 高     | GOV-17（ADR-0016）          |
 | DEV-08 | 边界   | 外壳导入执行内核工具（`runtime/deadline` 等）                                                                                              | 中     | GOV-08                      |
 | DEV-09 | 边界   | remote-gateway 直接依赖 host 具体服务而非端口                                                                                              | 中     | GOV-17                      |
-| DEV-10 | 边界   | storage 依赖 `marked` 并发布 workbar artifact                                                                                              | 中     | GOV-18                      |
+| DEV-10 | 边界   | 已收敛：storage 不再依赖 `marked`，解析归 runtime 纯函数、发布归 host                                                                      | 中     | GOV-18                      |
 | DEV-11 | 契约   | `finishReason` 在 core 是自由字符串，runtime 比较 SDK 字面量                                                                               | 中     | GOV-27                      |
 | DEV-12 | 内聚   | pico-host 混放 25 个 `desktop-*` 服务（14.9k 行）与通用 host 能力                                                                          | 中     | GOV-25                      |
 | DEV-13 | 命名   | `input/` 同时表示用户配置与文档输入                                                                                                        | 低     | GOV-30                      |
@@ -149,16 +149,16 @@ GOV-17 决策方案 A（瘦客户端）。落地：
 Electron”，进一步复用（微信/企微适配器）会被 host 具体模块限制。
 **目标**：网关只依赖 `RuntimeClient` 端口 + protocol；host 在组合根注入具体实现。
 
-### DEV-10 storage 吸收内容/UI 语义（中，P3/P4）
+### DEV-10 storage 吸收内容/UI 语义（已收敛，GOV-18）
 
-- `storage/package.json` 依赖 `marked`；
-- `sqlite/markdown-inline-media.ts` 解析 Markdown 并调用
-  `sqlite-session-workbar-repository.publishArtifactSnapshotLocked`；
-- `sqlite-session-workbar-repository.ts`（42KB）同时是 workbar 状态与 artifact 快照发布者。
-
-持久化层负责 schema/事务是合理的；Markdown 解析与 artifact 发布策略不属于数据访问。
-**目标**：Markdown→媒体引用投影移到 core/runtime 纯函数；storage 只接收结构化引用；
-artifact 发布归 host；删除 storage 的 `marked` 依赖。
+- 原状：`storage/package.json` 依赖 `marked`；`sqlite/markdown-inline-media.ts` 解析 Markdown
+  并调用 `sqlite-session-workbar-repository.publishArtifactSnapshotLocked`；workbar repository
+  同时是 workbar 状态与 artifact 快照发布者。
+- 现状：Markdown→媒体引用投影移到 `runtime/inline-message-media.ts` 纯函数，host 在写入前
+  运行并发布 artifact；storage 只持久化结构化 `RuntimeMediaReference`，`marked` 依赖已删除。
+  artifact 的原子写实现仍留在 workbar repository，由 host 经 `publishArtifactSnapshot` 调用。
+- 防回归：`tests/integration/engineering/storage-content-boundary.test.ts` 锁定 storage 的
+  import 白名单（仅相对路径、`node:`、`@pico/core` 与自身包）。
 
 ## 2. 契约与命名
 
