@@ -1,4 +1,4 @@
-import { ERROR_CATEGORY_PROFILES, type ErrorCategory } from "@pico/core";
+import { ERROR_CATEGORY_PROFILES, type ErrorCategory } from "@pico/core/errors";
 
 /**
  * Remote wire code → core category (ADR-0017).

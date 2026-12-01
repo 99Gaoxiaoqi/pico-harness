@@ -93,7 +93,7 @@ export function isTruncatedFinishReason(value: unknown): boolean {
 /** The provider reports an abnormal terminal state that must surface as a failure. */
 export function isFailedFinishReason(value: unknown): boolean {
   const reason = normalizeFinishReason(value);
-  return reason === "error" || reason === "interrupted" || reason === "other";
+  return reason === "error" || reason === "interrupted";
 }
 
 /** Locally produced metadata only: never include remote messages, bodies or arbitrary headers. */

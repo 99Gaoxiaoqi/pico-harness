@@ -324,7 +324,7 @@ export class AiSdkProvider implements LLMProvider {
           const result = await generateText(request);
           const finishReason = normalizeFinishReason(result.finishReason);
           responseDiagnostic = { ...responseDiagnostic, finishReason };
-          if (isFailedFinishReason(finishReason)) {
+          if (finishReason === "error" || finishReason === "interrupted") {
             failureCategory =
               finishReason === "error" ? "rejected_completion" : "incomplete_stream";
             throw new Error("Model response failed");
@@ -441,7 +441,7 @@ export class AiSdkProvider implements LLMProvider {
           else if (chunk.type === "finish") {
             const finishReason = normalizeFinishReason(chunk.finishReason);
             responseDiagnostic = { ...responseDiagnostic, finishReason };
-            if (isFailedFinishReason(finishReason)) {
+            if (isFailedFinishReason(finishReason) || finishReason === "other") {
               failureCategory =
                 finishReason === "error" || responseDiagnostic.rawFinishReason === "error"
                   ? "rejected_completion"

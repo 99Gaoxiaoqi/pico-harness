@@ -115,7 +115,7 @@ test("finishReason 归一化覆盖 SDK 别名与失败状态", () => {
   assert.equal(isTruncatedFinishReason(undefined), false);
   assert.equal(isFailedFinishReason("error"), true);
   assert.equal(isFailedFinishReason("interrupted"), true);
-  assert.equal(isFailedFinishReason("other"), true);
+  assert.equal(isFailedFinishReason("other"), false);
   assert.equal(isFailedFinishReason("stop"), false);
   assert.equal(isFailedFinishReason("unknown"), false);
 });

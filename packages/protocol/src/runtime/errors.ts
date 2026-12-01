@@ -1,6 +1,6 @@
 // Protocol error identities and construction shared by transport and domain boundaries.
 
-import { ERROR_CATEGORY_PROFILES, type ErrorCategory } from "@pico/core";
+import { ERROR_CATEGORY_PROFILES, type ErrorCategory } from "@pico/core/errors";
 
 export const RUNTIME_ERROR_CODES = {
   INVALID_JSON: "INVALID_JSON",
