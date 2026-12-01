@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  credentialRefForProvider,
-  parseProviderCredentialRef,
-} from "@pico/core/provider-identity";
+import { credentialRefForProvider, parseProviderCredentialRef } from "@pico/core/provider-identity";
 
 test("credential vault only accepts the current provider-scoped reference", () => {
   const current = credentialRefForProvider({

@@ -10,10 +10,7 @@ import {
   type CompactionEvidenceResolver,
 } from "./compaction-handoff-evidence.js";
 import { randomUUID } from "node:crypto";
-import {
-  computeCheckpointSourceDigest,
-  type RuntimeMemoryExtractionBoundary,
-} from "@pico/core";
+import { computeCheckpointSourceDigest, type RuntimeMemoryExtractionBoundary } from "@pico/core";
 import type {
   FullCompactionPreview,
   FullCompactionRequest,

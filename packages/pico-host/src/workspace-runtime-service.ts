@@ -522,10 +522,7 @@ export class WorkspaceRuntimeService implements DisposableLocalRuntimeService {
       preparedId &&
       durablePrepared &&
       !runtime.getRun(preparedId) &&
-      !(
-        durablePrepared.status === "failed" &&
-        durablePrepared.error === interruptedDaemonRunError
-      )
+      !(durablePrepared.status === "failed" && durablePrepared.error === interruptedDaemonRunError)
     )
       return runPayload(workspaceRunSnapshot(durablePrepared));
     const start = this.foregroundRunStarter(runtime, input, durablePrepared);

@@ -252,10 +252,8 @@ test("production checkpoint commit rejects forged provenance and fork derives re
   const { createSessionForkRuntimePort } =
     await import("@pico/pico-host/session-fork-runtime-port-adapter");
   const { bindToolResultArchiveReader } = await import("@pico/runtime/tool-result-archive");
-  const {
-    attachCompactionEvidenceSources,
-    compactionSummarySha256,
-  } = await import("@pico/runtime/runtime-compaction-checkpoint");
+  const { attachCompactionEvidenceSources, compactionSummarySha256 } =
+    await import("@pico/runtime/runtime-compaction-checkpoint");
   const port = createSessionForkRuntimePort();
   const store = source.runtimeEventStore!;
   const bootstrap = {

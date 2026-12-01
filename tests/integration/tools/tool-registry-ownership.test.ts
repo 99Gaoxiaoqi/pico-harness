@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { McpConnectionManager } from "@pico/pico-host/mcp-connection-manager";
-import {
-  mcpToolNameMayBelongToServer,
-  qualifyMcpToolName,
-} from "@pico/runtime-host/mcp-protocol";
+import { mcpToolNameMayBelongToServer, qualifyMcpToolName } from "@pico/runtime-host/mcp-protocol";
 import type { McpClient } from "@pico/pico-host/mcp-client-types";
 import type { BaseTool } from "@pico/pico-host/tool-registry-contract";
 import { createToolRegistrationOwner, ToolRegistry } from "@pico/pico-host/tool-registry";

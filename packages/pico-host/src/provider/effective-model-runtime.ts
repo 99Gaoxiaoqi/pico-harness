@@ -5,10 +5,7 @@ import {
   CredentialNotFoundError,
   type CredentialVault,
 } from "./credential-vault.js";
-import {
-  credentialRefForProvider,
-  normalizeProviderEndpoint,
-} from "@pico/core/provider-identity";
+import { credentialRefForProvider, normalizeProviderEndpoint } from "@pico/core/provider-identity";
 import {
   loadModelRouter,
   type ModelProviderConfig,

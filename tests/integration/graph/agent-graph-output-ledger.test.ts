@@ -14,10 +14,7 @@ import {
 import { RuntimeEventStoreOwnerFenceError } from "@pico/storage/runtime-event-store-contracts";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import { RuntimeEventDecodeError, decodeRuntimeEvent } from "@pico/storage/runtime-event";
-import {
-  agentOutputFingerprint,
-  agentOutputIdempotencyKey,
-} from "@pico/runtime/agent-output-tool";
+import { agentOutputFingerprint, agentOutputIdempotencyKey } from "@pico/runtime/agent-output-tool";
 import type { GraphOperatorActivationContext } from "@pico/core/agent-output-contracts";
 
 const ACTIVATION: GraphOperatorActivationContext = {

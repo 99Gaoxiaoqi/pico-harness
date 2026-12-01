@@ -11,10 +11,7 @@ import {
   CredentialNotFoundError,
   type CredentialVault,
 } from "@pico/pico-host/provider/credential-vault";
-import {
-  credentialRefForProvider,
-  type CredentialRef,
-} from "@pico/core/provider-identity";
+import { credentialRefForProvider, type CredentialRef } from "@pico/core/provider-identity";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { runWorkspaceDoctor } from "@pico/pico-host/workspace-doctor";
 import { StorageDoctor } from "@pico/pico-host/storage-doctor";

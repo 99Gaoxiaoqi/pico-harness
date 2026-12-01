@@ -38,7 +38,10 @@ function fixture(context: GraphOperatorActivationContext | null = ACTIVATION) {
   };
   return {
     commits,
-    tool: createAgentOutputTool<ToolExecutionContext>({ getActivationContext: () => context ?? undefined, port }),
+    tool: createAgentOutputTool<ToolExecutionContext>({
+      getActivationContext: () => context ?? undefined,
+      port,
+    }),
   };
 }
 
