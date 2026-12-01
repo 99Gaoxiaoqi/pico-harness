@@ -10,7 +10,7 @@ import {
 } from "@pico/runtime/configured-subagent-output-store";
 import { WebSearchTool } from "@pico/pico-host/web-tools";
 import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
-import { GraphManagedGitTool, resolveNativeWebSearchCapability } from "@pico/runtime";
+import { resolveNativeWebSearchCapability } from "@pico/runtime";
 import {
   DEFAULT_WEB_SEARCH_SETTINGS,
   guardNativeSearchRequests,
@@ -37,8 +37,6 @@ import {
   buildChildAgentSafetyMiddleware,
 } from "@pico/pico-host/child-agent-policy";
 import { type AtomicMemoryLifecycle } from "@pico/runtime";
-import { createAgentSwarmStatusTool } from "@pico/runtime/agent-swarm-status-tool";
-import { AGENT_SWARM_SUPERVISOR_TOOL_NAMES } from "@pico/core/agent-graph-tool-names";
 import { isPlanGraphWaiting, reconcilePlanExecution } from "./product-plan-execution-recovery.js";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -82,12 +80,9 @@ import { WorkspaceRoots, workspaceAccessesFromCall } from "@pico/pico-host/works
 import type { DefaultToolRegistryOptions } from "@pico/pico-host/default-registry";
 import { FetchURLTool } from "@pico/pico-host/web-tools";
 import {
-  AGENT_GRAPH_SUPERVISOR_TOOL_NAMES,
-  createAgentGraphSupervisorTools,
   type AgentGraphRootToolContext,
   type AgentGraphSupervisorToolPort,
 } from "@pico/pico-host/agent-graph-tools";
-import { createAgentOutputTool } from "@pico/runtime/agent-output-tool";
 import type {
   AgentOutputCommitPort,
   GraphOperatorActivationContext,
@@ -96,36 +91,12 @@ import { CostTracker, type CostTrackerOptions } from "@pico/pico-host/cost-track
 import type { ModelRouter } from "@pico/pico-host/provider/model-router";
 import { Tracer } from "@pico/pico-host/trace";
 import { logger } from "@pico/pico-host/logger";
-import { ExecutionLearningRuntime } from "./execution-learning-runtime.js";
+import { AgentMemoryWiring } from "./agent-runtime-memory-wiring.js";
 import {
-  TaskExperienceRuntime,
-  canonicalTaskArguments,
-  type TaskExperienceRuntimeOptions,
-} from "./task-experience-runtime.js";
-import { ExperienceFeedbackRuntime } from "./experience-feedback-runtime.js";
-import type { ExperienceDiagnostic } from "@pico/core";
-import { raceWithDeadlineReject } from "@pico/core/async";
-import {
-  taskExperienceRecallTargets,
-  searchTaskExperienceCases,
-  type ReviewedExperienceTarget,
-} from "./task-experience-recall.js";
-import {
-  validateSpreadsheetTaskExperience,
-  taskInputArtifactIds,
-  spreadsheetInputHasFiniteNumbers,
-} from "./task-experience-validation.js";
-import { readSessionInputArtifact } from "./session-input-attachments.js";
-import { executionLearningHost } from "./execution-learning-host.js";
-import {
-  createExecutionLearningIO,
-  executionLearningRecallTargets,
-  executionClaimMatches,
-} from "./execution-learning-recall.js";
-import {
-  getExecutionLearningWorker,
-  type ExecutionLearningWorkerOptions,
-} from "./execution-learning-worker.js";
+  attachGraphBoundPlanExecution,
+  registerAgentGraphTools,
+} from "./agent-runtime-graph-wiring.js";
+import { type ExecutionLearningWorkerOptions } from "./execution-learning-worker.js";
 import { RuntimeEventStoreIntegrityError } from "@pico/storage/runtime-event-store-contracts";
 import {
   globalApprovalManager,
@@ -308,30 +279,9 @@ import type {
   RuntimeLifecycleEvent,
 } from "@pico/runtime/runtime-contract";
 import {
-  AtomicMemoryContextBuilder,
-  ATOMIC_MEMORY_CONTEXT_LIMITS,
-} from "@pico/runtime/atomic-memory/context-builder";
-import {
-  createMemoryRecallTrace,
-  MemoryRecallRequestTracker,
-  createCaseRecallTrace,
-  memoryRecallCaseSelectedItem,
-} from "@pico/runtime";
-import { resolveMemoryRecallQuery } from "./memory-recall-query.js";
-import type { MemoryRecallTrace } from "@pico/core";
-import {
-  buildMemorySearchTool,
-  buildMemoryTriggerTools,
-} from "@pico/pico-host/memory-trigger-tools";
-import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
-import {
-  AtomicMemoryRuntime,
   ProviderAtomicMemoryModel,
-  atomicMemoryDatabasePath,
-  captureAtomicMemoryAdmission,
   type AtomicMemoryModelLease,
 } from "@pico/pico-host/atomic-memory-runtime";
-import type { RuntimeMemoryExtractionBoundary } from "@pico/core";
 export type {
   RunAgentCliOptions,
   RunAgentCliResult,
@@ -1048,35 +998,8 @@ export async function executeAgentRuntime(
   let ownedUsageStore: SqliteRuntimeControlStore | undefined;
   let ownsMcpManager = false;
   let cleanupMcpManager: McpConnectionManager | undefined;
-  let memoryRepository: SqliteMemoryItemStore | undefined;
-  let memoryContextBuilder: AtomicMemoryContextBuilder | undefined;
-  let atomicMemoryRuntime: AtomicMemoryRuntime | undefined;
-  let executionLearningRuntime: ExecutionLearningRuntime | undefined;
-  let taskExperienceRuntime: TaskExperienceRuntime | undefined;
-  let experienceFeedbackRuntime: ExperienceFeedbackRuntime | undefined;
-  let currentExperienceInput = prompt;
-  const experienceReferenceQueries = new Map<string, string>();
-  let reviewedRecallTargets: (
-    query: string,
-    candidateId?: string,
-    onLimited?: () => void,
-  ) => Promise<readonly ReviewedExperienceTarget[]> = async () => [];
-  let experienceRecallAllowed: NonNullable<
-    import("@pico/runtime/atomic-memory/context-builder").AtomicMemoryContextOptions["experienceAllowed"]
-  > = async () => true;
-  let memoryRunAdmission: RuntimeMemoryExtractionBoundary | undefined;
-  let experienceDiagnosticSink: (
-    phase: ExperienceDiagnostic["phase"],
-    reason: string,
-  ) => void = () => {};
-  const experienceDiagnosticWrites = new Set<Promise<void>>();
-  const experienceFeedbackDeadlineMs =
-    dependencies.experienceFeedbackDeadlineMs !== undefined &&
-    Number.isFinite(dependencies.experienceFeedbackDeadlineMs) &&
-    dependencies.experienceFeedbackDeadlineMs > 0
-      ? dependencies.experienceFeedbackDeadlineMs
-      : 100;
   let unsubscribeMcpStatus: (() => void) | undefined;
+
   const cleanupScope = new RuntimeCleanupScope((resource, error) => {
     logger.warn(
       { resource, error: error instanceof Error ? error.message : String(error) },
@@ -1085,10 +1008,6 @@ export async function executeAgentRuntime(
   });
   cleanupScope.register("Session acquisition lease", () => {
     if (!sessionLeaseTransferred) sessionLease.release();
-  });
-  cleanupScope.register("Workspace memory repository", async () => {
-    await Promise.allSettled([...experienceDiagnosticWrites]);
-    memoryRepository?.close();
   });
 
   try {
@@ -1301,126 +1220,62 @@ export async function executeAgentRuntime(
         });
       }
       activeExecutionPlanId = options.approvedPlan.planId;
-    } else if (
-      dependencies.agentGraph?.kind === "root" &&
-      dependencies.agentGraph.graph &&
-      session.runtimeEventStore
-    ) {
-      const coordinator = new PlanCoordinator(
-        session.runtimeEventStore,
-        planControlContext(session.id, "graph-attach", session),
-      );
-      const projection = await coordinator.project();
-      const execution = projection.execution;
-      if (
-        execution?.graph?.graphId === dependencies.agentGraph.graph.graphId &&
-        execution.graph.epoch === dependencies.agentGraph.graph.epoch
-      ) {
-        if (execution.status !== "active")
-          throw new PlanConflictError(`Bound plan execution is ${execution.status}`);
-        executionCoordinator = coordinator;
-        activeExecutionPlanId = execution.planId;
-      }
-    }
-    const memoryTrustStore =
-      dependencies.memoryTrustStore ?? new WorkspaceTrustStore({ userStateDirectory: picoHome });
-    // Prompt reads are independent of extraction admission. Plan can read;
-    // side conversations and scheduled runs use the ordinary memory policy.
-    const memoryRecallAllowed = async () => {
-      if (
-        dependencies.isolatedHeadless ||
-        dependencies.configuredSubagentChild ||
-        dependencies.agentGraph?.kind === "operator"
-      )
-        return { allowed: false as const, reason: "runtime_profile_disabled" };
-      const canonical = await memoryTrustStore.canonicalize(workDir);
-      return (await memoryTrustStore.isTrusted(canonical))
-        ? { allowed: true as const }
-        : { allowed: false as const, reason: "workspace_untrusted" };
-    };
-    const memoryWorkspaceKey = resolvePicoPaths(workDir, { picoHome }).workspace.id;
-    const recallTracker = new MemoryRecallRequestTracker({
-      record: async (trace) => {
-        const run = currentRuntimeRun();
-        return run?.claimsSession(session) ? run.recordRecall(trace) : undefined;
-      },
-      readHistory: async () => {
-        const slice = await session.runtimeEventStore?.readSessionEntriesOfKinds(session.id, [
-          "memory.recall.recorded",
-        ]);
-        return (slice?.entries ?? []).flatMap(({ event }) =>
-          event.kind === "memory.recall.recorded" && event.data.workspaceKey === memoryWorkspaceKey
-            ? [{ eventId: event.eventId, trace: event.data }]
-            : [],
-        );
-      },
-      onUnavailable: () => {
-        logger.warn("[Memory] recall trace unavailable");
-        experienceDiagnosticSink("reference", "experience_feedback_unavailable");
-      },
-    });
-    const recordRecallOutcome = async (
-      mode: MemoryRecallTrace["mode"],
-      query: string,
-      outcome: MemoryRecallTrace["outcome"],
-      queryRef?: MemoryRecallTrace["queryRef"],
-      settingsVersion?: number,
-    ) => {
-      try {
-        await recallTracker.record(
-          createMemoryRecallTrace({
-            mode,
-            workspaceKey: memoryWorkspaceKey,
-            query,
-            outcome,
-            ...(queryRef ? { queryRef } : {}),
-            ...(settingsVersion !== undefined ? { settingsVersion } : {}),
-            budget: {
-              ...ATOMIC_MEMORY_CONTEXT_LIMITS[mode],
-              usedItems: 0,
-              usedTokens: 0,
-              truncated: false,
-            },
-          }),
-        );
-      } catch {
-        recallTracker.unavailable(mode);
-      }
-    };
-    const memoryExtractionAllowed = async () =>
-      collaborationMode() !== "agent"
-        ? { allowed: false as const, reason: "runtime_profile_disabled" }
-        : memoryRecallAllowed();
-    const memoryAutomaticAllowed = async () => {
-      if (
-        (effectiveOptions.allowedTools !== undefined &&
-          !effectiveOptions.allowedTools.includes("memory_extract")) ||
-        (backgroundPolicy && !backgroundPolicy.allowedTools.has("memory_extract"))
-      )
-        return { allowed: false as const, reason: "tool_unavailable" };
-      return memoryExtractionAllowed();
-    };
-    const readMemoryAdmission = () =>
-      captureAtomicMemoryAdmission({
-        workDir,
-        picoHome,
-        supported: !!atomicMemoryRuntime,
-        gate: memoryAutomaticAllowed,
+    } else if (dependencies.agentGraph?.kind === "root" && dependencies.agentGraph.graph) {
+      const attached = await attachGraphBoundPlanExecution({
+        session,
+        graph: dependencies.agentGraph.graph,
       });
-    try {
-      if ((await memoryRecallAllowed()).allowed) {
-        const memoryPaths = resolvePicoPaths(workDir, { picoHome });
-        memoryRepository = new SqliteMemoryItemStore(atomicMemoryDatabasePath(picoHome));
-        memoryContextBuilder = new AtomicMemoryContextBuilder(
-          memoryRepository,
-          memoryPaths.workspace.id,
-        );
+      if (attached) {
+        executionCoordinator = attached.coordinator;
+        activeExecutionPlanId = attached.planId;
       }
-    } catch (error) {
-      logger.warn({ workDir, error: String(error) }, "[Memory] atomic memory unavailable");
-      memoryRepository?.close();
-      memoryRepository = undefined;
     }
+    const memoryWiring = await AgentMemoryWiring.create({
+      session,
+      workDir,
+      picoHome,
+      runtimeEnv,
+      initialPrompt: prompt,
+      host: {
+        ...(dependencies.memoryTrustStore
+          ? { memoryTrustStore: dependencies.memoryTrustStore }
+          : {}),
+        ...(dependencies.atomicMemoryLifecycle
+          ? { atomicMemoryLifecycle: dependencies.atomicMemoryLifecycle }
+          : {}),
+        ...(dependencies.atomicMemoryExtractionIdleMs !== undefined
+          ? { atomicMemoryExtractionIdleMs: dependencies.atomicMemoryExtractionIdleMs }
+          : {}),
+        ...(dependencies.memoryChangedSink
+          ? { memoryChangedSink: dependencies.memoryChangedSink }
+          : {}),
+        ...(dependencies.memoryLearningChangedSink
+          ? { memoryLearningChangedSink: dependencies.memoryLearningChangedSink }
+          : {}),
+        ...(dependencies.executionLearningWorkerOptions
+          ? { executionLearningWorkerOptions: dependencies.executionLearningWorkerOptions }
+          : {}),
+        ...(dependencies.atomicMemoryModelFactory
+          ? { atomicMemoryModelFactory: dependencies.atomicMemoryModelFactory }
+          : {}),
+        ...(dependencies.experienceFeedbackDeadlineMs !== undefined
+          ? { experienceFeedbackDeadlineMs: dependencies.experienceFeedbackDeadlineMs }
+          : {}),
+        ...(dependencies.allowSuccessfulLearning !== undefined
+          ? { allowSuccessfulLearning: dependencies.allowSuccessfulLearning }
+          : {}),
+        ...(dependencies.hostRunId ? { hostRunId: dependencies.hostRunId } : {}),
+        ...(dependencies.isolatedHeadless !== undefined
+          ? { isolatedHeadless: dependencies.isolatedHeadless }
+          : {}),
+        configuredSubagentChild: !!dependencies.configuredSubagentChild,
+        ...(dependencies.agentGraph?.kind ? { agentGraphKind: dependencies.agentGraph.kind } : {}),
+      },
+      backgroundPolicy,
+      collaborationMode,
+      allowedTools: () => effectiveOptions.allowedTools,
+      cleanupScope,
+    });
     const workspaceRoots = await WorkspaceRoots.create(
       workDir,
       backgroundPolicy ||
@@ -1599,7 +1454,7 @@ export async function executeAgentRuntime(
         session,
         sessionLease,
         env: runtimeEnv,
-        workspaceTrustStore: memoryTrustStore,
+        workspaceTrustStore: memoryWiring.memoryTrustStore,
         ...(dependencies.toolDisclosure !== undefined
           ? { toolDisclosure: dependencies.toolDisclosure }
           : {}),
@@ -1674,8 +1529,7 @@ export async function executeAgentRuntime(
     }
     const usageLedger = runtimeState.taskHostRuntime?.jobService ?? ownedUsageStore;
     const trackerOptions: CostTrackerOptions = {
-      onPreparedRecallDispatched: (input) =>
-        experienceFeedbackRuntime?.dispatched(input) ?? Promise.resolve(),
+      onPreparedRecallDispatched: (input) => memoryWiring.dispatched(input),
       onAccountingChanged: (record, revision) => {
         if (!record.sessionId) return;
         dependencies.sessionResourceChangedSink?.({
@@ -1712,11 +1566,7 @@ export async function executeAgentRuntime(
         requestCapabilities: next.requestCapabilities,
         isRetryableError: next.isRetryableError?.bind(next),
         generate: async (messages, tools, options) =>
-          next.generate(
-            (await experienceFeedbackRuntime?.filterProviderMessages(messages)) ?? messages,
-            tools,
-            options,
-          ),
+          next.generate(await memoryWiring.filterProviderMessages(messages), tools, options),
         ...(next.generateStream
           ? {
               generateStream: async (
@@ -1726,7 +1576,7 @@ export async function executeAgentRuntime(
                 options?: Parameters<NonNullable<LLMProvider["generateStream"]>>[3],
               ) =>
                 next.generateStream!(
-                  (await experienceFeedbackRuntime?.filterProviderMessages(messages)) ?? messages,
+                  await memoryWiring.filterProviderMessages(messages),
                   tools,
                   onDelta,
                   options,
@@ -1780,52 +1630,37 @@ export async function executeAgentRuntime(
             : undefined;
         }
       : undefined;
-    if (memoryRepository && (await memoryExtractionAllowed()).allowed) {
-      atomicMemoryRuntime = new AtomicMemoryRuntime({
-        workDir,
-        picoHome,
-        sessionId: session.id,
-        gate: (trigger) =>
-          trigger === "remember" ? memoryExtractionAllowed() : memoryAutomaticAllowed(),
-        ...(dependencies.atomicMemoryLifecycle
-          ? { lifecycle: dependencies.atomicMemoryLifecycle }
-          : {}),
-        ...(dependencies.atomicMemoryExtractionIdleMs !== undefined
-          ? { automaticExtractionIdleMs: dependencies.atomicMemoryExtractionIdleMs }
-          : {}),
-        supported: true,
-        preserveSourceTools: !!trackedProvider.requestCapabilities?.toolChoiceNoneWithTools,
-        contextWindowTokens: contextRuntime.budget.contextWindowTokens,
-        reservedOutputTokens: contextRuntime.budget.reservedOutputTokens,
-        ...(dependencies.memoryChangedSink ? { onChanged: dependencies.memoryChangedSink } : {}),
-        modelFactory:
-          dependencies.atomicMemoryModelFactory ??
-          (async () => {
-            const ledger = new SqliteRuntimeControlStore({ storageRoot: sessionStorageRoot });
-            try {
-              const provider = new CostTracker(
-                dependencies.provider ??
-                  providerFactory(kind, currentConfig, undefined, providerDependencies),
-                billingRouteForProvider(kind, currentConfig),
-                undefined,
-                {
-                  ledger,
-                  recordRuntimeEvents: false,
-                  contextFacts: requestContextForProvider(kind, currentConfig),
-                  context: { purpose: "memory_review", sessionId: session.id },
-                },
-              );
-              return {
-                model: new ProviderAtomicMemoryModel(provider),
-                dispose: () => ledger.close(),
-              };
-            } catch (error) {
-              ledger.close();
-              throw error;
-            }
-          }),
-      });
-    }
+    await memoryWiring.initializeExtraction({
+      contextWindowTokens: contextRuntime.budget.contextWindowTokens,
+      reservedOutputTokens: contextRuntime.budget.reservedOutputTokens,
+      preserveSourceTools: !!trackedProvider.requestCapabilities?.toolChoiceNoneWithTools,
+      modelFactory:
+        dependencies.atomicMemoryModelFactory ??
+        (async () => {
+          const ledger = new SqliteRuntimeControlStore({ storageRoot: sessionStorageRoot });
+          try {
+            const provider = new CostTracker(
+              dependencies.provider ??
+                providerFactory(kind, currentConfig, undefined, providerDependencies),
+              billingRouteForProvider(kind, currentConfig),
+              undefined,
+              {
+                ledger,
+                recordRuntimeEvents: false,
+                contextFacts: requestContextForProvider(kind, currentConfig),
+                context: { purpose: "memory_review", sessionId: session.id },
+              },
+            );
+            return {
+              model: new ProviderAtomicMemoryModel(provider),
+              dispose: () => ledger.close(),
+            };
+          } catch (error) {
+            ledger.close();
+            throw error;
+          }
+        }),
+    });
     const approvalManager = dependencies.approvalManager ?? globalApprovalManager;
     const approvalNotifier =
       dependencies.approvalNotifier ?? buildFailClosedApprovalNotifier(approvalManager);
@@ -2453,54 +2288,18 @@ export async function executeAgentRuntime(
       );
       baselineToolNames.push("exec");
     }
-    const graphManagedGitAvailable =
-      dependencies.agentGraph?.kind === "operator" &&
-      dependencies.agentGraph.managedGit !== undefined &&
-      collaborationMode() === "agent" &&
-      currentMainProcessSandbox().bypass === true;
-    if (dependencies.agentGraph?.kind === "root") {
-      if (backgroundPolicy || orchestrationMode() === "default") {
-        throw new Error("Graph root tools require a foreground Graph Mode Runtime");
-      }
-      for (const tool of createAgentGraphSupervisorTools({
-        getRootContext: dependencies.agentGraph.getRootContext,
-        port: dependencies.agentGraph.toolPort,
-        swarm: orchestrationMode() === "swarm",
-        ...(dependencies.configuredSubagentCatalog
-          ? { configuredSubagents: { catalog: dependencies.configuredSubagentCatalog } }
-          : {}),
-      })) {
-        registry.register(tool);
-      }
-      if (orchestrationMode() === "swarm") {
-        const binding = dependencies.agentGraph;
-        const readSwarmStatus = binding.toolPort.readSwarmStatus;
-        if (!readSwarmStatus) throw new Error("Swarm status application is unavailable");
-        registry.register(
-          createAgentSwarmStatusTool({
-            getRootContext: binding.getRootContext,
-            port: { readSwarmStatus: (input) => readSwarmStatus.call(binding.toolPort, input) },
-          }),
-        );
-      }
-      baselineToolNames.push(
-        ...(orchestrationMode() === "swarm"
-          ? AGENT_SWARM_SUPERVISOR_TOOL_NAMES
-          : AGENT_GRAPH_SUPERVISOR_TOOL_NAMES),
-      );
-    } else if (dependencies.agentGraph?.kind === "operator") {
-      registry.register(
-        createAgentOutputTool<ToolExecutionContext>({
-          getActivationContext: dependencies.agentGraph.getActivationContext,
-          port: dependencies.agentGraph.outputPort,
-        }),
-      );
-      baselineToolNames.push("agent_output");
-      if (graphManagedGitAvailable) {
-        registry.register(new GraphManagedGitTool(dependencies.agentGraph.managedGit!));
-        baselineToolNames.push("graph_git");
-      }
-    }
+    const graphManagedGitAvailable = registerAgentGraphTools({
+      registry,
+      agentGraph: dependencies.agentGraph,
+      backgroundPolicy: !!backgroundPolicy,
+      orchestrationMode,
+      collaborationMode,
+      mainProcessSandboxBypass: currentMainProcessSandbox().bypass === true,
+      ...(dependencies.configuredSubagentCatalog
+        ? { configuredSubagentCatalog: dependencies.configuredSubagentCatalog }
+        : {}),
+      baselineToolNames,
+    });
     if (!backgroundPolicy && hostKind === "desktop" && dependencies.browserAgent) {
       const browserAgent = dependencies.browserAgent;
       const clientCapabilityWorkspaceRoot = resolvePicoPaths(workDir, {
@@ -2703,571 +2502,19 @@ export async function executeAgentRuntime(
     }
     // remember 同步提交；extract 在 completed terminal 落盘后入队。
     // 各协议共用受预算与来源约束的 ProviderAtomicMemoryModel。
-    if (atomicMemoryRuntime) {
-      for (const tool of buildMemoryTriggerTools(atomicMemoryRuntime)) {
-        registry.register(tool);
-      }
-    }
-    if (memoryContextBuilder && memoryRepository) {
-      const builder = memoryContextBuilder;
-      const repository = memoryRepository;
-      const recalledToolAllowed = (name: string): boolean =>
-        !!registry.getTool(name) &&
-        (effectiveOptions.allowedTools === undefined ||
-          effectiveOptions.allowedTools.includes(name)) &&
-        evaluateToolPermission(permissionMode(), registry.getPermissionCategory(name)).kind ===
-          "allow";
-      const experienceRecordAllowed = async (
-        record: Parameters<typeof experienceRecallAllowed>[0],
-        query: string,
-      ) => {
-        if (record.sourceType === "execution-validated" && !recalledToolAllowed("bash"))
-          return false;
-        if (record.sourceType === "reviewed-reference") {
-          const summary = record.taskExperience;
-          if (
-            !summary ||
-            !(await reviewedRecallTargets(query, summary.candidateId)).some(
-              (target) =>
-                target.candidateId === summary.candidateId &&
-                target.contentVersion === summary.contentVersion &&
-                target.recordRevision === summary.recordRevision,
-            )
-          )
-            return false;
-        }
-        const task = taskExperienceRuntime?.currentTaskIdentity();
-        if (!task) return true;
-        try {
-          return !(await repository.experienceLedger.isExperienceExcluded({
-            workspaceKey: memoryWorkspaceKey,
-            itemId: record.item.itemId,
-            taskId: task.taskId,
-            taskVersion: task.taskVersion,
-          }));
-        } catch {
-          experienceDiagnosticSink("reference", "experience_feedback_unavailable");
-          return false;
-        }
-      };
-      experienceRecallAllowed = (record) => experienceRecordAllowed(record, currentExperienceInput);
-      reviewedRecallTargets = async (
-        query: string,
-        candidateId?: string,
-        onLimited?: () => void,
-      ) => {
-        const candidate = candidateId
-          ? await repository.taskExperiences.readTaskExperienceCandidate(candidateId)
-          : undefined;
-        if (candidateId && !candidate) return [];
-        return taskExperienceRecallTargets({
-          store: repository.taskExperiences,
-          workspaceKey: memoryWorkspaceKey,
-          workDir,
-          query,
-          ...(candidate ? { candidate } : {}),
-          ...(() => {
-            const currentTask = taskExperienceRuntime?.currentTaskIdentity();
-            return currentTask ? { currentTask } : {};
-          })(),
-          toolAllowed: recalledToolAllowed,
-          ...(onLimited ? { onLimited } : {}),
-          nativeEvidenceMatches: async (candidate) => {
-            if (!recalledToolAllowed("bash") || !(await nativeFeedbackGate()).allowed) return false;
-            const evidence = candidate.nativeEvidence;
-            if (!evidence) return false;
-            const native = await repository.taskExperiences.readExecutionLearningCandidate(
-              evidence.candidateId,
-            );
-            if (
-              !native ||
-              !["waiting", "insufficient", "saved"].includes(native.state) ||
-              native.claim.admission.workspaceKey !== memoryWorkspaceKey ||
-              resolve(native.claim.admission.workDir) !== resolve(workDir) ||
-              (native.state !== "saved" && native.claim.createdAt + 30 * 86400000 <= Date.now()) ||
-              native.claim.revision !== evidence.claimRevision ||
-              native.claim.claimHash !== evidence.claimHash ||
-              native.claim.target.scopeHash !== evidence.scopeHash
-            )
-              return false;
-            return executionClaimMatches(native.claim, learningIO, query, undefined, runtimeEnv);
-          },
-          conditionMatches: async (candidate) => {
-            if (!candidate.applicability.spreadsheet) return "unknown";
-            const request = currentExperienceInput.split("附件文件：")[0]!;
-            if (!/(?:sum|求和|合计|总和)/iu.test(request)) return false;
-            if (
-              !candidate.applicability.conditions.every((condition) =>
-                ["document.analyze.sum", "header=false", "finite-numbers"].includes(condition),
-              )
-            )
-              return false;
-            const references = [
-              ...currentExperienceInput.matchAll(/pico:\/\/artifact\/([^\s<>"')\]]+)/gu),
-            ];
-            if (!references.length || references.length > 4 || !recalledToolAllowed("document"))
-              return false;
-            for (const match of references) {
-              try {
-                const artifactId = decodeURIComponent(match[1]!);
-                const { bytes } = readSessionInputArtifact({
-                  repository: sessionTaskAuthority.repository,
-                  sessionId: session.id,
-                  artifactId,
-                  validateSize: (size) => {
-                    if (size > 5 * 1024 * 1024) throw new Error("Spreadsheet recall byte budget");
-                  },
-                });
-                const range = /\b([A-Z]{1,3}[1-9]\d{0,6}:[A-Z]{1,3}[1-9]\d{0,6})\b/iu.exec(
-                  request,
-                )?.[1];
-                const sheet = /(?:sheet|工作表)\s*[:=：]?\s*["“']([^"”']+)["”']/iu.exec(
-                  request,
-                )?.[1];
-                if (
-                  !range ||
-                  !(await spreadsheetInputHasFiniteNumbers(bytes, {
-                    range,
-                    ...(sheet ? { sheet } : {}),
-                  }))
-                )
-                  return false;
-              } catch {
-                return false;
-              }
-            }
-            return true;
-          },
-        });
-      };
-      const taskLearningGate = async () => {
-        if (
-          dependencies.atomicMemoryLifecycle?.isDraining ||
-          backgroundPolicy ||
-          dependencies.configuredSubagentChild ||
-          dependencies.agentGraph?.kind === "operator" ||
-          collaborationMode() !== "agent"
-        )
-          return { allowed: false };
-        return memoryExtractionAllowed();
-      };
-      const nativeLearningGate = async () => {
-        // A prompt keeps learning eligible; the normal dispatch chain still authorizes Bash.
-        if (
-          process.platform === "win32" ||
-          !registry.getTool("bash") ||
-          (effectiveOptions.allowedTools !== undefined &&
-            !effectiveOptions.allowedTools.includes("bash")) ||
-          evaluateToolPermission(permissionMode(), registry.getPermissionCategory("bash")).kind ===
-            "deny"
-        )
-          return { allowed: false };
-        return taskLearningGate();
-      };
-      const taskFeedbackGate = async () => {
-        if (
-          dependencies.atomicMemoryLifecycle?.isDraining ||
-          backgroundPolicy ||
-          dependencies.configuredSubagentChild ||
-          dependencies.agentGraph?.kind === "operator"
-        )
-          return { allowed: false };
-        return memoryRecallAllowed();
-      };
-      const nativeFeedbackGate = async () => {
-        if (process.platform === "win32" || !recalledToolAllowed("bash")) return { allowed: false };
-        return taskFeedbackGate();
-      };
-      const referenceGate = async () => {
-        if (dependencies.atomicMemoryLifecycle?.isDraining) return { allowed: false };
-        return memoryRecallAllowed();
-      };
-      const recordExperienceDiagnostic = (
-        phase: ExperienceDiagnostic["phase"],
-        reason: string,
-      ): void => {
-        logger.warn({ phase, reason }, "[Experience] bookkeeping unavailable");
-        if (experienceDiagnosticWrites.size >= 16) return;
-        const runId = currentRuntimeRun()?.runId;
-        if (!runId) return;
-        let active = true;
-        const writing = (async () => {
-          if (!(await referenceGate()).allowed || !active) return;
-          await repository.experienceLedger.recordExperienceDiagnostic({
-            diagnosticId: `experience-diagnostic:${createHash("sha256")
-              .update(JSON.stringify([session.id, runId, phase, reason]))
-              .digest("hex")}`,
-            workspaceKey: memoryWorkspaceKey,
-            sessionId: session.id,
-            runId,
-            phase,
-            reason,
-            createdAt: Date.now(),
-          });
-          if (active)
-            dependencies.memoryLearningChangedSink?.({
-              workspacePath: workDir,
-              workspaceKey: memoryWorkspaceKey,
-              revision: repository.taskExperiences.readRevision(),
-            });
-        })();
-        const pending = raceWithDeadlineReject(
-          writing,
-          experienceFeedbackDeadlineMs,
-          () => new Error("experience_diagnostic_deadline"),
-        )
-          .catch(() =>
-            logger.warn(
-              { phase, reason: "experience_diagnostic_store_unavailable" },
-              "[Experience] diagnostic unavailable",
-            ),
-          )
-          .finally(() => {
-            active = false;
-            experienceDiagnosticWrites.delete(pending);
-          });
-        experienceDiagnosticWrites.add(pending);
-      };
-      experienceDiagnosticSink = recordExperienceDiagnostic;
-      const learningIO = createExecutionLearningIO(workDir, processSandboxScratchRoot, (path) =>
-        workspaceRoots.assertAllowed(path, { access: "read", consumeAuthorization: false }),
-      );
-      const learningModelRoute = {
+    await memoryWiring.register({
+      registry,
+      sessionTaskRepository: sessionTaskAuthority.repository,
+      goalManager,
+      processSandboxScratchRoot,
+      workspaceRoots,
+      permissionMode,
+      modelRoute: {
         providerId: providerConfig.routeId?.split("/")[0] ?? kind,
         modelId: providerConfig.routeId?.split("/").slice(1).join("/") || providerConfig.model,
         configRevision: contextRouteIdentity,
-      };
-      let learningWorker: { wake(): void } = { wake() {} };
-      const validateReviewed: NonNullable<TaskExperienceRuntimeOptions["validateReuse"]> = async ({
-        candidate,
-        task,
-        observation,
-        event,
-        start,
-      }) => {
-        const canonicalArguments = canonicalTaskArguments(start);
-        if (
-          event.kind !== "tool.result.recorded" ||
-          event.data.toolName !== "document" ||
-          event.data.body.storage !== "inline" ||
-          typeof canonicalArguments?.artifact_id !== "string"
-        )
-          return { adoption: "unknown", validation: "unknown", sources: [] };
-        let artifactId = canonicalArguments.artifact_id;
-        if (artifactId.startsWith("pico://artifact/")) {
-          try {
-            artifactId = decodeURIComponent(artifactId.slice("pico://artifact/".length));
-          } catch {
-            return { adoption: "unknown", validation: "unknown", sources: [] };
-          }
-        }
-        try {
-          const goal = await session.runtimeEventStore?.readSessionEvent(
-            task.goalSource.sessionId,
-            task.goalSource.eventId,
-          );
-          const goalArtifacts =
-            goal?.event.kind === "message.committed"
-              ? taskInputArtifactIds(goal.event.data.message)
-              : [];
-          const currentArtifactId = goalArtifacts.includes(artifactId) ? artifactId : undefined;
-          if (
-            !currentArtifactId ||
-            !recalledToolAllowed("document") ||
-            !(await taskFeedbackGate()).allowed ||
-            !(await repository.readSettings(memoryWorkspaceKey)).enabled
-          )
-            return { adoption: "unknown", validation: "unknown", sources: [] };
-          const { artifact, bytes } = readSessionInputArtifact({
-            repository: sessionTaskAuthority.repository,
-            sessionId: session.id,
-            artifactId,
-            validateSize: (size) => {
-              if (size > 5 * 1024 * 1024) throw new Error("Spreadsheet validation byte budget");
-            },
-          });
-          return await validateSpreadsheetTaskExperience({
-            ...(currentArtifactId ? { currentArtifactId } : {}),
-            candidate,
-            task,
-            observation,
-            canonicalArguments,
-            canonicalResult: event.data.body.content,
-            artifactBytes: bytes,
-            artifactDigest: artifact.digest,
-            now: Date.now(),
-          });
-        } catch {
-          throw new Error("spreadsheet_validation_unavailable");
-        }
-      };
-      if ((await taskLearningGate()).allowed) {
-        const worker = executionLearningHost({
-          picoHome,
-          gate: async (sourceDir) => {
-            const canonical = await memoryTrustStore.canonicalize(sourceDir);
-            return memoryTrustStore.isTrusted(canonical);
-          },
-          ...(dependencies.atomicMemoryLifecycle
-            ? { lifecycle: dependencies.atomicMemoryLifecycle }
-            : {}),
-          ...(dependencies.memoryLearningChangedSink
-            ? { onChanged: dependencies.memoryLearningChangedSink }
-            : {}),
-          ...(dependencies.executionLearningWorkerOptions
-            ? { workerOptions: dependencies.executionLearningWorkerOptions }
-            : {}),
-        });
-        const foreground = worker.foregroundRun(memoryWorkspaceKey);
-        cleanupScope.register("执行学习前台占用", () => foreground.release());
-        learningWorker = worker;
-        if ((await nativeLearningGate()).allowed)
-          executionLearningRuntime = new ExecutionLearningRuntime({
-            session,
-            workspaceKey: memoryWorkspaceKey,
-            picoHome,
-            workDir,
-            store: repository,
-            io: learningIO,
-            gate: nativeLearningGate,
-            worker,
-            modelRoute: learningModelRoute,
-            onDiagnostic: () =>
-              recordExperienceDiagnostic("proposal", "execution_learning_collection_unavailable"),
-            onChanged: () =>
-              dependencies.memoryLearningChangedSink?.({
-                workspacePath: workDir,
-                workspaceKey: memoryWorkspaceKey,
-                revision: repository.taskExperiences.readRevision(),
-              }),
-          });
-      } else if (
-        !backgroundPolicy &&
-        !dependencies.configuredSubagentChild &&
-        !dependencies.agentGraph
-      ) {
-        const worker = getExecutionLearningWorker(picoHome);
-        if (worker) {
-          const foreground = worker.foregroundRun(memoryWorkspaceKey);
-          cleanupScope.register("执行学习前台占用", () => foreground.release());
-        }
-      }
-      taskExperienceRuntime = new TaskExperienceRuntime({
-        session,
-        workspaceKey: memoryWorkspaceKey,
-        workDir,
-        ...(dependencies.hostRunId ? { hostRunId: dependencies.hostRunId } : {}),
-        store: repository,
-        gate: referenceGate,
-        proposalGate: taskLearningGate,
-        allowSuccessfulLearning: dependencies.allowSuccessfulLearning === true,
-        worker: learningWorker,
-        modelRoute: learningModelRoute,
-        onDiagnostic: (diagnostic) =>
-          recordExperienceDiagnostic(
-            diagnostic.phase === "admit" ? "identity" : "proposal",
-            diagnostic.reason,
-          ),
-        onChanged: () =>
-          dependencies.memoryLearningChangedSink?.({
-            workspacePath: workDir,
-            workspaceKey: memoryWorkspaceKey,
-            revision: repository.taskExperiences.readRevision(),
-          }),
-        goalIdentity: () => {
-          const goal = goalManager.getActive();
-          return goal ? { goalId: goal.id, goalRevision: goal.revision } : undefined;
-        },
-      });
-      const onExperienceChanged = () =>
-        dependencies.memoryLearningChangedSink?.({
-          workspacePath: workDir,
-          workspaceKey: memoryWorkspaceKey,
-          revision: repository.taskExperiences.readRevision(),
-        });
-      experienceFeedbackRuntime = new ExperienceFeedbackRuntime({
-        session,
-        workspaceKey: memoryWorkspaceKey,
-        workDir,
-        picoHome,
-        store: repository,
-        currentTask: () => taskExperienceRuntime?.currentTaskSnapshot(),
-        referenceGate,
-        referenceAllowed: (record) =>
-          experienceRecordAllowed(
-            record,
-            experienceReferenceQueries.get(record.item.itemId) ?? currentExperienceInput,
-          ),
-        effectGate: taskFeedbackGate,
-        nativeGate: nativeFeedbackGate,
-        io: learningIO,
-        env: runtimeEnv,
-        existingPreparedCommand: (call) => executionLearningRuntime?.preparedNativeCommand(call),
-        validateReviewed,
-        onChanged: onExperienceChanged,
-        onDiagnostic: (diagnostic) =>
-          recordExperienceDiagnostic(
-            ["reference", "delivery"].includes(diagnostic.phase) ? "reference" : "effect",
-            diagnostic.reason,
-          ),
-        auxiliaryDeadlineMs: experienceFeedbackDeadlineMs,
-      });
-      registry.useRequest?.(async (call) => {
-        const learned = (await executionLearningRuntime?.prepare(call)) ?? call;
-        return { allowed: true, call: await experienceFeedbackRuntime!.prepare(learned) };
-      });
-      registry.setNativeLearningObserver?.({
-        beforeDispatch: async (call, context) => {
-          await executionLearningRuntime?.beforeDispatch(call, context);
-          await experienceFeedbackRuntime?.beforeDispatch(call, context);
-        },
-        fileCommitted: async (call, fact) => executionLearningRuntime?.fileCommitted(call, fact),
-      });
-      registry.register(
-        buildMemorySearchTool({
-          search: async (query, context, executionTargetId, recordType) => {
-            const queryRef = context?.toolCallId ? { toolCallId: context.toolCallId } : undefined;
-            let outcome: MemoryRecallTrace["outcome"] = "error";
-            let settingsVersion: number | undefined;
-            let limited = false;
-            const checkSearchAdmission = async () => {
-              const gate = await memoryRecallAllowed();
-              if (!gate.allowed) {
-                outcome = "admission_denied";
-                throw new Error(`Memory search unavailable: ${gate.reason}`);
-              }
-              const settings = await repository.readSettings(memoryWorkspaceKey);
-              settingsVersion = settings.version;
-              if (!settings.enabled || !settings.recallEnabled) {
-                outcome = "disabled";
-                throw new Error("Memory search unavailable: memory_disabled");
-              }
-            };
-            try {
-              await checkSearchAdmission();
-              if (recordType === "case") {
-                const startedAt = performance.now();
-                const selected: ReturnType<typeof memoryRecallCaseSelectedItem>[] = [];
-                let summary: Parameters<typeof createCaseRecallTrace>[0]["summary"];
-                const result = await searchTaskExperienceCases({
-                  store: repository.taskExperiences,
-                  workspaceKey: memoryWorkspaceKey,
-                  workDir,
-                  query,
-                  onSelected: (selection) => selected.push(memoryRecallCaseSelectedItem(selection)),
-                  onSelectionSummary: (value) => {
-                    summary = value;
-                  },
-                });
-                await checkSearchAdmission();
-                for (const item of selected) {
-                  const candidate = await repository.taskExperiences.readTaskExperienceCandidate(
-                    item.candidateId,
-                  );
-                  if (
-                    !candidate ||
-                    candidate.contentVersion !== item.contentVersion ||
-                    candidate.recordRevision !== item.recordRevision ||
-                    candidate.workspaceKey !== memoryWorkspaceKey ||
-                    resolve(candidate.workDir) !== resolve(workDir) ||
-                    candidate.representation !== "case" ||
-                    candidate.usagePolicy !== "case_only" ||
-                    candidate.lifecycleState !== "active" ||
-                    (candidate.expiresAt !== undefined && candidate.expiresAt <= Date.now())
-                  )
-                    throw new Error("Memory search unavailable: case_changed");
-                }
-                try {
-                  await recallTracker.record(
-                    createCaseRecallTrace({
-                      workspaceKey: memoryWorkspaceKey,
-                      query,
-                      ...(queryRef ? { queryRef } : {}),
-                      queryPolicyVersion: 1,
-                      ...(settingsVersion !== undefined ? { settingsVersion } : {}),
-                      block: result,
-                      selected,
-                      ...(summary ? { summary } : {}),
-                      elapsedMs: Math.max(0, performance.now() - startedAt),
-                    }),
-                  );
-                } catch {
-                  recallTracker.unavailable("search");
-                }
-                return result;
-              }
-              const result = await builder.build(query, {
-                experienceAllowed: (record) => experienceRecordAllowed(record, query),
-                executionTargets: await executionLearningRecallTargets(
-                  repository,
-                  memoryWorkspaceKey,
-                  createExecutionLearningIO(workDir, undefined, (path) =>
-                    workspaceRoots.assertAllowed(path, {
-                      access: "read",
-                      consumeAuthorization: false,
-                    }),
-                  ),
-                  query,
-                  executionTargetId,
-                  runtimeEnv,
-                ),
-                reviewedExperiences: await reviewedRecallTargets(query, undefined, () => {
-                  limited = true;
-                }),
-                mode: "search",
-                trace: { ...(queryRef ? { queryRef } : {}) },
-              });
-              await checkSearchAdmission();
-              if (
-                !(
-                  await Promise.all(
-                    result.items
-                      .filter((record) => !!record.sourceType)
-                      .map((record) => experienceRecordAllowed(record, query)),
-                  )
-                ).every(Boolean)
-              )
-                throw new Error("Memory search unavailable: experience_changed");
-              const recallEventId = result.trace
-                ? await recallTracker.record({
-                    ...result.trace,
-                    queryPolicyVersion: 1,
-                    ...(limited ? { outcome: "limited" as const } : {}),
-                  })
-                : undefined;
-              if (!result.trace) recallTracker.unavailable("search");
-              for (const record of result.items)
-                if (record.sourceType) experienceReferenceQueries.set(record.item.itemId, query);
-              await taskExperienceRuntime?.capture();
-              await experienceFeedbackRuntime?.recordReferences(result, recallEventId);
-              return (
-                result.block ||
-                (limited
-                  ? '<atomic-memory-reference trust="low">Search reached its bounded deadline. No matching memory was found in the inspected candidates; this is not a complete search.</atomic-memory-reference>'
-                  : '<atomic-memory-reference trust="low">No matching active memory.</atomic-memory-reference>')
-              );
-            } catch (error) {
-              if (recordType === "case") {
-                try {
-                  await recallTracker.record(
-                    createCaseRecallTrace({
-                      workspaceKey: memoryWorkspaceKey,
-                      query,
-                      outcome,
-                      ...(queryRef ? { queryRef } : {}),
-                      ...(settingsVersion !== undefined ? { settingsVersion } : {}),
-                    }),
-                  );
-                } catch {
-                  recallTracker.unavailable("search");
-                }
-              } else await recordRecallOutcome("search", query, outcome, queryRef, settingsVersion);
-              throw error;
-            }
-          },
-        }),
-      );
-    }
+      },
+    });
     // 前台只使用会话级 HookService；所有项目 source 都由它统一加载并校验信任。
     if (activeHookService) {
       registry.setHookService?.(activeHookService);
@@ -3277,7 +2524,6 @@ export async function executeAgentRuntime(
     if (options.steer) {
       steerQueue.push(options.steer);
     }
-    const learningUserInputs = new Set<string>();
     const promptLayersFactory = async ({
       currentUserPrompt,
       currentUserEventId,
@@ -3285,36 +2531,7 @@ export async function executeAgentRuntime(
       readonly currentUserPrompt: string;
       readonly currentUserEventId?: string;
     }) => {
-      currentExperienceInput = currentUserPrompt;
-      if (
-        memoryRepository &&
-        !backgroundPolicy &&
-        !dependencies.configuredSubagentChild &&
-        !dependencies.agentGraph
-      ) {
-        const inputKey = currentUserEventId ?? currentUserPrompt;
-        if (!learningUserInputs.has(inputKey)) {
-          if (learningUserInputs.size > 0) {
-            getExecutionLearningWorker(picoHome)?.notifyForegroundInput(memoryWorkspaceKey);
-            await memoryRepository.taskExperiences
-              .advanceExecutionLearningInput(memoryWorkspaceKey)
-              .catch(() => undefined);
-          }
-          learningUserInputs.add(inputKey);
-          if (
-            /(?:不要|别).{0,8}(?:保存|记录|学习|沉淀).{0,8}(?:这|该|错误|失败|经验|记忆)|(?:这条|这个|该|刚才的).{0,8}(?:记忆|经验|根因).{0,8}(?:不对|错误)|(?:撤销|删除).{0,8}(?:记忆|经验)/u.test(
-              currentUserPrompt.split(/\n\n附件文件：|\n<uploaded-attachments>/u)[0]!,
-            )
-          ) {
-            try {
-              memoryRepository.taskExperiences.bumpManagementRevision();
-            } catch {
-              /* optional learning barrier */
-            }
-          }
-        }
-      }
-      await taskExperienceRuntime?.capture(currentUserEventId);
+      await memoryWiring.beginPrompt(currentUserPrompt, currentUserEventId);
       const composed = await new PromptComposer(workDir, collaborationMode() === "plan", {
         researchMode: collaborationMode() === "research",
         managedWorkspaceRead: currentMainProcessSandbox().bypass !== true,
@@ -3401,116 +2618,12 @@ export async function executeAgentRuntime(
           "[SessionTasks] prompt injection degraded",
         );
       }
-      const recallQuery = await resolveMemoryRecallQuery({
-        query: currentUserPrompt,
-        ...(currentUserEventId ? { currentEventId: currentUserEventId } : {}),
-        sessionId: session.id,
-        workDir,
-        ...(session.runtimeEventStore ? { events: session.runtimeEventStore } : {}),
+      const recallBlock = await memoryWiring.recallForPrompt({
+        prompt: currentUserPrompt,
+        ...(currentUserEventId ? { eventId: currentUserEventId } : {}),
         inheritedConversation: !!sideConversation || !!dependencies.configuredSubagentChild,
-      }).catch((): { query: string; anchorEventId?: string } => ({ query: currentUserPrompt }));
-      const recallQueryRef = currentUserEventId
-        ? {
-            eventId: currentUserEventId,
-            ...(recallQuery.anchorEventId ? { anchorEventId: recallQuery.anchorEventId } : {}),
-          }
-        : undefined;
-      let recallLimited = false;
-      try {
-        if (!(await memoryRecallAllowed()).allowed) {
-          await recordRecallOutcome(
-            "automatic",
-            currentUserPrompt,
-            "admission_denied",
-            recallQueryRef,
-          );
-        } else if (!memoryContextBuilder) {
-          await recordRecallOutcome("automatic", currentUserPrompt, "error", recallQueryRef);
-        } else {
-          const initialSettings = await memoryRepository!.readSettings(memoryWorkspaceKey);
-          if (!initialSettings.enabled || !initialSettings.recallEnabled) {
-            await recordRecallOutcome(
-              "automatic",
-              currentUserPrompt,
-              "disabled",
-              recallQueryRef,
-              initialSettings.version,
-            );
-          } else {
-            const memory = await memoryContextBuilder.build(recallQuery.query, {
-              experienceAllowed: experienceRecallAllowed,
-              executionTargets: memoryRepository
-                ? await executionLearningRecallTargets(
-                    memoryRepository,
-                    memoryWorkspaceKey,
-                    createExecutionLearningIO(workDir, undefined, (path) =>
-                      workspaceRoots.assertAllowed(path, {
-                        access: "read",
-                        consumeAuthorization: false,
-                      }),
-                    ),
-                    recallQuery.query,
-                    undefined,
-                    runtimeEnv,
-                  )
-                : [],
-              reviewedExperiences: await reviewedRecallTargets(recallQuery.query, undefined, () => {
-                recallLimited = true;
-              }),
-              trace: { ...(recallQueryRef ? { queryRef: recallQueryRef } : {}) },
-            });
-            const finalSettings = await memoryRepository?.readSettings(memoryWorkspaceKey);
-            if (!(await memoryRecallAllowed()).allowed) {
-              await recordRecallOutcome(
-                "automatic",
-                currentUserPrompt,
-                "admission_denied",
-                recallQueryRef,
-                finalSettings?.version,
-              );
-            } else if (!finalSettings?.enabled || !finalSettings.recallEnabled) {
-              await recordRecallOutcome(
-                "automatic",
-                currentUserPrompt,
-                "disabled",
-                recallQueryRef,
-                finalSettings?.version,
-              );
-            } else {
-              if (
-                !(
-                  await Promise.all(
-                    memory.items
-                      .filter((record) => !!record.sourceType)
-                      .map(experienceRecallAllowed),
-                  )
-                ).every(Boolean)
-              )
-                throw new Error("experience_changed");
-              if (memory.block) turnTailParts.push(memory.block);
-              const recallEventId = memory.trace
-                ? await recallTracker.record({
-                    ...memory.trace,
-                    queryPolicyVersion: 1,
-                    ...(recallLimited ? { outcome: "limited" as const } : {}),
-                  })
-                : undefined;
-              if (!memory.trace) recallTracker.unavailable("automatic");
-              for (const record of memory.items)
-                if (record.sourceType)
-                  experienceReferenceQueries.set(record.item.itemId, currentUserPrompt);
-              await experienceFeedbackRuntime?.recordReferences(memory, recallEventId);
-            }
-          }
-        }
-      } catch (error) {
-        await recordRecallOutcome("automatic", currentUserPrompt, "error", recallQueryRef);
-        experienceDiagnosticSink("reference", "experience_feedback_unavailable");
-        logger.warn(
-          { workDir, error: error instanceof Error ? error.message : String(error) },
-          "[Memory] recall injection degraded",
-        );
-      }
+      });
+      if (recallBlock) turnTailParts.push(recallBlock);
       if (
         !backgroundPolicy &&
         dependencies.scheduleDraftCoordinator &&
@@ -3541,7 +2654,7 @@ export async function executeAgentRuntime(
     };
     const reporter = dependencies.reporter ?? new SilentReporter();
     const engine = new AgentEngine({
-      ...(atomicMemoryRuntime ? { memoryHooks: atomicMemoryRuntime } : {}),
+      ...(memoryWiring.memoryHooks ? { memoryHooks: memoryWiring.memoryHooks } : {}),
       provider: trackedProvider,
       registry,
       workDir,
@@ -3565,7 +2678,7 @@ export async function executeAgentRuntime(
           : {}),
       ...(maxTurns !== undefined ? { maxTurns } : {}),
       promptLayersFactory,
-      memoryRecallContext: (messages) => recallTracker.context(messages),
+      memoryRecallContext: (messages) => memoryWiring.recallTracker.context(messages),
       goalManager,
       todoStore,
       toolDisclosure,
@@ -3593,15 +2706,10 @@ export async function executeAgentRuntime(
         ? { waitAtSafeBoundary: dependencies.waitAtSafeBoundary }
         : {}),
       ...(activeHookService ? { hookService: activeHookService } : {}),
-      ...(backgroundPolicy?.hookRunner ||
-      executionLearningRuntime ||
-      taskExperienceRuntime ||
-      experienceFeedbackRuntime
+      ...(backgroundPolicy?.hookRunner || memoryWiring.hasPostToolResult
         ? {
             postToolResultHook: async (call, result) => {
-              await executionLearningRuntime?.committed(call, result);
-              await taskExperienceRuntime?.capture();
-              await experienceFeedbackRuntime?.committed(call, result);
+              await memoryWiring.postToolResult(call, result);
               await backgroundPolicy?.hookRunner?.runPostToolResult(
                 call.name,
                 parseHookToolInput(call.arguments),
@@ -4099,20 +3207,7 @@ export async function executeAgentRuntime(
       ...(dependencies.hostRunId ? { hostRunId: dependencies.hostRunId } : {}),
       ...(dependencies.goalRunOrigin ? { goalRunOrigin: dependencies.goalRunOrigin } : {}),
       onRunAdmission: async (run) => {
-        if (
-          !executionLearningRuntime &&
-          memoryRepository &&
-          !backgroundPolicy &&
-          !dependencies.configuredSubagentChild &&
-          !dependencies.agentGraph
-        )
-          await memoryRepository.taskExperiences
-            .advanceExecutionLearningInput(memoryWorkspaceKey)
-            .catch(() => undefined);
-        await executionLearningRuntime?.admit(run.runId);
-        await taskExperienceRuntime?.admit(run.runId);
-        experienceFeedbackRuntime?.admit(run.runId);
-        memoryRunAdmission = await readMemoryAdmission();
+        await memoryWiring.admitRun(run.runId);
         await dependencies.onRunAdmission?.(run);
         if (collaborationMode() !== "plan" || !session.runtimeEventStore) return;
         const projection = await new PlanCoordinator(
@@ -4140,24 +3235,10 @@ export async function executeAgentRuntime(
         ? { completionGuard: dependencies.runCompletionGuard }
         : {}),
       ...(dependencies.runFailureGuard ? { failureGuard: dependencies.runFailureGuard } : {}),
-      ...(atomicMemoryRuntime || executionLearningRuntime || taskExperienceRuntime
-        ? {
-            atomicMemoryCompleted: async (runId: string) => {
-              await executionLearningRuntime?.completed(runId);
-              await taskExperienceRuntime?.completed(runId);
-              await atomicMemoryRuntime?.completed(runId);
-            },
-          }
+      ...(memoryWiring.hasRunCompletion
+        ? { atomicMemoryCompleted: (runId: string) => memoryWiring.completeRun(runId) }
         : {}),
-      atomicMemoryBoundary: async () => {
-        const current = await readMemoryAdmission();
-        return memoryRunAdmission?.disposition === "eligible" &&
-          current.disposition === "eligible" &&
-          current.deletionRevision === memoryRunAdmission.deletionRevision &&
-          current.settingsVersion === memoryRunAdmission.settingsVersion
-          ? memoryRunAdmission
-          : { ...memoryRunAdmission, disposition: "policy_denied" };
-      },
+      atomicMemoryBoundary: () => memoryWiring.extractionBoundary(),
       planHandoff,
       planCoordinator: () => {
         const submitted = planHandoff.result();
