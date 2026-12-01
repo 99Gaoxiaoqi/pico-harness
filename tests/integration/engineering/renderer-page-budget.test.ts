@@ -12,7 +12,7 @@ import test from "node:test";
 
 const repositoryRoot = resolve(import.meta.dirname, "../../..");
 const pagePath = resolve(repositoryRoot, "apps/desktop/src/renderer/pages/ConversationPage.tsx");
-const PAGE_LINE_BUDGET = 1_900;
+const PAGE_LINE_BUDGET = 1_560;
 
 test("ConversationPage 保持拆分后的行数预算", async () => {
   const source = await readFile(pagePath, "utf8");

@@ -10,19 +10,20 @@ import {
 import { useExperienceLedger } from "../useExperienceLedger.js";
 import { ExperienceDiagnostics, ExperienceUsagePanel } from "../ExperienceUsagePanel.js";
 import { useFileDraft } from "../conversation/useFileDraft.js";
-import {
-  getComposerResources,
-  parseComposerDraft,
-  validateComposerReferences,
-} from "../conversation/composer-references.js";
+import { getComposerResources, parseComposerDraft } from "../conversation/composer-references.js";
 import { useDesktopCommands, isDesktopCommandInput } from "../conversation/useDesktopCommands.js";
-import { applyConversationSettings } from "../conversation/conversation-settings.js";
+import { useConversationModeActions } from "../conversation/useConversationModeActions.js";
+import { useConversationProjectSwitch } from "../conversation/useConversationProjectSwitch.js";
 import { useConversationGoal } from "../conversation/ConversationGoalControls.js";
 import { useConversationWorkbar } from "../conversation/useConversationWorkbar.js";
+import { useConversationItemNavigation } from "../conversation/useConversationItemNavigation.js";
+import { useConversationQuoting } from "../conversation/useConversationQuoting.js";
+import { useConversationSubmit } from "../conversation/useConversationSubmit.js";
+import { useConversationMessageEditing } from "../conversation/useConversationMessageEditing.js";
 import { ComposerContextGauge } from "../conversation/ComposerContextGauge.js";
 import { DeepResearchPanel } from "../conversation/DeepResearchPanel.js";
 import { ConversationActionsMenu } from "../conversation/ConversationActionsMenu.js";
-import { subagentParent, subagentSessionHref } from "../conversation/subagent-navigation.js";
+import { subagentParent } from "../conversation/subagent-navigation.js";
 import type { RuntimeUserDefaults } from "@pico/protocol";
 import {
   AlertTriangle,
@@ -50,7 +51,6 @@ import {
   mergeConversationItemGroups,
   omitApprovalAuditItems,
   removeSupersededActiveTools,
-  readPersistentDraft,
   usePersistentDraft,
   writePersistentDraft,
   type ComposerBehavior,
@@ -71,15 +71,9 @@ import { ConversationQueue } from "../conversation/ConversationQueue.js";
 import { newTaskGreeting, timelineItemToConversationItem } from "../conversation/timeline-view.js";
 import { formatCompact, isTerminalRun } from "../view-format.js";
 import { copyText } from "../clipboard.js";
-import {
-  SessionWorkbarLayout,
-  createWorkbarToolTab,
-  saveWorkbarState,
-  type WorkbarTab,
-} from "../workbar/index.js";
+import { SessionWorkbarLayout, createWorkbarToolTab, saveWorkbarState } from "../workbar/index.js";
 import { useSessionWorkbar } from "../workbar/useSessionWorkbar.js";
 import {
-  newSessionHref,
   sessionHref,
   workspaceDisplayName,
   workspaceName,
@@ -498,357 +492,101 @@ export function ConversationPage() {
             ? "技能、Agent 与斜杠命令暂不支持附件；请使用普通消息发送。"
             : undefined);
 
-  const submit = async (text: string, nextBehavior: ComposerBehavior) => {
-    if (sendingRef.current || commands.pending) return;
-    if (
-      fileDraft.files.length &&
-      (filesDisabledReason || fileDraft.validationErrors.some(Boolean))
-    ) {
-      setReferenceError(filesDisabledReason ?? "请移除或更换无效附件后发送。");
-      return;
-    }
-    if (editingUserMessage) {
-      if (!sessionRef || !text.trim()) return;
-      setReferenceError(undefined);
-      sendingRef.current = true;
-      setPreparingSend(true);
-      if (revisionRequestRef.current?.text !== text) {
-        revisionRequestRef.current = { text, key: globalThis.crypto.randomUUID() };
-      }
-      try {
-        await reviseUserMessage(editingUserMessage.item, text, revisionRequestRef.current.key);
-      } catch (error) {
-        actions.showMessage?.(
-          error instanceof Error ? error.message : "编辑并重发失败，请检查连接后重试。",
-        );
-      } finally {
-        sendingRef.current = false;
-        setPreparingSend(false);
-      }
-      return;
-    }
-    const parsedDraft = parseComposerDraft(text);
-    const referenceFailure = validateComposerReferences(
-      parsedDraft.references,
-      composerResources.skills,
-      composerResources.agents,
-    );
-    if (referenceFailure) {
-      setReferenceError(referenceFailure);
-      return;
-    }
-    if (!parsedDraft.references.length && isDesktopCommandInput(text)) {
-      await commands.execute(text);
-      return;
-    }
-    if (
-      !composerReady ||
-      !composerModelRouteId ||
-      usingOpenCodeFree ||
-      (!parsedDraft.text &&
-        !parsedDraft.references.some((ref) => ref.kind === "skill") &&
-        !fileDraft.files.length)
-    )
-      return;
-    if (pendingSend) {
-      actions.showMessage?.("请先恢复发送结果或放弃恢复，再发送这份草稿。");
-      return;
-    }
-    setReferenceError(undefined);
-    sendingRef.current = true;
-    setPreparingSend(true);
-    const sourceDraftKey = draftKey;
-    const sentFiles = fileDraft.files;
-    if (!sessionId && workspacePath && !sentFiles.length) {
-      firstSendSourceRef.current = sourceDraftKey;
-      firstSendBaselineRef.current = new Set(
-        data.sessions
-          .filter((candidate) => candidate.workspacePath === workspacePath)
-          .map((candidate) => candidate.id),
-      );
-      setAwaitingFirstSession(true);
-    }
-    try {
-      const targetWorkspacePath =
-        workspacePath || temporaryPathRef.current || (await actions.ensureTemporaryWorkspace());
-      if (!targetWorkspacePath || sendRouteRef.current !== sourceDraftKey) {
-        setAwaitingFirstSession(false);
-        return;
-      }
-      if (!workspacePath) temporaryPathRef.current = targetWorkspacePath;
-      const result = await actions.sendMessage({
-        workspacePath: targetWorkspacePath,
-        sourceKey: sourceDraftKey,
-        draftSnapshot: draft,
-        ...(sessionId ? { sessionId } : {}),
-        ...(!sessionId ? { initialSettings: newTaskSettings } : {}),
-        text: parsedDraft.text,
-        ...(sentFiles.length ? { files: sentFiles.map(({ file }) => file) } : {}),
-        behavior: nextBehavior,
-        ...(activeRun ? { expectedRunId: activeRun.id } : {}),
-        ...(parsedDraft.references.some((ref) => ref.kind === "skill")
-          ? {
-              skills: parsedDraft.references
-                .filter((ref) => ref.kind === "skill")
-                .map(({ name, sourceId, sourcePath }) => ({
-                  name,
-                  ...(sourceId ? { sourceId } : {}),
-                  ...(sourcePath ? { sourcePath } : {}),
-                })),
-            }
-          : {}),
-        ...(parsedDraft.references[0]?.kind === "agent"
-          ? { activation: parsedDraft.references[0] }
-          : {}),
-      });
-      if (!result.succeeded) {
-        if (result.fileError) fileDraft.setError(result.fileError.file, result.fileError.message);
-        setAwaitingFirstSession(false);
-        return;
-      }
-      clearIfUnchanged(draft);
-      fileDraft.clearSent(sentFiles);
-      if (sendRouteRef.current !== sourceDraftKey) return;
-      setReferenceError(undefined);
-      if (!sessionId && result.sessionId) {
-        setAwaitingFirstSession(false);
-        navigate(
-          sessionHref({
-            workspacePath: result.workspacePath ?? targetWorkspacePath,
-            sessionId: result.sessionId,
-          }),
-          { replace: true },
-        );
-      }
-    } finally {
-      sendingRef.current = false;
-      firstSendSourceRef.current = undefined;
-      setAwaitingFirstSession(false);
-      setPreparingSend(false);
-    }
-  };
+  const { quoteIntoMainComposer, quoteIntoSideChat } = useConversationQuoting({
+    actions,
+    sessionId,
+    draft,
+    composerInputRef,
+    setSideChatQuoteRequest,
+    dispatchWorkbar,
+  });
+
+  const { reviseUserMessage, beginEditingUserMessage, cancelEditingUserMessage } =
+    useConversationMessageEditing({
+      actions,
+      sessionRef,
+      draft,
+      editingUserMessage,
+      composerInputRef,
+      revisionRequestRef,
+      setEditingUserMessage,
+      handleDraftChange,
+      clearIfUnchanged,
+      quoteIntoMainComposer,
+      navigate,
+    });
+
+  const submit = useConversationSubmit({
+    actions,
+    commands,
+    fileDraft,
+    composerResources,
+    dataSessions: data.sessions,
+    draft,
+    draftKey,
+    sessionId,
+    sessionRef,
+    workspacePath,
+    editingUserMessage,
+    filesDisabledReason,
+    composerReady,
+    composerModelRouteId,
+    usingOpenCodeFree,
+    pendingSend: Boolean(pendingSend),
+    activeRunId: activeRun?.id,
+    newTaskSettings,
+    setReferenceError,
+    setPreparingSend,
+    setAwaitingFirstSession,
+    sendingRef,
+    sendRouteRef,
+    temporaryPathRef,
+    firstSendSourceRef,
+    firstSendBaselineRef,
+    revisionRequestRef,
+    clearIfUnchanged,
+    reviseUserMessage,
+    navigate,
+  });
 
   const openCatalog = () => composerInputRef.current?.openResources("skill");
 
-  const changePlanMode = async (active: boolean) => {
-    await applyConversationSettings(
+  const { changePlanMode, changeResearchMode, implementResearch, changeGraphMode } =
+    useConversationModeActions({
       runtime,
+      actions,
       sessionRef,
-      newTaskSettings,
-      { collaborationMode: active ? "plan" : "agent" },
-      updateNewTaskSettings,
-    );
-  };
-
-  const changeResearchMode = async (active: boolean) => {
-    const patch = {
-      collaborationMode: active ? ("research" as const) : ("agent" as const),
-      orchestrationMode: "default" as const,
-    };
-    setReferenceError(undefined);
-    await applyConversationSettings(
-      runtime,
-      sessionRef,
-      newTaskSettings,
-      patch,
-      updateNewTaskSettings,
-    );
-  };
-
-  const implementResearch = async (prompt: string) => {
-    const sourceDraftKey = draftKey;
-    if (pendingResearchSend) throw new Error("实施任务的发送待确认，请先恢复发送结果或放弃恢复。");
-    writePersistentDraft(researchSourceKey, prompt);
-    const result = await actions.sendMessage({
       workspacePath,
-      sourceKey: researchSourceKey,
-      draftSnapshot: prompt,
-      text: prompt,
-      initialSettings: {
-        ...newTaskSettings,
-        collaborationMode: "agent",
-        orchestrationMode: "default",
-        ...(conversation?.settings?.modelRouteId
-          ? { modelRouteId: conversation.settings.modelRouteId }
-          : {}),
-      },
+      draftKey,
+      researchSourceKey,
+      researchActive,
+      pendingResearchSend: Boolean(pendingResearchSend),
+      newTaskSettings,
+      updateNewTaskSettings,
+      conversationModelRouteId: conversation?.settings?.modelRouteId,
+      sendRouteRef,
+      setReferenceError,
+      navigate,
     });
-    if (sendRouteRef.current !== sourceDraftKey) return;
-    if (!result.succeeded || !result.sessionId)
-      throw new Error("实施任务发送未确认，请查看待确认发送列表；原请求可能已经执行。");
-    navigate(
-      sessionHref({
-        workspacePath: result.workspacePath ?? workspacePath,
-        sessionId: result.sessionId,
-      }),
-    );
-  };
 
-  const changeGraphMode = async (active: boolean, mode: "graph" | "swarm" = "graph") => {
-    if (active && researchActive) {
-      actions.showMessage?.("研究模式不启动 Graph/Swarm。请完成研究后新建实施任务。");
-      return;
-    }
-    const orchestrationMode = active ? mode : "default";
-    if (!sessionRef) {
-      updateNewTaskSettings({ orchestrationMode });
-      return;
-    }
-    await actions.updateSessionSettings(sessionRef, { orchestrationMode });
-  };
+  const { changeNewTaskProject, chooseProjectFolder } = useConversationProjectSwitch({
+    actions,
+    draftKey,
+    newTaskSettings,
+    setNewTaskSettingOverrides,
+    clearDraft,
+    fileDraft,
+    sendRouteRef,
+    navigate,
+  });
 
-  const changeNewTaskProject = (path: string) => {
-    const targetDraftKey = `new:${path || "unbound"}`;
-    if (targetDraftKey === draftKey) return;
-    setNewTaskSettingOverrides((current) => ({ ...current, [path || "unbound"]: newTaskSettings }));
-    const sourceDraft = readPersistentDraft(draftKey);
-    if (sourceDraft) {
-      const targetDraft = readPersistentDraft(targetDraftKey);
-      writePersistentDraft(targetDraftKey, [targetDraft, sourceDraft].filter(Boolean).join("\n\n"));
-      clearDraft();
-    }
-    fileDraft.moveTo(targetDraftKey);
-    navigate(newSessionHref(path));
-  };
-
-  const chooseProjectFolder = async () => {
-    const sourceDraftKey = draftKey;
-    const path = await actions.chooseWorkspace();
-    if (path && sendRouteRef.current === sourceDraftKey) {
-      changeNewTaskProject(path);
-    }
-  };
-
-  const openItem = (item: ConversationItemView) => {
-    if (item.kind === "approval") {
-      document.querySelector(".conversation-interaction-slot")?.scrollIntoView({ block: "end" });
-      return;
-    }
-    if (item.kind === "prompt") {
-      document.querySelector(".conversation-interaction-slot")?.scrollIntoView({ block: "end" });
-      return;
-    }
-    if (item.kind === "changes") {
-      const params = new URLSearchParams({ workspace: workspacePath });
-      if (sessionId) params.set("sessionId", sessionId);
-      navigate(`/review?${params.toString()}`);
-      return;
-    }
-    if (item.kind === "discovery" && sessionId) {
-      setInspector({
-        title: "代码探索",
-        subtitle: `${item.depth} · ${item.phase} · ${item.status}`,
-        content: (
-          <div>
-            <p>{item.objective}</p>
-            <p>
-              {item.inspectedFiles} 个文件 · {item.evidenceCount} 条证据 · {item.openQuestions}{" "}
-              个待确认问题
-            </p>
-            {item.reason && <p>{item.reason}</p>}
-          </div>
-        ),
-      });
-      return;
-    }
-    if (item.kind === "tool") {
-      const result = item.result;
-      const evidenceUri = result?.evidence?.uri;
-      const inspectorContent = (content: string) => (
-        <div>
-          {result && (
-            <p>
-              状态：{result.status} · 原始大小：{result.rawSizeBytes} bytes · SHA-256：
-              <code>{result.sha256}</code>
-              {result.deliveryTruncated ? " · Host 投影已截断" : ""}
-            </p>
-          )}
-          {evidenceUri && <p>旧 Evidence 引用（仅保留元数据，不可回读）：{evidenceUri}</p>}
-          <pre className="conversation-inspector-output">{content}</pre>
-        </div>
-      );
-      setInspector({
-        title: item.title,
-        subtitle: item.toolName,
-        content: inspectorContent(item.output ?? item.detail ?? "没有可显示的输出。"),
-      });
-      return;
-    }
-    if (item.kind === "subagent") {
-      if (!sessionRef) return;
-      const href = subagentSessionHref(item, sessionRef);
-      if (href) navigate(href);
-    }
-  };
-
-  const quoteIntoMainComposer = (text: string) => {
-    const quoted = text
-      .split("\n")
-      .map((line) => `> ${line}`)
-      .join("\n");
-    composerInputRef.current?.insertText(`${draft.trim() ? "\n\n" : ""}${quoted}\n\n`);
-    composerInputRef.current?.focus();
-  };
-
-  const quoteIntoSideChat = (text: string) => {
-    if (!sessionId) {
-      actions.showMessage?.("请先打开一个会话，再使用侧聊引用。");
-      quoteIntoMainComposer(text);
-      return;
-    }
-    const panelId = `side-chat:${globalThis.crypto.randomUUID()}`;
-    const tab: WorkbarTab = { id: panelId, kind: "side-chat", label: "侧聊" };
-    setSideChatQuoteRequest({ panelId, id: globalThis.crypto.randomUUID(), text });
-    dispatchWorkbar({ type: "open", tab });
-  };
-
-  const reviseUserMessage = async (
-    item: Extract<ConversationItemView, { kind: "userMessage" }>,
-    replacementText: string,
-    idempotencyKey: string,
-  ): Promise<boolean> => {
-    if (!sessionRef) return false;
-    const prefix = "message:";
-    const suffix = ":user";
-    if (!item.id.startsWith(prefix) || !item.id.endsWith(suffix)) {
-      actions.showMessage?.("这条记录没有可用的 Runtime 事件锚点，无法编辑。");
-      return false;
-    }
-    const targetEventId = item.id.slice(prefix.length, -suffix.length);
-    const target = await actions.reviseSessionMessage(
-      sessionRef,
-      targetEventId,
-      replacementText,
-      idempotencyKey,
-    );
-    if (!target) return false;
-    clearIfUnchanged(draft);
-    revisionRequestRef.current = undefined;
-    setEditingUserMessage(undefined);
-    navigate(sessionHref(target), { replace: true });
-    return true;
-  };
-
-  const beginEditingUserMessage = (
-    item: Extract<ConversationItemView, { kind: "userMessage" }>,
-  ) => {
-    if (item.media?.length || item.text.includes("pico://artifact/")) {
-      quoteIntoMainComposer(item.text);
-      actions.showMessage?.("已把原消息引用到输入框，补充说明后发送。");
-      return;
-    }
-    setEditingUserMessage({ item, previousDraft: draft });
-    revisionRequestRef.current = undefined;
-    handleDraftChange(item.text);
-    window.requestAnimationFrame(() => composerInputRef.current?.focus());
-  };
-
-  const cancelEditingUserMessage = () => {
-    if (!editingUserMessage) return;
-    handleDraftChange(editingUserMessage.previousDraft);
-    revisionRequestRef.current = undefined;
-    setEditingUserMessage(undefined);
-  };
+  const openItem = useConversationItemNavigation({
+    sessionId,
+    workspacePath,
+    sessionRef,
+    navigate,
+    setInspector,
+  });
 
   const respondToApproval = (
     decision:

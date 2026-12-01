@@ -86,14 +86,15 @@ test("desktop Workbar source exposes full Registry, context menu and keyboard al
 });
 
 test("desktop loads change summaries first and fetches only the selected diff", async () => {
-  const source = await rendererSource("runtime.ts");
+  const source = await rendererSource("useSessionCatalog.ts");
   const summaryLoad = source.slice(
     source.indexOf("if (changeRunId)"),
     source.indexOf("setData((current) => ({", source.indexOf("if (changeRunId)")),
   );
-  const selectedDiffLoad = source.slice(
-    source.indexOf("async loadChangeDiff"),
-    source.indexOf("async reviewChanges", source.indexOf("async loadChangeDiff")),
+  const runtimeSource = await rendererSource("runtime.ts");
+  const selectedDiffLoad = runtimeSource.slice(
+    runtimeSource.indexOf("async loadChangeDiff"),
+    runtimeSource.indexOf("async reviewChanges", runtimeSource.indexOf("async loadChangeDiff")),
   );
 
   assert.match(summaryLoad, /"changes\.list"/u);
@@ -103,7 +104,7 @@ test("desktop loads change summaries first and fetches only the selected diff", 
 });
 
 test("desktop hydrates the existing session context report for the Inspector authority", async () => {
-  const runtimeSource = await rendererSource("runtime.ts");
+  const runtimeSource = await rendererSource("useSessionCatalog.ts");
 
   assert.match(runtimeSource, /optionalInvoke\(bridge, "session\.context\.get"/u);
   assert.match(runtimeSource, /const context = parseSessionContext\(result\.value\)/u);
