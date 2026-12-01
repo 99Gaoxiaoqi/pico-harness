@@ -224,7 +224,7 @@ God 组件：
 | 文件                                               |  行数 | 观察                                                                                                                         |
 | -------------------------------------------------- | ----: | ---------------------------------------------------------------------------------------------------------------------------- |
 | `renderer/runtime.ts`                              | 2,242 | 组合层：连接相位/数据/错误 + 域 hook 编排（GOV-20/21/22 已移出 pending-send/文件/Provider/会话加载/事件订阅/记忆/经验/用量） |
-| `renderer/pages/ConversationPage.tsx`              | 2,134 | 29 个 hooks；提交、模式切换、编辑、审批、工作栏、快捷键、引述、项目选择集中                                                  |
+| `renderer/pages/ConversationPage.tsx`              |   271 | 组合层：路由/布局/域编排；提交/模式/编辑/审批/工作栏/转录投影已移入 `conversation/*`                                         |
 | `renderer/AppShell.tsx`                            |   987 | 侧栏/路由/会话动作/通知/布局                                                                                                 |
 | `renderer/conversation/ConversationTranscript.tsx` | 1,225 | 虚拟转录/滚动/折叠/内联媒体                                                                                                  |
 | `renderer/TaskExperiencePanel.tsx`                 | 1,902 | 经验列表/详情/反馈/验证                                                                                                      |

@@ -473,6 +473,13 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### GOV-24 ConversationPage 拆分
 
+- **状态**：✅ 已完成（`gov/w3-page-split`）。`ConversationPage.tsx` 2,134→271 行：
+  页面只做路由/布局/域组合；页面数据投影移入 `conversation/useConversationPageModel.ts`，
+  实时转录投影移入 `conversation/conversation-page-view.ts`（复用既有 streaming-markdown
+  渲染链），提交/编辑/首发送路由移入 `useConversationSubmission.ts`，工作栏/快捷键移入
+  `useConversationWorkbar.tsx`，模式切换、审批、引述、目标控制与条目检查分别有独立 hook；
+  Header/Composer/Transcript 拆为页面区域组件。新增页面行数预算 ≤420 与投影回归测试。
+
 - **涉及**：`apps/desktop/src/renderer/pages/ConversationPage.tsx`、`conversation/{ConversationSurface,ConversationComposer,ConversationTranscript,ConversationGoalControls,useDesktopCommands}.tsx`、`workbar-panels/*Controller`。
 - **原则**：P5、P3。
 - **现状**：2,134 行、29 个 hooks；提交/队列/模式/编辑/审批/工作栏/快捷键/引述/项目选择集中；部分逻辑已有子组件。

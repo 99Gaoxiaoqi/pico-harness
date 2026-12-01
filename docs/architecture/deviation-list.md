@@ -36,7 +36,7 @@
 | DEV-25 | 文档   | 边界图仍画 `src/*` 兼容层；至少 12 个架构/决策文档引用旧路径                                                                               | 中     | GOV-32                      |
 | DEV-26 | 状态   | 已治理：17 处进程级状态标注分类，`settingsBySession` 定为 durable 派生缓存（ADR-0013）                                                     | 中     | GOV-33                      |
 | DEV-27 | 体量   | `desktop-runtime-service` 5,942 行、`agent-runtime` 5,260 行、SQLite Store 4,953 行                                                        | 高     | GOV-25/GOV-26               |
-| DEV-28 | 体量   | Renderer 单 store 4,749 行；`ConversationPage` 2,134 行                                                                                    | 高     | GOV-20/GOV-21/GOV-22/GOV-24 |
+| DEV-28 | 体量   | 已治理（GOV-20/21/22/24）：Renderer store 2,242 行、ConversationPage 271 行                                                                | 高     | GOV-20/GOV-21/GOV-22/GOV-24 |
 
 ---
 
@@ -365,10 +365,12 @@ GOV-33 已为 `dependency-graph.md §5` 的 17 处模块级可变状态加上
 
 ### DEV-28 Renderer god store / god page（高，P5）
 
-- `apps/desktop/src/renderer/runtime.ts` 4,749 行、44 个 hooks；17 个模块直接导入，
+- `apps/desktop/src/renderer/runtime.ts` 2,242 行、域 hook 组合；17 个模块直接导入，
   另有 15 个经 `runtime-context`。
-- `pages/ConversationPage.tsx` 2,134 行、29 个 hooks：提交/模式/编辑/审批/工作栏/快捷键/
-  引述/项目选择。
+- `pages/ConversationPage.tsx` 271 行：路由/布局/域组合；提交与编辑
+  （`useConversationSubmission.ts`）、页面数据（`useConversationPageModel.ts`）、
+  工作栏与快捷键（`useConversationWorkbar.tsx`）、实时转录投影
+  （`conversation-page-view.ts`）与三个页面区域组件已移出。
 - `TaskExperiencePanel.tsx` 1,902、`MemoryPage.tsx` 1,814。
 
 **目标**：按域拆 action/hook（pending sends、provider/config、sessions/conversation、

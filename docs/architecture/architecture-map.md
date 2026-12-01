@@ -327,7 +327,11 @@ TUI 不装配 Agent 内核；`architecture-invariants.test.ts` 的 D14 锁定这
    `runtime-notification.ts`）与记忆/经验/用量（`useMemoryActions.ts`、
    `useExperienceActions.ts`、`useUsageActions.ts`，选择器在 `memory-selectors.ts`）已移出；
    44 个 hooks 与 17 个消费模块的对外字段保持不变。
-   `ConversationPage.tsx` 2,134 行；设计系统原语集中在 `ui/primitives.tsx`
+   `ConversationPage.tsx` 271 行，仅做路由/布局/域组合；实时转录投影在
+   `conversation/conversation-page-view.ts`，提交/编辑在 `useConversationSubmission.ts`，
+   页面数据在 `useConversationPageModel.ts`，工作栏/快捷键在 `useConversationWorkbar.tsx`，
+   三个页面区域（Header/Composer/Transcript）为独立组件；设计系统原语集中在
+   `ui/primitives.tsx`
    （Button/IconButton/TextField/TextArea/Select/Switch/Checkbox），产品组合仍按域放置
    （`components.tsx` 的 CapabilityList/WorkspaceMode\*）。
 6. **文档漂移已修复（GOV-32，2026-11-30）**：错误的 `pico-package-boundaries.*` 冻结图已删除；

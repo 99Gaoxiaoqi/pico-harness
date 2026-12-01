@@ -7,10 +7,16 @@ export interface ComposerReference {
   readonly sourcePath?: string;
   readonly subagentId?: string;
 }
+
+export interface ParsedComposerDraft {
+  readonly text: string;
+  readonly references: readonly ComposerReference[];
+}
+
 const MARKER = /\/\[(skill|agent):([^\]\n]+)\]/gu;
 export const referenceValue = (reference: ComposerReference): string =>
   `/[${reference.kind}:${encodeURIComponent(JSON.stringify(reference))}]`;
-export function parseComposerDraft(value: string) {
+export function parseComposerDraft(value: string): ParsedComposerDraft {
   const references: ComposerReference[] = [];
   const text = value.replace(MARKER, (marker, kind: string, encoded: string) => {
     try {

@@ -73,10 +73,12 @@ const click=async(selector)=>act(async()=>document.querySelector(selector).click
 `);
   assert.equal(result, "PASS: unified experience management", result);
   // The real conversation page shares the generic summary and ledger without native RPC bindings.
-  const conversation = await readFile(
-    "apps/desktop/src/renderer/pages/ConversationPage.tsx",
-    "utf8",
-  );
+  const conversation =
+    (await readFile("apps/desktop/src/renderer/pages/ConversationPage.tsx", "utf8")) +
+    (await readFile(
+      "apps/desktop/src/renderer/conversation/ConversationPageTranscript.tsx",
+      "utf8",
+    ));
   const runtime = await readFile("apps/desktop/src/renderer/runtime.ts", "utf8");
   assert.match(conversation, /TaskExperiencePanel/u);
   assert.match(conversation, /ExperienceUsagePanel/u);

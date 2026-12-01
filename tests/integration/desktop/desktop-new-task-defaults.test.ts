@@ -76,7 +76,10 @@ test("session settings projection requires the current split permission axes", (
 
 test("new task falls back to the fail-closed Runtime default when user config is absent", async () => {
   const source = await readFile(
-    new URL("../../../apps/desktop/src/renderer/pages/ConversationPage.tsx", import.meta.url),
+    new URL(
+      "../../../apps/desktop/src/renderer/conversation/useConversationPageModel.ts",
+      import.meta.url,
+    ),
     "utf8",
   );
   assert.match(source, /permissionMode: defaults\.permissionMode \?\? "ask"/u);
@@ -94,7 +97,10 @@ test("new task falls back to the fail-closed Runtime default when user config is
 
 test("desktop permission selectors expose all modes with explicit labels", async () => {
   const source = await readFile(
-    new URL("../../../apps/desktop/src/renderer/pages/ConversationPage.tsx", import.meta.url),
+    new URL(
+      "../../../apps/desktop/src/renderer/conversation/ConversationPageComposer.tsx",
+      import.meta.url,
+    ),
     "utf8",
   );
   assert.match(source, /value: "ask", label: "请求批准"/u);
