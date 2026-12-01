@@ -18,20 +18,14 @@ import {
 import { useDesktopCommands, isDesktopCommandInput } from "../conversation/useDesktopCommands.js";
 import { applyConversationSettings } from "../conversation/conversation-settings.js";
 import { useConversationGoal } from "../conversation/ConversationGoalControls.js";
+import { useConversationWorkbar } from "../conversation/useConversationWorkbar.js";
 import { ComposerContextGauge } from "../conversation/ComposerContextGauge.js";
 import { DeepResearchPanel } from "../conversation/DeepResearchPanel.js";
 import { ConversationActionsMenu } from "../conversation/ConversationActionsMenu.js";
-import {
-  subagentMetadata,
-  subagentParent,
-  subagentSessionHref,
-} from "../conversation/subagent-navigation.js";
+import { subagentParent, subagentSessionHref } from "../conversation/subagent-navigation.js";
 import type { RuntimeUserDefaults } from "@pico/protocol";
 import {
   AlertTriangle,
-  Bot,
-  Code2,
-  FileDiff,
   Folder,
   FolderGit2,
   GitFork,
@@ -39,10 +33,9 @@ import {
   PanelRightOpen,
   Pencil,
   Sparkles,
-  TerminalSquare,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { parseModelRoutes } from "../runtime-projections/configuration.js";
 import { isRecord } from "@pico/core/json";
 import { Button, SelectField, TextField } from "../ui/primitives.js";
@@ -72,33 +65,19 @@ import {
   providerRetryKey,
   providerStatusDiagnostic,
 } from "../provider-retry.js";
-import type { ApprovalView, TimelineItem, ToolApprovalView } from "../model.js";
+import type { ApprovalView, ToolApprovalView } from "../model.js";
 import { useRuntime } from "../runtime-context.js";
 import { ConversationQueue } from "../conversation/ConversationQueue.js";
+import { newTaskGreeting, timelineItemToConversationItem } from "../conversation/timeline-view.js";
 import { formatCompact, isTerminalRun } from "../view-format.js";
 import { copyText } from "../clipboard.js";
-import { BrowserWorkbarPanel } from "../workbar-panels/BrowserWorkbarPanel.js";
-import { SideChatPanelController } from "../workbar-panels/SideChatPanelController.js";
-import {
-  WorkbarPanelHost,
-  stopWorkbarTerminalInstance,
-  type WorkbarPanelHostKind,
-} from "../workbar-panels/WorkbarPanelHost.js";
-import { isBrowserPanelActive } from "../workbar-panels/browser-agent-lease-controller.js";
 import {
   SessionWorkbarLayout,
-  WorkbarLauncher,
   createWorkbarToolTab,
-  getWorkbarTool,
-  isWorkbarPanelActive,
-  resolveWorkbarShortcut,
   saveWorkbarState,
-  type WorkbarAction,
   type WorkbarTab,
-  type WorkbarToolKind,
 } from "../workbar/index.js";
 import { useSessionWorkbar } from "../workbar/useSessionWorkbar.js";
-import { TrustWorkspace } from "../workspace-access.js";
 import {
   newSessionHref,
   sessionHref,
@@ -120,28 +99,6 @@ const REASONING_LEVEL_LABELS: Readonly<Record<string, string>> = {
   xhigh: "更高",
   max: "最高",
 };
-
-export function NewTaskPage() {
-  const { data, actions } = useRuntime();
-  const location = useLocation();
-  const workspacePath = workspacePathFromSearch(location.search);
-  const workspace = data.workspaces.find((candidate) => candidate.path === workspacePath);
-
-  useEffect(() => {
-    if (workspacePath && workspace && data.workspacePath !== workspacePath) {
-      void actions.selectWorkspace(workspacePath);
-    }
-    return undefined;
-  }, [actions, data.workspacePath, workspace, workspacePath]);
-
-  if (workspacePath && !workspace) {
-    return <Navigate replace to="/task/new" />;
-  }
-  if (workspacePath && workspace && data.workspacePath === workspacePath && !data.trusted) {
-    return <TrustWorkspace workspacePath={workspacePath} />;
-  }
-  return <ConversationPage />;
-}
 
 export function ConversationPage() {
   const { sessionId } = useParams();
@@ -936,213 +893,25 @@ export function ConversationPage() {
   };
 
   const workbarChangeCount = conversation?.changes?.length ?? 0;
-  const renderWorkbarPanel = useCallback(
-    (tab: WorkbarTab): ReactNode => {
-      const active = isWorkbarPanelActive(workbar, tab.id, {
-        sessionBound: Boolean(sessionRef),
-      });
-      if (tab.kind === "inspector") {
-        const showPreview = tab.id === "inspector-preview" && inspector;
-        if (showPreview) {
-          return (
-            <div data-panel-active={active || undefined}>
-              <section className="conversation-inspector" aria-label={inspector.title}>
-                <header className="conversation-inspector__header">
-                  <div>
-                    <h2>{inspector.title}</h2>
-                    {inspector.subtitle && <p>{inspector.subtitle}</p>}
-                  </div>
-                </header>
-                <div className="conversation-inspector__body">{inspector.content}</div>
-              </section>
-            </div>
-          );
-        }
-      }
-      if (!sessionId) return null;
-      if (
-        tab.kind === "inspector" ||
-        tab.kind === "review" ||
-        tab.kind === "tasks" ||
-        tab.kind === "files" ||
-        tab.kind === "terminal" ||
-        tab.kind === "graph"
-      ) {
-        return (
-          <WorkbarPanelHost
-            kind={tab.kind as WorkbarPanelHostKind}
-            workspacePath={workspacePath}
-            sessionId={sessionId}
-            instanceId={tab.id}
-            active={active}
-            readOnly={session?.status === "archived"}
-            {...(tab.kind === "terminal" ? { terminalTitle: tab.label } : {})}
-            inspectorTab={inspectorTab}
-            onInspectorTabChange={setInspectorTab}
-          />
-        );
-      }
-      if (tab.kind === "browser" && sessionId) {
-        return (
-          <BrowserWorkbarPanel
-            bridge={window.pico}
-            sessionId={sessionId}
-            active={isBrowserPanelActive(active, session?.status)}
-          />
-        );
-      }
-      if (tab.kind === "side-chat") {
-        return (
-          <SideChatPanelController
-            key={JSON.stringify([workspacePath, sessionId, tab.id])}
-            runtime={runtime}
-            workspacePath={workspacePath}
-            sourceSessionId={sessionId}
-            panelId={tab.id}
-            active={active}
-            quoteRequest={
-              sideChatQuoteRequest?.panelId === tab.id
-                ? { id: sideChatQuoteRequest.id, text: sideChatQuoteRequest.text }
-                : undefined
-            }
-            onQuoteFallback={quoteIntoMainComposer}
-            onRequestClose={() => dispatchWorkbar({ type: "close", tabId: tab.id })}
-          />
-        );
-      }
-      return null;
-    },
-    [
+  const { renderWorkbarPanel, handleWorkbarAction, openWorkbarTab, workbarLauncher } =
+    useConversationWorkbar({
+      workbar,
       dispatchWorkbar,
+      sessionId,
+      sessionStatus: session?.status,
+      workspacePath,
+      sessionBound: Boolean(sessionRef),
+      runtime,
       inspector,
       inspectorTab,
-      runtime,
-      session?.status,
-      sessionId,
-      sessionRef,
+      setInspectorTab,
       sideChatQuoteRequest,
-      workbar,
-      workspacePath,
-    ],
-  );
-
-  const handleWorkbarAction = useCallback(
-    (action: WorkbarAction) => {
-      if (
-        !sessionId ||
-        (action.type !== "close" && action.type !== "closeOthers" && action.type !== "closeRight")
-      ) {
-        dispatchWorkbar(action);
-        return;
-      }
-      const tabs = workbar.tabs;
-      if (!tabs.some((tab) => tab.id === action.tabId)) {
-        dispatchWorkbar(action);
-        return;
-      }
-      const targetIndex = tabs.findIndex((tab) => tab.id === action.tabId);
-      const closingTabs =
-        action.type === "close"
-          ? tabs.filter((tab) => tab.id === action.tabId)
-          : action.type === "closeOthers"
-            ? tabs.filter((tab) => tab.id !== action.tabId)
-            : tabs.slice(targetIndex + 1);
-      const routeKey = draftKey;
-      setWorkbarError(undefined);
-      for (const tab of closingTabs) {
-        if (tab.kind !== "terminal") {
-          dispatchWorkbar({ type: "close", tabId: tab.id });
-          continue;
-        }
-        const closingKey = JSON.stringify([workspacePath, sessionId, tab.id]);
-        if (closingTerminalTabsRef.current.has(closingKey)) continue;
-        closingTerminalTabsRef.current.add(closingKey);
-        void stopWorkbarTerminalInstance(window.pico.runtime, {
-          workspacePath,
-          sessionId,
-          instanceId: tab.id,
-        })
-          .then(() => {
-            dispatchWorkbar({ type: "close", tabId: tab.id });
-          })
-          .catch((cause: unknown) => {
-            if (sendRouteRef.current !== routeKey) return;
-            const reason = cause instanceof Error ? cause.message : "请重试。";
-            setWorkbarError(`未能关闭“${tab.label}”：${reason}`);
-          })
-          .finally(() => closingTerminalTabsRef.current.delete(closingKey));
-      }
-    },
-    [dispatchWorkbar, draftKey, sessionId, workbar.tabs, workspacePath],
-  );
-
-  const openWorkbarTab = useCallback(
-    (kind: WorkbarToolKind, terminalMode: "open" | "toggle" | "new" = "open") => {
-      setWorkbarError(undefined);
-      if (kind === "terminal") {
-        dispatchWorkbar({
-          type: "openTerminal",
-          mode: terminalMode,
-          tab: {
-            id: `terminal:${globalThis.crypto.randomUUID()}`,
-            kind,
-            label: workspaceName(workspacePath) || "终端",
-          },
-        });
-        return;
-      }
-      const tool = getWorkbarTool(kind);
-      const tab = tool.multiple
-        ? {
-            id: `${kind}:${globalThis.crypto.randomUUID()}`,
-            kind,
-            label: tool.label,
-          }
-        : createWorkbarToolTab(kind);
-      dispatchWorkbar({ type: "open", tab });
-    },
-    [dispatchWorkbar, workspacePath],
-  );
-
-  useEffect(() => {
-    const handleShortcut = (event: globalThis.KeyboardEvent) => {
-      const kind = resolveWorkbarShortcut(event);
-      if (!kind || !sessionRef) return;
-      event.preventDefault();
-      if (event.repeat) return;
-      if (
-        kind === "browser" &&
-        event.target instanceof Element &&
-        event.target.closest(".tool-panel__terminal-screen")
-      ) {
-        openWorkbarTab("terminal", "new");
-        return;
-      }
-      openWorkbarTab(kind, kind === "terminal" ? "toggle" : "open");
-    };
-    window.addEventListener("keydown", handleShortcut);
-    return () => window.removeEventListener("keydown", handleShortcut);
-  }, [openWorkbarTab, sessionRef]);
-
-  const workbarLauncher = workbar.launcherOpen ? (
-    <WorkbarLauncher
-      renderIcon={(kind) =>
-        kind === "review" ? (
-          <FileDiff size={15} />
-        ) : kind === "terminal" ? (
-          <TerminalSquare size={15} />
-        ) : kind === "side-chat" ? (
-          <Bot size={15} />
-        ) : kind === "files" ? (
-          <Folder size={15} />
-        ) : (
-          <Code2 size={15} />
-        )
-      }
-      onOpen={(kind) => openWorkbarTab(kind, "new")}
-      onClose={() => dispatchWorkbar({ type: "setLauncherOpen", open: false })}
-    />
-  ) : undefined;
+      onQuoteFallback: quoteIntoMainComposer,
+      draftKey,
+      sendRouteRef,
+      closingTerminalTabsRef,
+      setWorkbarError,
+    });
 
   const goalControls = useConversationGoal({
     snapshot: conversation?.goal,
@@ -1288,9 +1057,9 @@ export function ConversationPage() {
               {copyPathError && (
                 <p className="conversation-copy-failure" role="alert">
                   复制失败
-                  <button type="button" onClick={copyWorkspacePath}>
+                  <Button variant="quiet" onClick={copyWorkspacePath}>
                     重试
-                  </button>
+                  </Button>
                 </p>
               )}
               <div className="conversation-session-header__meta">
@@ -1468,13 +1237,13 @@ export function ConversationPage() {
                       <Pencil aria-hidden="true" />
                       正在修改已发送消息 · 发送后创建新版本
                     </span>
-                    <button
-                      type="button"
+                    <Button
+                      variant="quiet"
                       disabled={preparingSend}
                       onClick={cancelEditingUserMessage}
                     >
                       取消
-                    </button>
+                    </Button>
                   </div>
                 )}
                 <ConversationComposer
@@ -2065,69 +1834,4 @@ export function ConversationPage() {
       {goalControls.dialog}
     </SessionWorkbarLayout>
   );
-}
-
-function timelineItemToConversationItem(item: TimelineItem): ConversationItemView {
-  if (item.kind === "plan") {
-    return {
-      id: item.id,
-      kind: "plan",
-      title: item.title,
-      steps: [
-        { id: `${item.id}:step`, title: item.detail ?? item.title, state: item.state ?? "active" },
-      ],
-      at: item.at,
-    };
-  }
-  if (item.kind === "tool") {
-    return {
-      id: item.id,
-      kind: "tool",
-      toolName: typeof item.data?.toolName === "string" ? item.data.toolName : item.title,
-      toolCallId:
-        typeof item.data?.providerCallId === "string" ? item.data.providerCallId : undefined,
-      title: item.title,
-      detail: item.detail,
-      state: item.state ?? "active",
-      at: item.at,
-    };
-  }
-  if (item.kind === "agent") {
-    return {
-      id: item.id,
-      kind: "subagent",
-      name: typeof item.data?.agentName === "string" ? item.data.agentName : item.title,
-      title: item.title,
-      ...subagentMetadata(item.data ?? {}),
-      detail: item.detail,
-      state: item.state ?? "active",
-      at: item.at,
-    };
-  }
-  if (item.eventType === "assistant.message") {
-    return { id: item.id, kind: "assistantMessage", text: item.detail ?? item.title, at: item.at };
-  }
-  const modelDiagnostic = modelCommunicationDiagnostic(item.detail ?? item.title);
-  const statusDiagnostic = providerStatusDiagnostic(item.detail ?? item.title);
-  return {
-    id: item.id,
-    kind: "status",
-    title:
-      item.state === "failed" && (modelDiagnostic || statusDiagnostic)
-        ? (modelDiagnostic?.title ?? statusDiagnostic?.title ?? item.title)
-        : item.title,
-    detail:
-      item.state === "failed" && (modelDiagnostic || statusDiagnostic) ? undefined : item.detail,
-    tone: item.state === "failed" ? "error" : item.state === "done" ? "success" : "neutral",
-    at: item.at,
-  };
-}
-
-function newTaskGreeting(now = new Date()): string {
-  const hour = now.getHours();
-  if (hour < 6) return "夜深了，先从一件小事开始。";
-  if (hour < 11) return "早上好，今天想推进什么？";
-  if (hour < 14) return "中午好，今天想推进什么？";
-  if (hour < 18) return "下午好，适合慢慢推进。";
-  return "晚上好，想先解决什么？";
 }
