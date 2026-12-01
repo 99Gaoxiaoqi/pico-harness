@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { folderWorkspaceCapabilities } from "../../../apps/desktop/src/renderer/model.js";
-import { shouldBatchHydrateRuntimeNotification } from "../../../apps/desktop/src/renderer/runtime.js";
+import { shouldBatchHydrateRuntimeNotification } from "../../../apps/desktop/src/renderer/runtime-notification.js";
 import { TemporaryWorkspaceRequest } from "../../../apps/desktop/src/renderer/temporary-workspace-request.js";
 import {
   TEMPORARY_WORKSPACE_GROUP_LABEL,
@@ -66,9 +66,12 @@ test("global new task stays unbound until first send without inheriting a projec
 
 test("a stale workspace index cannot remove the newly activated workspace", async () => {
   const runtimeSource = await rendererSource("runtime.ts");
-  const indexLoad = runtimeSource.slice(
-    runtimeSource.indexOf("const loadWorkspaceIndex"),
-    runtimeSource.indexOf("const loadUserCapabilities"),
+  const catalogSource = await rendererSource("useSessionCatalog.ts");
+  const connectionSource = await rendererSource("useRuntimeConnection.ts");
+  const streamSource = await rendererSource("useConversationStream.ts");
+  const indexLoad = catalogSource.slice(
+    catalogSource.indexOf("const loadWorkspaceIndex"),
+    catalogSource.indexOf("const loadWorkspace ="),
   );
   assert.match(indexLoad, /workspaceIndexLoadGenerationRef\.current \+ 1/u);
   assert.match(
@@ -80,9 +83,9 @@ test("a stale workspace index cannot remove the newly activated workspace", asyn
     /workspaceIndexLoadGenerationRef\.current !== generation\) return current/u,
   );
 
-  const workspaceLoad = runtimeSource.slice(
-    runtimeSource.indexOf("const loadWorkspace ="),
-    runtimeSource.indexOf("const loadConversation ="),
+  const workspaceLoad = catalogSource.slice(
+    catalogSource.indexOf("const loadWorkspace ="),
+    catalogSource.indexOf("const loadConversation ="),
   );
   assert.match(workspaceLoad, /workspaceIndexLoadGenerationRef\.current \+= 1/u);
   assert.match(
@@ -91,18 +94,21 @@ test("a stale workspace index cannot remove the newly activated workspace", asyn
   );
   assert.match(workspaceLoad, /workspaceLoadIntentRef\.current = workspacePath/u);
 
-  const focusRefresh = runtimeSource.slice(
-    runtimeSource.indexOf("const refreshOnFocus"),
-    runtimeSource.indexOf("window.addEventListener", runtimeSource.indexOf("const refreshOnFocus")),
+  const focusRefresh = connectionSource.slice(
+    connectionSource.indexOf("const refreshOnFocus"),
+    connectionSource.indexOf(
+      "window.addEventListener",
+      connectionSource.indexOf("const refreshOnFocus"),
+    ),
   );
   assert.match(
     focusRefresh,
     /dataRef\.current\.workspacePath === workspacePath[\s\S]*?workspaceLoadIntentRef\.current === workspacePath/u,
   );
 
-  const subscriptionBootstrap = runtimeSource.slice(
-    runtimeSource.indexOf('const boundary = await bridge.runtime["events.replay"]'),
-    runtimeSource.indexOf("subscription = bridge.events.subscribe"),
+  const subscriptionBootstrap = streamSource.slice(
+    streamSource.indexOf('const boundary = await bridge.runtime["events.replay"]'),
+    streamSource.indexOf("subscription = bridge.events.subscribe"),
   );
   const staleGuard = subscriptionBootstrap.indexOf(
     "workspaceLoadIntentRef.current !== workspacePath",
@@ -111,6 +117,7 @@ test("a stale workspace index cannot remove the newly activated workspace", asyn
     "await loadWorkspace(bridge, workspacePath)",
   );
   assert.ok(staleGuard >= 0 && staleGuard < workspaceHydration);
+  assert.doesNotMatch(runtimeSource, /const loadWorkspaceIndex/u);
 });
 
 test("concurrent new-task effects share one temporary workspace request", async () => {
@@ -198,7 +205,7 @@ test("temporary workspace keeps a stable UI label and can switch to a real proje
     /const chooseProjectFolder[\s\S]*?actions\.chooseWorkspace\(\)[\s\S]*?changeNewTaskProject\(path\)/u,
   );
 
-  const runtimeSource = await rendererSource("runtime.ts");
+  const runtimeSource = await rendererSource("useSessionCatalog.ts");
   assert.match(runtimeSource, /workspace\.temporary === true/u);
   assert.match(runtimeSource, /temporary: true as const/u);
 });
@@ -239,14 +246,14 @@ test("terminal run notifications batch hydrate so run.finished converges to idle
     assert.equal(shouldBatchHydrateRuntimeNotification(topic), true, topic);
   }
 
-  const runtimeSource = await rendererSource("runtime.ts");
-  const eventBranch = runtimeSource.slice(
-    runtimeSource.indexOf("const handleEvent"),
-    runtimeSource.indexOf("void (async () =>", runtimeSource.indexOf("const handleEvent")),
-  );
+  const streamSource = await rendererSource("useConversationStream.ts");
+  assert.match(streamSource, /applyRuntimeNotification\(/u);
+  assert.match(streamSource, /case "hydrate-session":\s*scheduleHydration\(effect\.sessionId\)/u);
+
+  const foldSource = await rendererSource("runtime-notification.ts");
   assert.match(
-    eventBranch,
-    /shouldBatchHydrateRuntimeNotification\(topic\)[\s\S]+scheduleHydration\(stringValue\(scope\.sessionId\) \|\| undefined\)/u,
+    foldSource,
+    /shouldBatchHydrateRuntimeNotification\(topic\)[\s\S]+kind: "hydrate-session"/u,
   );
 });
 

@@ -10,7 +10,7 @@ test(
 import * as React from 'react';import {act} from 'react';import {createRoot} from 'react-dom/client';
 import {MemoryRouter,useNavigate} from 'react-router-dom';
 import {MemoryPage} from './apps/desktop/src/renderer/MemoryPage.tsx';
-import {RuntimeInvocationError} from './apps/desktop/src/renderer/runtime.ts';
+import {RuntimeInvocationError} from './apps/desktop/src/renderer/runtime-request.ts';
 import {ExecutionTraceTimeline} from './apps/desktop/src/renderer/workbar-panels/ExecutionTraceTimeline.tsx';
 import {previewData} from './apps/desktop/src/renderer/fixture.ts';
 import {PicoTheme} from './apps/desktop/src/renderer/astryx-provider.tsx';

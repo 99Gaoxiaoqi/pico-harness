@@ -35,13 +35,18 @@ test("composer no longer exposes the retired Discovery entry", async () => {
 
 test("扩展页保持用户级，项目有效能力仅由显式诊断入口加载", async () => {
   const source = await rendererSource("runtime.ts");
-  const workspaceLoader = source.slice(
-    source.indexOf("const loadWorkspace = useCallback"),
-    source.indexOf("const loadConversation = useCallback"),
+  const catalogSource = await rendererSource("useSessionCatalog.ts");
+  const connectionSource = await rendererSource("useRuntimeConnection.ts");
+  const workspaceLoader = catalogSource.slice(
+    catalogSource.indexOf("const loadWorkspace = useCallback"),
+    catalogSource.indexOf("const loadConversation = useCallback"),
   );
-  const bootstrap = source.slice(
-    source.indexOf("const bootstrap = useCallback"),
-    source.indexOf("useEffect(() =>", source.indexOf("const bootstrap = useCallback")),
+  const bootstrap = connectionSource.slice(
+    connectionSource.indexOf("const bootstrap = useCallback"),
+    connectionSource.indexOf(
+      "useEffect(() =>",
+      connectionSource.indexOf("const bootstrap = useCallback"),
+    ),
   );
   assert.match(source, /optionalInvoke\(bridge, "skills\.user\.list", \{\}\)/u);
   assert.match(source, /optionalInvoke\(bridge, "mcp\.user\.list", \{\}\)/u);

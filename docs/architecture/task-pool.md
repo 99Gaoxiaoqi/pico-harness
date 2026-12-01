@@ -410,6 +410,13 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### GOV-21 Renderer store phase B：会话/消息/事件
 
+- **状态**：✅ 已完成（`gov/w3-store-phase-b`）。`runtime.ts` 4,120→3,074 行；
+  subscription fold 移入纯函数 `runtime-notification.ts`，事件订阅/幂等/防抖水合移入
+  `useConversationStream.ts`；工作区/会话/运行加载与 replica 投影移入
+  `useSessionCatalog.ts`；bootstrap/监督器/焦点刷新移入 `useRuntimeConnection.ts`；
+  `invoke`/`RuntimeInvocationError` 收敛到 `runtime-request.ts`，能力串收敛到
+  `runtime-capabilities.ts`。`seenEventIdsRef` 幂等与“断线不取消任务”语义保持；
+  新增 fold 表驱动测试与行数预算下降（≤3,150）。
 - **涉及**：`runtime.ts`、`session-continuity.ts`、`conversation-load-tracker.ts`、`timeline.ts`、`app/event` 订阅处理、`workspace-session.ts`。
 - **原则**：P5、P3。
 - **现状**：连接相位、工作区加载代数、subscription 事件 fold、会话/运行/时间线/审批/prompt 更新全部在单 hook；`ConversationLoadTracker`、usage tracker 等多个代数 ref 并存。

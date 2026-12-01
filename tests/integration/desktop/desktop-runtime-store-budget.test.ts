@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-/** GOV-20 phase A baseline: shrink only as later phases extract more domains. */
-const RUNTIME_STORE_LINE_BUDGET = 4_150;
+/** GOV-21 phase B baseline: shrink only as later phases extract more domains. */
+const RUNTIME_STORE_LINE_BUDGET = 3_150;
 
 async function rendererSource(fileName: string): Promise<string> {
   return readFile(
@@ -22,6 +22,9 @@ test("runtime store stays a composition layer within its line budget", async () 
 
   assert.match(source, /usePendingSendActions\(/u);
   assert.match(source, /useProviderActions\(/u);
+  assert.match(source, /useSessionCatalog\(/u);
+  assert.match(source, /useRuntimeConnection\(/u);
+  assert.match(source, /useConversationStream\(/u);
   // Domain actions must not be re-inlined into the store composition layer.
   for (const inlined of [
     "async sendMessage(",
@@ -31,6 +34,10 @@ test("runtime store stays a composition layer within its line budget", async () 
     "async deleteProvider(",
     "async setWebSearch(",
     "async setProviderCredential(",
+    "const loadWorkspace = useCallback",
+    "const loadConversation = useCallback",
+    "const loadWorkspaceIndex = useCallback",
+    "const bootstrap = useCallback",
   ])
     assert.ok(!source.includes(inlined), `${inlined.slice(0, -1)} 应留在域 hook 中`);
 });

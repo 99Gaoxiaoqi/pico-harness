@@ -15,7 +15,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ExperienceUsagePanel } from './apps/desktop/src/renderer/ExperienceUsagePanel.tsx';
 import { useExperienceLedger } from './apps/desktop/src/renderer/useExperienceLedger.ts';
 import { PicoTheme } from './apps/desktop/src/renderer/astryx-provider.tsx';
-import { RuntimeInvocationError } from './apps/desktop/src/renderer/runtime.ts';
+import { RuntimeInvocationError } from './apps/desktop/src/renderer/runtime-request.ts';
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const check=(value,message)=>{if(!value)throw new Error(message)};
 const source={sessionId:'source-session',runId:'source-run',turnId:'turn',eventId:'failure-event'};

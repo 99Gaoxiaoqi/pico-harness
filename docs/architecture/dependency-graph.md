@@ -206,29 +206,29 @@ artifact 发布，防回归由 `tests/integration/engineering/storage-content-bo
 
 统计：`apps/desktop/src/renderer` 内相对 import 的入度（13 个自建模块 + 子域）。
 
-| 模块                            |                            入度 | 事实                                                                                           |
-| ------------------------------- | ------------------------------: | ---------------------------------------------------------------------------------------------- |
-| `components.tsx`                |                              35 | 通用 Button/IconButton 与产品组件（CapabilityList/WorkspaceModeBadge）混放，10 个导出          |
-| `model.ts`                      |                              31 | `AppData`/View 类型中心（442 行）                                                              |
-| `workspace-session.ts`          |                              24 | 路由/工作区会话 key 与展示名                                                                   |
-| `ui-controls.tsx`               |                              24 | 表单原语（TextField/Select/Switch/Checkbox）                                                   |
-| `runtime.ts`                    | 17（另经 `runtime-context` 15） | 4,120 行组合层：连接/数据/错误 + 域 hook（pending-send/文件/Provider/记忆/经验/用量/终端交互） |
-| `conversation/types.ts`         |                              15 | 会话视图类型                                                                                   |
-| `confirm-dialog.tsx`            |                              12 | 全局确认框（近期已统一）                                                                       |
-| `workbar-runtime.ts`            |                              12 | 工作栏 RPC 适配                                                                                |
-| `runtime-projections/values.ts` |                              10 | `stringValue/numberValue/recordArray` 本地 JSON guard（`isRecord` 已收敛到 core）              |
-| `view-format.ts`                |                              10 | 展示格式化                                                                                     |
+| 模块                            |                            入度 | 事实                                                                                                                   |
+| ------------------------------- | ------------------------------: | ---------------------------------------------------------------------------------------------------------------------- |
+| `components.tsx`                |                              35 | 通用 Button/IconButton 与产品组件（CapabilityList/WorkspaceModeBadge）混放，10 个导出                                  |
+| `model.ts`                      |                              31 | `AppData`/View 类型中心（442 行）                                                                                      |
+| `workspace-session.ts`          |                              24 | 路由/工作区会话 key 与展示名                                                                                           |
+| `ui-controls.tsx`               |                              24 | 表单原语（TextField/Select/Switch/Checkbox）                                                                           |
+| `runtime.ts`                    | 17（另经 `runtime-context` 15） | 3,074 行组合层：连接相位/数据/错误 + 域 hook（catalog/stream/连接/pending-send/文件/Provider/记忆/经验/用量/终端交互） |
+| `conversation/types.ts`         |                              15 | 会话视图类型                                                                                                           |
+| `confirm-dialog.tsx`            |                              12 | 全局确认框（近期已统一）                                                                                               |
+| `workbar-runtime.ts`            |                              12 | 工作栏 RPC 适配                                                                                                        |
+| `runtime-projections/values.ts` |                              10 | `stringValue/numberValue/recordArray` 本地 JSON guard（`isRecord` 已收敛到 core）                                      |
+| `view-format.ts`                |                              10 | 展示格式化                                                                                                             |
 
 God 组件：
 
-| 文件                                               |  行数 | 观察                                                                                                   |
-| -------------------------------------------------- | ----: | ------------------------------------------------------------------------------------------------------ |
-| `renderer/runtime.ts`                              | 4,120 | 组合层：连接/数据/错误/加载代数护栏 + 域 hook 编排（GOV-20 phase A 已移出 pending-send/文件/Provider） |
-| `renderer/pages/ConversationPage.tsx`              | 2,134 | 29 个 hooks；提交、模式切换、编辑、审批、工作栏、快捷键、引述、项目选择集中                            |
-| `renderer/AppShell.tsx`                            |   987 | 侧栏/路由/会话动作/通知/布局                                                                           |
-| `renderer/conversation/ConversationTranscript.tsx` | 1,225 | 虚拟转录/滚动/折叠/内联媒体                                                                            |
-| `renderer/TaskExperiencePanel.tsx`                 | 1,902 | 经验列表/详情/反馈/验证                                                                                |
-| `renderer/MemoryPage.tsx`                          | 1,814 | 记忆列表/设置/治理                                                                                     |
+| 文件                                               |  行数 | 观察                                                                                                       |
+| -------------------------------------------------- | ----: | ---------------------------------------------------------------------------------------------------------- |
+| `renderer/runtime.ts`                              | 3,074 | 组合层：连接相位/数据/错误 + 域 hook 编排（GOV-20/21 已移出 pending-send/文件/Provider/会话加载/事件订阅） |
+| `renderer/pages/ConversationPage.tsx`              | 2,134 | 29 个 hooks；提交、模式切换、编辑、审批、工作栏、快捷键、引述、项目选择集中                                |
+| `renderer/AppShell.tsx`                            |   987 | 侧栏/路由/会话动作/通知/布局                                                                               |
+| `renderer/conversation/ConversationTranscript.tsx` | 1,225 | 虚拟转录/滚动/折叠/内联媒体                                                                                |
+| `renderer/TaskExperiencePanel.tsx`                 | 1,902 | 经验列表/详情/反馈/验证                                                                                    |
+| `renderer/MemoryPage.tsx`                          | 1,814 | 记忆列表/设置/治理                                                                                         |
 
 `runtime-projections/values.ts` 与 `workbar-values.ts` 曾各自定义 `isRecord`（GOV-05 已删除，
 改由 `@pico/core` 提供），仍保留 `stringValue/numberValue` 等值转换辅助。

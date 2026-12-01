@@ -18,15 +18,16 @@ test("模型设置只保留当前全局设置路由", async () => {
 });
 
 test("全局 Provider 加载与工作区 effective config 保持独立", async () => {
-  const source = await rendererSource("runtime.ts");
   const providerSource = await rendererSource("useProviderActions.ts");
+  const catalogSource = await rendererSource("useSessionCatalog.ts");
+  const connectionSource = await rendererSource("useRuntimeConnection.ts");
   const globalLoader = sourceSection(
     providerSource,
     "const loadGlobalProviderConfig",
     "const actions = useMemo<ProviderActions>",
   );
   const workspaceLoader = sourceSection(
-    source,
+    catalogSource,
     "const loadWorkspace = useCallback",
     "const loadConversation",
   );
@@ -37,13 +38,13 @@ test("全局 Provider 加载与工作区 effective config 保持独立", async (
     "function parseCatalogAgents",
   );
   const workspaceMerge = sourceSection(
-    source,
+    catalogSource,
     "function mergeLoadedData",
-    "export interface RuntimeActions",
+    "type UsageRefreshEntry",
   );
-  const bootstrap = sourceSection(source, "const bootstrap", "useEffect(() =>");
+  const bootstrap = sourceSection(connectionSource, "const bootstrap", "useEffect(() =>");
   const focusRefresh = sourceSection(
-    source,
+    connectionSource,
     "const refreshOnFocus",
     'window.addEventListener("focus"',
   );

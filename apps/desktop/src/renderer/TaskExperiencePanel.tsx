@@ -10,7 +10,7 @@ import type {
 import { EmptyState, InlineNotice } from "./components.js";
 import { requestConfirm } from "./confirm-dialog.js";
 import { Button, SelectField, TextAreaField, TextField } from "./ui/primitives.js";
-import { isMemoryConflict, RuntimeInvocationError } from "./runtime.js";
+import { isMemoryConflict, RuntimeInvocationError } from "./runtime-request.js";
 import {
   experienceManagementHref,
   type ExperienceManagementTarget,

@@ -6,7 +6,7 @@ import "./ExperienceUsagePanel.css";
 import { Button } from "./ui/primitives.js";
 import { InlineNotice } from "./components.js";
 import { copyDiagnostic } from "./diagnostic-copy.js";
-import { isMemoryConflict } from "./runtime.js";
+import { isMemoryConflict } from "./runtime-request.js";
 import { experienceManagementHref } from "./experience-management-route.js";
 import {
   newerExperienceUse,

@@ -21,10 +21,8 @@ import {
   userDefaultsForRoute,
 } from "./provider-config-state.js";
 import { friendlyErrorMessage } from "./runtime-errors.js";
+import { SHARED_CONFIG_CAPABILITY } from "./runtime-capabilities.js";
 import type { RuntimePerform, RuntimePorts } from "./runtime-ports.js";
-
-const SHARED_CONFIG_CAPABILITY = "shared-config-v1";
-export { SHARED_CONFIG_CAPABILITY };
 
 export interface ProviderActions {
   upsertProvider(

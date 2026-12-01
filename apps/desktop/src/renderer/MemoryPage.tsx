@@ -29,7 +29,7 @@ import { TaskExperiencePanel } from "./TaskExperiencePanel.js";
 import { useTaskExperience } from "./useTaskExperience.js";
 import { useExperienceLedger } from "./useExperienceLedger.js";
 import { ExperienceUsagePanel } from "./ExperienceUsagePanel.js";
-import { RuntimeInvocationError } from "./runtime.js";
+import { RuntimeInvocationError } from "./runtime-request.js";
 import { readExperienceManagementTarget } from "./experience-management-route.js";
 import { requestConfirm } from "./confirm-dialog.js";
 import type { ExperienceDetail, ExperienceReviewRequest } from "./useTaskExperience.js";

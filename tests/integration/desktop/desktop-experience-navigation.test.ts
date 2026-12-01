@@ -13,7 +13,7 @@ import {ExperienceUsagePanel} from './apps/desktop/src/renderer/ExperienceUsageP
 import {MemoryPage} from './apps/desktop/src/renderer/MemoryPage.tsx';
 import {WorkspaceRoute} from './apps/desktop/src/renderer/workspace-access.tsx';
 import {RuntimeContext} from './apps/desktop/src/renderer/runtime-context.tsx';
-import {RuntimeInvocationError} from './apps/desktop/src/renderer/runtime.ts';
+import {RuntimeInvocationError} from './apps/desktop/src/renderer/runtime-request.ts';
 import {PicoTheme} from './apps/desktop/src/renderer/astryx-provider.tsx';
 import {previewData} from './apps/desktop/src/renderer/fixture.ts';
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;const check=(v,m)=>{if(!v)throw new Error(m)};
@@ -74,7 +74,7 @@ import * as React from 'react';import {act} from 'react';import {createRoot} fro
 import {HashRouter,Routes,Route,useLocation,useNavigate} from 'react-router-dom';
 import {TaskExperiencePanel} from './apps/desktop/src/renderer/TaskExperiencePanel.tsx';import {MemoryPage} from './apps/desktop/src/renderer/MemoryPage.tsx';
 import {RuntimeContext} from './apps/desktop/src/renderer/runtime-context.tsx';import {WorkspaceRoute} from './apps/desktop/src/renderer/workspace-access.tsx';
-import {RuntimeInvocationError} from './apps/desktop/src/renderer/runtime.ts';import {PicoTheme} from './apps/desktop/src/renderer/astryx-provider.tsx';import {previewData} from './apps/desktop/src/renderer/fixture.ts';
+import {RuntimeInvocationError} from './apps/desktop/src/renderer/runtime-request.ts';import {PicoTheme} from './apps/desktop/src/renderer/astryx-provider.tsx';import {previewData} from './apps/desktop/src/renderer/fixture.ts';
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;const check=(v,m)=>{if(!v)throw new Error(m)};
 const workspace='/project';let candidate={kind:'task-lesson',candidateId:'lesson',itemId:'memory',workspaceKey:workspace,sessionId:'source',runId:'source-run',taskId:'task',taskVersion:1,contentVersion:2,recordRevision:3,goal:'当前经验',content:'最新管理正文',review:'approved',validation:'unknown',enabled:false,lifecycleState:'active',state:'saved',sources:[],applicability:{taskFamily:'general',toolNames:[],conditions:[]}};
 const other={...candidate,candidateId:'other',itemId:'other-memory',goal:'另一个目标',content:'其他正文'};
