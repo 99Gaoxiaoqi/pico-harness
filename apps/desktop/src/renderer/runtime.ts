@@ -1,12 +1,5 @@
 import type { MemoryScopePage, MemoryScopeTab } from "./memory-scope.js";
-import {
-  PendingSendRepository,
-  SESSION_SEND_REPLAY_CAPABILITY,
-  type PendingSendEntry,
-} from "./pending-send.js";
-import { clearPersistentDraftIfUnchanged } from "./conversation/usePersistentDraft.js";
-import { FileSendPreparation, FileUploadError } from "./file-upload.js";
-import { captureFileDraftClear } from "./conversation/useFileDraft.js";
+import { SESSION_SEND_REPLAY_CAPABILITY, type PendingSendEntry } from "./pending-send.js";
 import { controlGoalRequest } from "./conversation/goal-control.js";
 import { parseDesktopToolApproval } from "./runtime-projections/approval.js";
 import { TerminalInteractions } from "./runtime-projections/terminal-interactions.js";
@@ -14,7 +7,6 @@ import {
   CAPABILITY_SCOPE_RUNTIME_CAPABILITY,
   REVIEW_IDEMPOTENCY_RUNTIME_CAPABILITY,
   MEMORY_PAGINATION_RUNTIME_CAPABILITY,
-  isJsonValue,
   isTerminalRunStatus,
   type DesktopRuntimeMethod,
   type RuntimeDiagnosticCheck,
@@ -27,8 +19,6 @@ import {
   type RuntimeMemorySettings,
   type RuntimeNotification,
   type RuntimeParams,
-  type RuntimeArtifactInputAttachment,
-  type RuntimeProviderInput,
   type RuntimeQueuedInput,
   type RuntimeUserInput,
   type RuntimeResult,
@@ -54,7 +44,6 @@ import {
   resolveApprovalState,
   resolvePromptState,
 } from "./conversation/runtime-projection.js";
-import type { ComposerBehavior } from "./conversation/types.js";
 import { previewData } from "./fixture.js";
 import {
   emptyData,
@@ -65,13 +54,9 @@ import {
   type ConversationView,
   type MemoryItemPatch,
   type MemorySettingsPatch,
-  type ProviderDraft,
-  type ProviderView,
   type UsageView,
-  type WebSearchSettingsView,
   type WorkspaceView,
 } from "./model.js";
-import { saveProviderConnection } from "./provider-connection.js";
 import {
   applyProviderRetryNotification,
   clearProviderRetry,
@@ -81,7 +66,6 @@ import {
   parseCatalogAgents,
   parseCatalogSkills,
   parseModelRoutes,
-  parseProviderConfig,
   scopedMcpServer,
   scopedSkill,
 } from "./runtime-projections/configuration.js";
@@ -109,10 +93,21 @@ import {
   DesktopSessionContinuity,
   type DesktopSessionContinuityTransport,
 } from "./session-continuity.js";
-import { parseSwarmCommand } from "./swarm-command.js";
 import { TemporaryWorkspaceRequest } from "./temporary-workspace-request.js";
 import { applyTimelineNotification } from "./timeline.js";
 import { parseUsage } from "./usage/runtime-projection.js";
+import {
+  SHARED_CONFIG_CAPABILITY,
+  useProviderActions,
+  type ProviderActions,
+} from "./useProviderActions.js";
+import { usePendingSendActions, type PendingSendActions } from "./usePendingSendActions.js";
+import type { RuntimePerform, RuntimePorts } from "./runtime-ports.js";
+import {
+  ACTION_FAILURE_FALLBACKS,
+  friendlyErrorMessage,
+  isUnknownErrorMessage,
+} from "./runtime-errors.js";
 import {
   TEMPORARY_WORKSPACE_LABEL,
   replaceWorkspaceItems,
@@ -120,8 +115,6 @@ import {
   workspaceSessionKey,
   type WorkspaceSessionRef,
 } from "./workspace-session.js";
-
-const SHARED_CONFIG_CAPABILITY = "shared-config-v1";
 
 const WORKSPACE_MEMORY_CAPABILITY = "workspace-memory-v1";
 const TASK_EXPERIENCE_CAPABILITY = "memory-learning-v2";
@@ -164,56 +157,6 @@ export function isPreviewMode(): boolean {
   const params = new URLSearchParams(window.location.search);
   const hashParams = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
   return params.get("demo") === "1" || hashParams.get("demo") === "1";
-}
-
-const UNKNOWN_ERROR_MESSAGE = "Runtime 返回了未知错误。";
-
-function friendlyErrorMessage(error: unknown): string {
-  const raw = error instanceof Error ? error.message : UNKNOWN_ERROR_MESSAGE;
-  const code =
-    typeof (error as { code?: unknown })?.code === "string"
-      ? (error as { code: string }).code
-      : undefined;
-  return friendlyRuntimeMessage(raw, code);
-}
-
-/**
- * Actionable fallback for operations whose failure would otherwise surface
- * opaque runtime text. Host-provided Chinese explanations still win (see
- * reportFailure); this only replaces technical text.
- */
-const ACTION_FAILURE_FALLBACKS: Readonly<Record<string, string>> = {
-  "send-message": "发送未完成，任务内容已保留 · 重试",
-};
-
-/**
- * 把常见的技术性运行时错误归一化为可理解的中文提示 + 可操作建议，让普通用户知道
- * "出错了"和"该怎么做"，而非面对 socket/auth 英文报错。未匹配的原始错误原样返回。
- */
-function friendlyRuntimeMessage(raw: string, code?: string): string {
-  if (code === "RUNTIME_UNAVAILABLE" || code === "RUNTIME_DISCONNECTED") {
-    return "无法连接本地 Runtime，连接恢复后会自动重试；若持续失败可重启 Pico 桌面应用。";
-  }
-  if (code === "RUNTIME_REQUEST_TIMEOUT") {
-    return "发送响应超时，原请求可能已经执行。请恢复发送结果，或查看原会话；草稿和待确认记录已保留。";
-  }
-  if (code === "SEND_RECOVERY_UNAVAILABLE") {
-    return "Host 已无法提供这次发送的回执（仅保留最近 500 个结果）。原请求可能已经执行，请查看原会话；待确认记录已保留。";
-  }
-  if (code === "RUNTIME_AUTH_FAILED") {
-    return "本地 Runtime 认证失败，请重启 Pico 桌面应用。";
-  }
-  const lower = raw.toLowerCase();
-  if (/api key|unauthorized|\b401\b|invalid.*credential|authentication failed/.test(lower)) {
-    return "模型凭证无效或未配置，请到“模型”页检查连接的 API Key。";
-  }
-  if (/econnrefused|etimedout|fetch failed|socket hang up|network error/.test(lower)) {
-    return "无法连接本地 Runtime 或模型服务，请检查网络或重启 Pico。";
-  }
-  if (/rate limit|\b429\b|too many requests/.test(lower)) {
-    return "请求过于频繁或触发限流，请稍后重试。";
-  }
-  return raw;
 }
 
 export class RuntimeInvocationError extends Error {
@@ -368,7 +311,7 @@ function withConversationQueue(
   };
 }
 
-export interface RuntimeActions {
+export interface RuntimeActions extends ProviderActions, PendingSendActions {
   loadUserMemorySettings(): Promise<RuntimeMemorySettings>;
   updateUserMemorySettings(
     expectedVersion: number,
@@ -405,36 +348,6 @@ export interface RuntimeActions {
   ): Promise<boolean>;
   loadSession(ref: WorkspaceSessionRef): Promise<void>;
   loadEarlierSession(ref: WorkspaceSessionRef): Promise<void>;
-  recoverPendingSend?(sourceKey: string): Promise<{
-    readonly succeeded: boolean;
-    readonly workspacePath?: string;
-    readonly sessionId?: string;
-  }>;
-  abandonPendingSend?(sourceKey: string): void;
-  sendMessage(input: {
-    readonly workspacePath: string;
-    readonly sourceKey?: string;
-    readonly draftSnapshot?: string;
-    readonly sessionId?: string;
-    readonly text: string;
-    readonly files?: readonly File[];
-    readonly initialSettings?: RuntimeUserDefaults;
-    readonly behavior?: ComposerBehavior;
-    readonly expectedRunId?: string;
-    readonly skills?: readonly {
-      readonly name: string;
-      readonly sourceId?: string;
-      readonly sourcePath?: string;
-    }[];
-    readonly activation?:
-      | { readonly kind: "skill"; readonly name: string }
-      | { readonly kind: "agent"; readonly name: string; readonly subagentId?: string };
-  }): Promise<{
-    readonly succeeded: boolean;
-    readonly workspacePath?: string | undefined;
-    readonly sessionId?: string | undefined;
-    readonly fileError?: { readonly file: File; readonly message: string };
-  }>;
   renameSession(ref: WorkspaceSessionRef, title: string): Promise<boolean>;
   forkSession(ref: WorkspaceSessionRef): Promise<WorkspaceSessionRef | undefined>;
   reviseSessionMessage(
@@ -559,30 +472,11 @@ export interface RuntimeActions {
   loadCapabilityScope(kind: "skills" | "mcp", workspacePath?: string): Promise<void>;
   addUserMcp(server: RuntimeMcpServerInput): Promise<boolean>;
   deleteUserMcp(serverName: string): Promise<boolean>;
-  upsertProvider(
-    provider: ProviderDraft,
-    newConnectionSecret?: string,
-    createOnly?: boolean,
-  ): Promise<boolean>;
-  deleteProvider(providerId: string): Promise<boolean>;
-  setDefaultModelRoute(modelRouteId?: string): Promise<boolean>;
-  refreshProviders(): Promise<void>;
-  testProviderConnection(
-    providerId: string,
-    model: string,
-  ): Promise<RuntimeResult<"provider.test">>;
-  setWebSearch(settings: WebSearchSettingsView): Promise<boolean>;
   queryUsage(input?: {
     readonly workspacePath?: string;
     readonly from?: number;
     readonly to?: number;
   }): Promise<UsageView | undefined>;
-  setProviderCredential(
-    providerId: string,
-    secret: string,
-    expectedRevision: string,
-  ): Promise<boolean>;
-  deleteProviderCredential(providerId: string, expectedRevision: string): Promise<boolean>;
   refreshMemory(): Promise<void>;
   queryMemoryScope?(
     workspacePath: string,
@@ -705,8 +599,6 @@ export function useRuntimeStore(): RuntimeStore {
   );
   const message = feedback?.text;
   const [executionLearningRevision, setExecutionLearningRevision] = useState(0);
-  const [pendingSends, setPendingSends] = useState<readonly PendingSendEntry[]>([]);
-  const [pendingSendBusy, setPendingSendBusy] = useState<readonly string[]>([]);
   const dataRef = useRef(data);
   const runtimeCapabilitiesRef = useRef(
     new Set<string>(
@@ -723,7 +615,6 @@ export function useRuntimeStore(): RuntimeStore {
   const workspaceIndexLoadGenerationRef = useRef(0);
   const workspaceLoadGenerationRef = useRef(0);
   const workspaceLoadIntentRef = useRef<string | undefined>(undefined);
-  const providerConfigLoadGenerationRef = useRef(0);
   const memoryLoadGenerationRef = useRef(0);
   const conversationLoadTracker = useRef(new ConversationLoadTracker());
   const temporaryWorkspaceRequest = useRef(new TemporaryWorkspaceRequest());
@@ -736,35 +627,6 @@ export function useRuntimeStore(): RuntimeStore {
   const resolvedInteractions = useRef(new ResolvedInteractionCache());
   const terminalInteractions = useRef(new TerminalInteractions());
   const pendingGoalControls = useRef(new Set<string>());
-  const fileSendPreparation = useRef(new FileSendPreparation());
-  const pendingFileDrafts = useRef(new Map<string, () => void>());
-  const pendingSendRepositoryRef = useRef<PendingSendRepository | undefined>(undefined);
-  const getPendingSendRepository = useCallback(() => {
-    pendingSendRepositoryRef.current ??= new PendingSendRepository(window.localStorage);
-    return pendingSendRepositoryRef.current;
-  }, []);
-  const syncPendingSends = useCallback(() => {
-    try {
-      const repository = getPendingSendRepository();
-      const entries = dataRef.current.picoHome ? repository.list(dataRef.current.picoHome) : [];
-      setPendingSends(entries);
-      setPendingSendBusy(
-        entries
-          .filter((entry) => repository.isSending(entry.scope))
-          .map((entry) => entry.scope.sourceKey),
-      );
-    } catch {
-      setMessage("无法读取待确认发送记录。请恢复本地存储后重试；草稿已保留。", "error");
-    }
-  }, [getPendingSendRepository]);
-  useEffect(() => {
-    if (!preview && data.picoHome) syncPendingSends();
-    const changed = (event: StorageEvent) => {
-      if (event.key === null || event.key.startsWith("pico.pending-send:")) syncPendingSends();
-    };
-    window.addEventListener("storage", changed);
-    return () => window.removeEventListener("storage", changed);
-  }, [data.picoHome, preview, syncPendingSends]);
   dataRef.current = data;
 
   useEffect(
@@ -941,7 +803,7 @@ export function useRuntimeStore(): RuntimeStore {
     const message = friendlyErrorMessage(error);
     // Keep host-provided Chinese explanations; only replace opaque technical text
     // with an actionable fallback that says what was preserved and what to do.
-    const technical = !/[\u4e00-\u9fff]/u.test(message) || message === UNKNOWN_ERROR_MESSAGE;
+    const technical = !/[\u4e00-\u9fff]/u.test(message) || isUnknownErrorMessage(message);
     setMessage(fallback && technical ? fallback : message, "error");
   }, []);
 
@@ -1080,45 +942,6 @@ export function useRuntimeStore(): RuntimeStore {
               },
             }
           : {}),
-        notices,
-      };
-    });
-  }, []);
-
-  const loadGlobalProviderConfig = useCallback(async (bridge: DesktopBridge) => {
-    const generation = providerConfigLoadGenerationRef.current + 1;
-    providerConfigLoadGenerationRef.current = generation;
-    const sharedConfigSupported = runtimeCapabilitiesRef.current.has(SHARED_CONFIG_CAPABILITY);
-    if (!sharedConfigSupported) {
-      setData((current) => ({
-        ...current,
-        providerConfig: parseProviderConfig({}, false),
-        notices: {
-          ...current.notices,
-          providers: "当前 Runtime 缺少统一配置能力。请完全退出并重新启动 Pico 后再管理连接。",
-        },
-      }));
-      return;
-    }
-
-    const entries = await Promise.all([
-      optionalEntry("providerRegistry", bridge, "provider.list", {}),
-      optionalEntry("userConfig", bridge, "config.user.get", {}),
-    ]);
-    if (providerConfigLoadGenerationRef.current !== generation) return;
-    const values: Record<string, unknown> = {};
-    const errors: string[] = [];
-    for (const [key, result] of entries) {
-      if (result.error) errors.push(result.error);
-      else values[key] = result.value;
-    }
-    setData((current) => {
-      const notices = { ...current.notices };
-      if (errors.length > 0) notices.providers = errors.join("；");
-      else delete notices.providers;
-      return {
-        ...current,
-        providerConfig: parseProviderConfig(values, true),
         notices,
       };
     });
@@ -1607,6 +1430,34 @@ export function useRuntimeStore(): RuntimeStore {
     },
     [ensureDesktopContinuity, preview],
   );
+
+  // Stable transport surface shared by domain hooks. `perform` is resolved at
+  // call time so provider actions can run before the composite is assembled.
+  const performRef = useRef<RuntimePerform | undefined>(undefined);
+  const ports = useMemo<RuntimePorts>(
+    () => ({
+      preview,
+      dataRef,
+      setData,
+      request: (bridge, method, params) => invoke(bridge, method, params),
+      notify: (text, kind) => setMessage(text, kind),
+    }),
+    [preview, setData, setMessage],
+  );
+  const providerDomain = useProviderActions(
+    useMemo(
+      () => ({
+        ...ports,
+        runtimeCapabilitiesRef,
+        getBridge,
+        perform: (label, operation) => performRef.current!(label, operation),
+        reloadWorkspace: loadWorkspace,
+      }),
+      [ports, loadWorkspace],
+    ),
+  );
+  const { loadGlobalProviderConfig } = providerDomain;
+  const providerActions = providerDomain.actions;
 
   const bootstrap = useCallback(async () => {
     if (preview) return;
@@ -2136,6 +1987,25 @@ export function useRuntimeStore(): RuntimeStore {
     [loadConversation],
   );
 
+  useEffect(() => {
+    performRef.current = perform;
+  }, [perform]);
+  const pendingSendDomain = usePendingSendActions(
+    useMemo(
+      () => ({
+        ...ports,
+        picoHome: data.picoHome,
+        runtimeCapabilitiesRef,
+        workspaceLoadIntentRef,
+        perform,
+        reloadWorkspace: loadWorkspace,
+        reloadConversation: loadConversation,
+      }),
+      [ports, data.picoHome, perform, loadWorkspace, loadConversation],
+    ),
+  );
+  const pendingSendActions = pendingSendDomain.actions;
+
   const actions = useMemo<RuntimeActions>(
     () => ({
       dismissMessage() {
@@ -2144,6 +2014,8 @@ export function useRuntimeStore(): RuntimeStore {
       showMessage(text, kind) {
         setMessage(text, kind);
       },
+      ...providerActions,
+      ...pendingSendActions,
       async listExternalSessionSources() {
         if (preview) {
           return [
@@ -2418,234 +2290,6 @@ export function useRuntimeStore(): RuntimeStore {
           if (preview) return;
           await loadConversation(bridge, workspacePath, sessionId);
         });
-      },
-      async sendMessage(input) {
-        let workspacePath = input.workspacePath;
-        if (!workspacePath || (!input.text.trim() && !input.skills?.length && !input.files?.length))
-          return { succeeded: false };
-        const swarmCommand =
-          !input.activation && !input.skills?.length ? parseSwarmCommand(input.text) : undefined;
-        let resolvedSessionId = input.sessionId;
-        const sourceKey =
-          input.sourceKey ??
-          (input.sessionId
-            ? workspaceSessionKey({ workspacePath, sessionId: input.sessionId })
-            : `new:${workspacePath}`);
-        let confirmedSend = false;
-        let fileError: { readonly file: File; readonly message: string } | undefined;
-        let preparationKey: string | undefined;
-        const succeeded = await perform("send-message", async (bridge) => {
-          if (input.files?.length && (input.activation || input.skills?.length || swarmCommand))
-            throw new Error("附件暂不支持技能、Agent 或 Swarm 命令，请先移除附件或改为普通消息。");
-          if (input.files?.length && input.behavior === "steer")
-            throw new Error("附件需要新回合，请选择排队或停止并替换。");
-          if (input.files?.length && preview) throw new Error("预览模式不支持上传附件。");
-          if (
-            input.skills?.length &&
-            !preview &&
-            !runtimeCapabilitiesRef.current.has("structured-skills-v1")
-          ) {
-            throw new Error(
-              "当前 Runtime 尚不支持多个技能。请完全退出 Pico 并更新 Runtime 后重试；草稿已保留。",
-            );
-          }
-          if (input.skills?.length && input.activation)
-            throw new Error("技能与 Agent 不能在同一条消息中使用。");
-          if (input.skills?.length && input.behavior === "steer")
-            throw new Error("技能需要新回合，请选择排队或停止并替换。");
-          if (preview) {
-            confirmedSend = true;
-            resolvedSessionId ??= "session-atlas";
-            const sessionId = resolvedSessionId;
-            if (!sessionId) return;
-            const conversationKey = workspaceSessionKey({ workspacePath, sessionId });
-            setData((current) => {
-              const conversation = current.conversations[conversationKey] ?? {
-                workspacePath,
-                sessionId,
-                items: [],
-                queuedCount: 0,
-              };
-              return {
-                ...current,
-                conversations: {
-                  ...current.conversations,
-                  [conversationKey]: {
-                    ...conversation,
-                    items: [
-                      ...conversation.items,
-                      {
-                        id: `preview-user-${Date.now()}`,
-                        kind: "userMessage" as const,
-                        text: input.text.trim(),
-                        at: Date.now(),
-                      },
-                    ],
-                  },
-                },
-              };
-            });
-            return;
-          }
-          const picoHome = dataRef.current.picoHome;
-          if (!picoHome) throw new Error("尚未确认 Pico 存储位置，请等待连接恢复后发送。");
-          if (getPendingSendRepository().get({ picoHome, sourceKey }))
-            throw new Error("这份草稿有待确认的发送，请先恢复发送结果或放弃恢复。");
-          preparationKey = JSON.stringify([picoHome, sourceKey]);
-          let attachments: readonly RuntimeArtifactInputAttachment[] = [];
-          if (input.files?.length || fileSendPreparation.current.session(preparationKey)) {
-            try {
-              const prepared = await fileSendPreparation.current.prepare(
-                (method, params) => invoke(bridge, method, params),
-                preparationKey,
-                {
-                  workspacePath,
-                  ...(input.sessionId ? { sessionId: input.sessionId } : {}),
-                  ...(input.initialSettings ? { initialSettings: input.initialSettings } : {}),
-                  files: input.files ?? [],
-                },
-              );
-              resolvedSessionId = prepared.ref.sessionId;
-              workspacePath = prepared.ref.workspacePath;
-              attachments = prepared.attachments;
-            } catch (cause) {
-              resolvedSessionId ??= fileSendPreparation.current.session(preparationKey)?.sessionId;
-              if (cause instanceof FileUploadError)
-                fileError = { file: cause.file, message: cause.message };
-              throw cause;
-            }
-          }
-          if (input.files?.length)
-            pendingFileDrafts.current.set(
-              preparationKey,
-              captureFileDraftClear(sourceKey, input.files),
-            );
-          const pending = await getPendingSendRepository().send(
-            { picoHome, sourceKey },
-            {
-              workspacePath,
-              ...(resolvedSessionId ? { sessionId: resolvedSessionId } : {}),
-              input:
-                input.activation?.kind === "skill"
-                  ? { kind: "skill", name: input.activation.name, args: input.text.trim() }
-                  : input.activation?.kind === "agent"
-                    ? {
-                        kind: "agent",
-                        name: input.activation.name,
-                        task: input.text.trim(),
-                        ...(input.activation.subagentId
-                          ? { subagentId: input.activation.subagentId }
-                          : {}),
-                      }
-                    : swarmCommand?.kind === "run_once"
-                      ? {
-                          kind: "text",
-                          text: swarmCommand.task,
-                          orchestrationMode: "swarm",
-                        }
-                      : {
-                          kind: "text",
-                          text: input.text.trim(),
-                          ...(attachments.length ? { attachments } : {}),
-                          ...(input.skills?.length ? { skills: input.skills } : {}),
-                        },
-              ...(!resolvedSessionId && input.initialSettings
-                ? { initialSettings: input.initialSettings }
-                : {}),
-              behavior: input.behavior ?? "auto",
-              ...(input.expectedRunId ? { expectedRunId: input.expectedRunId } : {}),
-              idempotencyKey: crypto.randomUUID(),
-            },
-            input.draftSnapshot ?? input.text,
-            (params) => invoke(bridge, "session.send", params),
-            syncPendingSends,
-          );
-          if (!pending.confirmed) return;
-          confirmedSend = true;
-          if (preparationKey) {
-            fileSendPreparation.current.complete(preparationKey);
-            pendingFileDrafts.current.get(preparationKey)?.();
-            pendingFileDrafts.current.delete(preparationKey);
-          }
-          clearPersistentDraftIfUnchanged(sourceKey, pending.record.draftSnapshot);
-          const session = pending.value.session;
-          resolvedSessionId = stringValue(session.sessionId, input.sessionId);
-          // Admission succeeded. Inspection may wait behind the active run; it must
-          // neither delay clearing the sent draft nor turn a refresh error into a
-          // failed send that the user might submit again.
-          void (async () => {
-            if (
-              dataRef.current.workspacePath !== workspacePath ||
-              workspaceLoadIntentRef.current !== workspacePath
-            )
-              return;
-            await Promise.all([
-              resolvedSessionId
-                ? loadConversation(bridge, workspacePath, resolvedSessionId)
-                : undefined,
-              loadWorkspace(bridge, workspacePath),
-            ]);
-          })().catch((cause) =>
-            setMessage(`发送已确认，但原会话暂时不可用：${friendlyErrorMessage(cause)}`, "error"),
-          );
-        });
-        return {
-          succeeded: succeeded && confirmedSend,
-          ...(succeeded && confirmedSend ? { workspacePath } : {}),
-          ...(resolvedSessionId ? { sessionId: resolvedSessionId } : {}),
-          ...(fileError ? { fileError } : {}),
-        };
-      },
-      async recoverPendingSend(sourceKey) {
-        let recovered: { workspacePath: string; sessionId: string } | undefined;
-        const succeeded = await perform("recover-send", async (bridge) => {
-          const picoHome = dataRef.current.picoHome;
-          if (!picoHome) throw new Error("尚未确认 Pico 存储位置，请等待连接恢复。");
-          const pending = await getPendingSendRepository().recover(
-            { picoHome, sourceKey },
-            runtimeCapabilitiesRef.current.has(SESSION_SEND_REPLAY_CAPABILITY),
-            (params) => invoke(bridge, "session.send", params),
-            syncPendingSends,
-          );
-          if (!pending.confirmed) return;
-          clearPersistentDraftIfUnchanged(sourceKey, pending.record.draftSnapshot);
-          const sessionId = pending.value.session.sessionId;
-          const workspacePath = pending.record.params.workspacePath;
-          const preparationKey = JSON.stringify([picoHome, sourceKey]);
-          fileSendPreparation.current.complete(preparationKey);
-          pendingFileDrafts.current.get(preparationKey)?.();
-          pendingFileDrafts.current.delete(preparationKey);
-          recovered = { workspacePath, sessionId };
-          setMessage("发送结果已确认。");
-          void (async () => {
-            if (
-              dataRef.current.workspacePath !== workspacePath ||
-              workspaceLoadIntentRef.current !== workspacePath
-            )
-              return;
-            await loadWorkspace(bridge, workspacePath);
-            if (
-              dataRef.current.workspacePath !== workspacePath ||
-              workspaceLoadIntentRef.current !== workspacePath
-            )
-              return;
-            await loadConversation(bridge, workspacePath, sessionId);
-          })().catch((cause) => {
-            setMessage(`发送已确认，但原会话暂时不可用：${friendlyErrorMessage(cause)}`, "error");
-          });
-        });
-        return { succeeded: succeeded && Boolean(recovered), ...recovered };
-      },
-      abandonPendingSend(sourceKey) {
-        const picoHome = dataRef.current.picoHome;
-        if (!picoHome) return;
-        try {
-          getPendingSendRepository().abandon({ picoHome, sourceKey });
-          syncPendingSends();
-          setMessage("已放弃恢复，文字草稿已保留。原请求可能已经执行，Host 上的执行不会被取消。");
-        } catch (cause) {
-          reportFailure(cause);
-        }
       },
       async renameSession(ref, title) {
         const { workspacePath, sessionId } = ref;
@@ -3527,217 +3171,6 @@ export function useRuntimeStore(): RuntimeStore {
           setMessage(`MCP 服务 ${serverName} 已删除。`);
         });
       },
-      async upsertProvider(provider, newConnectionSecret, createOnly = false) {
-        const providerConfig = dataRef.current.providerConfig;
-        if (
-          (createOnly || newConnectionSecret !== undefined) &&
-          ((provider.auth !== "none" && !newConnectionSecret?.trim()) ||
-            providerConfig.providers.some((item) => item.id === provider.id))
-        ) {
-          setMessage("API Key 不能为空，且新连接 ID 不能与已有连接重复。", "error");
-          return false;
-        }
-        if (!providerConfig.writable) {
-          setMessage(
-            providerConfig.supported
-              ? "连接配置尚未完整加载，请重新加载后再试。"
-              : "当前 Runtime 不支持统一连接配置。请完全退出并重新启动 Pico。",
-            "error",
-          );
-          return false;
-        }
-        return perform("provider-save", async (bridge) => {
-          if (preview) {
-            const previous = dataRef.current.providerConfig.providers.find(
-              (item) => item.id === provider.id,
-            );
-            const next: ProviderView = {
-              ...provider,
-              origin: "user",
-              fingerprint: previous?.fingerprint ?? `preview-${provider.id}-fingerprint`,
-              credentialStatus:
-                newConnectionSecret || provider.auth === "none"
-                  ? "ready"
-                  : (previous?.credentialStatus ?? "missing"),
-              credentialSource: newConnectionSecret
-                ? "config"
-                : (previous?.credentialSource ?? "none"),
-              storedCredentialPresent:
-                Boolean(newConnectionSecret) || (previous?.storedCredentialPresent ?? false),
-            };
-            setData((current) => ({
-              ...current,
-              providerConfig: {
-                ...current.providerConfig,
-                revision: `${current.providerConfig.revision}-next`,
-                providers: [
-                  ...current.providerConfig.providers.filter((item) => item.id !== provider.id),
-                  next,
-                ],
-              },
-            }));
-            setMessage(`连接 ${provider.id} 已保存。`);
-            return;
-          }
-          if (provider.modelCapabilities && !isJsonValue(provider.modelCapabilities)) {
-            throw new Error("连接的模型能力配置必须是 JSON 对象。");
-          }
-          const runtimeProvider: RuntimeProviderInput = {
-            id: provider.id,
-            protocol: provider.protocol,
-            ...(provider.modelProtocols ? { modelProtocols: provider.modelProtocols } : {}),
-            ...(provider.auth ? { auth: provider.auth } : {}),
-            baseURL: provider.baseURL,
-            apiKeyEnv: provider.apiKeyEnv,
-            models: provider.models,
-            ...(provider.disabledModels ? { disabledModels: provider.disabledModels } : {}),
-            discoverModels: provider.discoverModels,
-            ...(provider.modelCapabilities
-              ? { modelCapabilities: provider.modelCapabilities }
-              : {}),
-          };
-          try {
-            const params = { provider: runtimeProvider, expectedRevision: providerConfig.revision };
-            if (createOnly || newConnectionSecret !== undefined) {
-              await saveProviderConnection(
-                (method, input) => invoke(bridge, method, input),
-                params,
-                newConnectionSecret,
-              );
-            } else {
-              await invoke(bridge, "provider.upsert", params);
-            }
-          } finally {
-            // Reconcile partial writes and unknown transport outcomes before allowing a retry.
-            await loadGlobalProviderConfig(bridge);
-            const workspacePath = dataRef.current.workspacePath;
-            if (workspacePath) await loadWorkspace(bridge, workspacePath);
-          }
-          setMessage(`连接 ${provider.id} 已保存。`);
-        });
-      },
-      async deleteProvider(providerId) {
-        const providerConfig = dataRef.current.providerConfig;
-        if (!providerConfig.writable) return false;
-        return perform("provider-delete", async (bridge) => {
-          if (!preview) {
-            await invoke(bridge, "provider.delete", {
-              providerId,
-              expectedRevision: providerConfig.revision,
-            });
-            await loadGlobalProviderConfig(bridge);
-            const workspacePath = dataRef.current.workspacePath;
-            if (workspacePath) await loadWorkspace(bridge, workspacePath);
-          } else {
-            setData((current) => ({
-              ...current,
-              providerConfig: {
-                ...current.providerConfig,
-                revision: `${current.providerConfig.revision}-next`,
-                providers: current.providerConfig.providers.filter(
-                  (provider) => provider.id !== providerId,
-                ),
-              },
-            }));
-          }
-          setMessage(`连接 ${providerId} 已删除。`);
-        });
-      },
-      async setDefaultModelRoute(modelRouteId) {
-        const providerConfig = dataRef.current.providerConfig;
-        if (!providerConfig.writable) return false;
-        const defaults: RuntimeUserDefaults = {
-          ...(modelRouteId ? { modelRouteId } : {}),
-          ...(providerConfig.userDefaults.collaborationMode
-            ? { collaborationMode: providerConfig.userDefaults.collaborationMode }
-            : {}),
-          ...(providerConfig.userDefaults.orchestrationMode
-            ? { orchestrationMode: providerConfig.userDefaults.orchestrationMode }
-            : {}),
-          ...(providerConfig.userDefaults.permissionMode
-            ? { permissionMode: providerConfig.userDefaults.permissionMode }
-            : {}),
-          ...(providerConfig.userDefaults.thinkingEffort
-            ? { thinkingEffort: providerConfig.userDefaults.thinkingEffort }
-            : {}),
-          ...(providerConfig.userDefaults.webSearch
-            ? { webSearch: providerConfig.userDefaults.webSearch }
-            : {}),
-        };
-        return perform("provider-default", async (bridge) => {
-          if (!preview) {
-            await invoke(bridge, "config.user.update", {
-              defaults,
-              expectedRevision: providerConfig.revision,
-            });
-            await loadGlobalProviderConfig(bridge);
-            const workspacePath = dataRef.current.workspacePath;
-            if (workspacePath) await loadWorkspace(bridge, workspacePath);
-          } else {
-            setData((current) => ({
-              ...current,
-              providerConfig: {
-                ...current.providerConfig,
-                revision: `${current.providerConfig.revision}-next`,
-                userDefaults: {
-                  ...current.providerConfig.userDefaults,
-                  ...(modelRouteId ? { modelRouteId } : { modelRouteId: undefined }),
-                },
-              },
-            }));
-          }
-          setMessage(modelRouteId ? "默认模型已更新。" : "已清除用户默认模型。");
-        });
-      },
-      async refreshProviders() {
-        await perform("provider-refresh", async (bridge) => {
-          if (!preview) {
-            await loadGlobalProviderConfig(bridge);
-            const workspacePath = dataRef.current.workspacePath;
-            if (workspacePath) await loadWorkspace(bridge, workspacePath);
-          }
-        });
-      },
-      async testProviderConnection(providerId, model) {
-        if (preview) return { ok: false, durationMs: 0, message: "预览模式无法测试连接" };
-        const bridge = getBridge();
-        if (!bridge) throw new Error("本地 Runtime 未连接");
-        return invoke(bridge, "provider.test", { providerId, model });
-      },
-      async setWebSearch(webSearch) {
-        const providerConfig = dataRef.current.providerConfig;
-        if (!providerConfig.writable) return false;
-        return perform("web-search-settings", async (bridge) => {
-          if (!preview) {
-            try {
-              await invoke(bridge, "config.user.update", {
-                defaults: {
-                  ...Object.fromEntries(
-                    Object.entries(providerConfig.userDefaults).filter(
-                      ([, value]) => value !== undefined,
-                    ),
-                  ),
-                  webSearch,
-                },
-                expectedRevision: providerConfig.revision,
-              });
-            } finally {
-              // Recover the current revision after conflicts or unknown write outcomes.
-              await loadGlobalProviderConfig(bridge);
-            }
-          } else {
-            setData((current) => ({
-              ...current,
-              providerConfig: {
-                ...current.providerConfig,
-                revision: `${current.providerConfig.revision}-next`,
-                userDefaults: { ...current.providerConfig.userDefaults, webSearch },
-              },
-            }));
-          }
-          setMessage("联网搜索设置已保存，下一次运行生效。");
-        });
-      },
       async queryUsage(input = {}) {
         let usage: UsageView | undefined;
         await perform("usage-query", async (bridge) => {
@@ -3756,75 +3189,6 @@ export function useRuntimeStore(): RuntimeStore {
           };
         });
         return usage;
-      },
-      async setProviderCredential(providerId, secret, expectedRevision) {
-        const providerConfig = dataRef.current.providerConfig;
-        if (!providerConfig.writable || !secret) return false;
-        return perform("provider-credential", async (bridge) => {
-          if (!preview) {
-            await invoke(bridge, "provider.credential.set", {
-              providerId,
-              secret,
-              expectedRevision,
-            });
-            await loadGlobalProviderConfig(bridge);
-            const workspacePath = dataRef.current.workspacePath;
-            if (workspacePath) await loadWorkspace(bridge, workspacePath);
-          } else {
-            setData((current) => ({
-              ...current,
-              providerConfig: {
-                ...current.providerConfig,
-                revision: `${current.providerConfig.revision}-next`,
-                providers: current.providerConfig.providers.map((provider) =>
-                  provider.id === providerId
-                    ? {
-                        ...provider,
-                        credentialStatus: "ready",
-                        credentialSource: "config",
-                        storedCredentialPresent: true,
-                      }
-                    : provider,
-                ),
-              },
-            }));
-          }
-          setMessage(`连接 ${providerId} 的 API Key 已保存到 ~/.pico/config.json。`);
-        });
-      },
-      async deleteProviderCredential(providerId, expectedRevision) {
-        const providerConfig = dataRef.current.providerConfig;
-        if (!providerConfig.writable) return false;
-        return perform("provider-credential-delete", async (bridge) => {
-          if (!preview) {
-            await invoke(bridge, "provider.credential.delete", {
-              providerId,
-              expectedRevision,
-            });
-            await loadGlobalProviderConfig(bridge);
-            const workspacePath = dataRef.current.workspacePath;
-            if (workspacePath) await loadWorkspace(bridge, workspacePath);
-          } else {
-            setData((current) => ({
-              ...current,
-              providerConfig: {
-                ...current.providerConfig,
-                revision: `${current.providerConfig.revision}-next`,
-                providers: current.providerConfig.providers.map((provider) =>
-                  provider.id === providerId
-                    ? {
-                        ...provider,
-                        credentialStatus: "missing",
-                        credentialSource: "none",
-                        storedCredentialPresent: false,
-                      }
-                    : provider,
-                ),
-              },
-            }));
-          }
-          setMessage(`连接 ${providerId} 在 ~/.pico/config.json 中的 API Key 已删除。`);
-        });
       },
       async queryMemoryScope(workspacePath, tab, cursor) {
         const home = dataRef.current.picoHome;
@@ -4592,11 +3956,11 @@ export function useRuntimeStore(): RuntimeStore {
       loadScopedCapabilities,
       loadWorkspace,
       loadWorkspaceIndex,
+      pendingSendActions,
       perform,
       preview,
+      providerActions,
       refreshQueue,
-      getPendingSendRepository,
-      syncPendingSends,
     ],
   );
 
@@ -4619,8 +3983,8 @@ export function useRuntimeStore(): RuntimeStore {
     memoryExtractionDurableSupported: runtimeCapabilitiesRef.current.has(
       "memory-extraction-durable-v1",
     ),
-    pendingSends,
-    pendingSendBusy,
+    pendingSends: pendingSendDomain.pendingSends,
+    pendingSendBusy: pendingSendDomain.pendingSendBusy,
     sendRecoverySupported: runtimeCapabilitiesRef.current.has(SESSION_SEND_REPLAY_CAPABILITY),
     queueSteerSupported: runtimeCapabilitiesRef.current.has("session-queue-steer-v1"),
   };

@@ -19,10 +19,11 @@ test("模型设置只保留当前全局设置路由", async () => {
 
 test("全局 Provider 加载与工作区 effective config 保持独立", async () => {
   const source = await rendererSource("runtime.ts");
+  const providerSource = await rendererSource("useProviderActions.ts");
   const globalLoader = sourceSection(
-    source,
+    providerSource,
     "const loadGlobalProviderConfig",
-    "const loadScopedCapabilities",
+    "const actions = useMemo<ProviderActions>",
   );
   const workspaceLoader = sourceSection(
     source,
@@ -79,14 +80,19 @@ test("全局 Provider 加载与工作区 effective config 保持独立", async (
     ["async deleteProvider", "async setDefaultModelRoute"],
     ["async setDefaultModelRoute", "async setProviderCredential"],
     ["async setProviderCredential", "async deleteProviderCredential"],
-    ["async deleteProviderCredential", "async refreshMemory"],
+    ["async deleteProviderCredential", undefined],
   ] as const) {
-    const action = sourceSection(source, start, end);
+    const action = end
+      ? sourceSection(providerSource, start, end)
+      : providerSource.slice(providerSource.indexOf(start));
     assert.match(action, /await loadGlobalProviderConfig\(bridge\)/u, `${start} 必须刷新全局配置`);
     const globalRefresh = action.indexOf("await loadGlobalProviderConfig(bridge)");
-    const workspaceRefresh = action.indexOf("await loadWorkspace(bridge");
+    const workspaceRefresh = ["await loadWorkspace(bridge", "await reloadWorkspace(bridge"]
+      .map((marker) => action.indexOf(marker))
+      .filter((index) => index >= 0)
+      .reduce((lowest, index) => Math.min(lowest, index), Number.POSITIVE_INFINITY);
     assert.ok(
-      workspaceRefresh < 0 || globalRefresh < workspaceRefresh,
+      workspaceRefresh === Number.POSITIVE_INFINITY || globalRefresh < workspaceRefresh,
       `${start} 必须先恢复全局编辑状态，再刷新可选工作区路由`,
     );
   }

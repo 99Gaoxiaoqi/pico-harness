@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+/** GOV-20 phase A baseline: shrink only as later phases extract more domains. */
+const RUNTIME_STORE_LINE_BUDGET = 4_150;
+
+async function rendererSource(fileName: string): Promise<string> {
+  return readFile(
+    new URL(`../../../apps/desktop/src/renderer/${fileName}`, import.meta.url),
+    "utf8",
+  );
+}
+
+test("runtime store stays a composition layer within its line budget", async () => {
+  const source = await rendererSource("runtime.ts");
+  const lines = source.replace(/\r\n/gu, "\n").replace(/\n$/u, "").split("\n").length;
+  assert.ok(
+    lines <= RUNTIME_STORE_LINE_BUDGET,
+    `runtime.ts 现有 ${lines} 行，超出预算 ${RUNTIME_STORE_LINE_BUDGET}；请把域逻辑移入 useXxxActions`,
+  );
+
+  assert.match(source, /usePendingSendActions\(/u);
+  assert.match(source, /useProviderActions\(/u);
+  // Domain actions must not be re-inlined into the store composition layer.
+  for (const inlined of [
+    "async sendMessage(",
+    "async recoverPendingSend(",
+    "abandonPendingSend(sourceKey)",
+    "async upsertProvider(",
+    "async deleteProvider(",
+    "async setWebSearch(",
+    "async setProviderCredential(",
+  ])
+    assert.ok(!source.includes(inlined), `${inlined.slice(0, -1)} 应留在域 hook 中`);
+});

@@ -134,6 +134,7 @@ Desktop Main 启动独立 `gateway.cjs` 作为 detached 子进程；daemon 由 M
 ```text
 Desktop Renderer
   useRuntimeStore (renderer/runtime.ts)
+  └─ 组合域 hook：usePendingSendActions / useProviderActions（稳定 RuntimePorts）
   └─ window.pico.runtime.invoke("session.send" | "run.start" | ...)
        └─ preload/bridge.ts (typed, allowlist)
             └─ Electron Main ipc.ts (DESKTOP_RUNTIME_METHODS 校验)
@@ -319,10 +320,12 @@ TUI 不装配 Agent 内核；`architecture-invariants.test.ts` 的 D14 锁定这
    Transcript 类型等；详见 [`duplication-inventory.md`](./duplication-inventory.md)。
 4. **门禁存在覆盖缺口**：cycle 检查只解析相对 import，`@pico/<同包>` 自引用边不可见；
    当前因此隐藏 2 个真实值循环；apps 未纳入包层门禁。
-5. **桌面 Renderer 是单 store 架构**：`runtime.ts` 4,749 行、44 个 hooks、17 个消费模块，
-   `ConversationPage.tsx` 2,134 行；设计系统原语集中在 `ui/primitives.tsx`
-   （Button/IconButton/TextField/TextArea/Select/Switch/Checkbox），产品组合仍按域放置
-   （`components.tsx` 的 CapabilityList/WorkspaceMode\*）。
+5. **桌面 Renderer 由单 store 走向域组合（GOV-20 phase A）**：`runtime.ts` 4,120 行，仅保留
+   连接/数据/错误与域编排；pending-send/文件草稿（`usePendingSendActions.ts`）与
+   Provider/config（`useProviderActions.ts`，纯状态机在 `provider-config-state.ts`）已移出；
+   44 个 hooks 与 17 个消费模块的对外字段保持不变。`ConversationPage.tsx` 2,134 行；设计系统
+   原语集中在 `ui/primitives.tsx`（Button/IconButton/TextField/TextArea/Select/Switch/Checkbox），
+   产品组合仍按域放置（`components.tsx` 的 CapabilityList/WorkspaceMode\*）。
 6. **文档漂移已修复（GOV-32，2026-11-30）**：错误的 `pico-package-boundaries.*` 冻结图已删除；
    `01/02/04/05/13/18` 等文档标题下已补“旧 `src/` → 当前包”对照；ARCHITECTURE §3/§13 与
    [`dependency-graph.md`](./dependency-graph.md) 对齐。超时白名单的 legacy 路径仍由 GOV-01 处理。

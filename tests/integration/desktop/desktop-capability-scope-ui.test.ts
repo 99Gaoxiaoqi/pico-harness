@@ -95,7 +95,7 @@ test("MCP 用户级增删使用 CAS 与幂等键，冲突后只刷新列表", as
   const source = await rendererSource("runtime.ts");
   const actions = source.slice(
     source.indexOf("async addUserMcp"),
-    source.indexOf("async upsertProvider"),
+    source.indexOf("async queryUsage"),
   );
   assert.match(actions, /"mcp\.user\.upsert"/u);
   assert.match(actions, /"mcp\.user\.delete"/u);
