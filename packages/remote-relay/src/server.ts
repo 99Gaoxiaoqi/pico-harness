@@ -320,7 +320,7 @@ export class RelayServer {
       );
     } catch (error) {
       const code = error instanceof RelayError ? error.code : "INVALID_REQUEST";
-      json(response, code === "RATE_LIMITED" ? 429 : code === "INVALID_INVITATION" ? 403 : 400, {
+      json(response, error instanceof RelayError ? error.httpStatus : 400, {
         version: 1,
         type: "error",
         code,

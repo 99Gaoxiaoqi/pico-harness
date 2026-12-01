@@ -2,7 +2,11 @@ import type { MemoryRecallRequestFacts } from "./memory-recall-contract.js";
 // 大模型通信的稳定契约。具体协议翻译与网络实现属于外层 Provider 适配器。
 
 import type { Message, ToolDefinition, Usage } from "./message.js";
-import type { ModelCommunicationCategory, ModelResponseDiagnostic } from "./provider-errors.js";
+import type {
+  FinishReason,
+  ModelCommunicationCategory,
+  ModelResponseDiagnostic,
+} from "./provider-errors.js";
 import type { ProviderCallPurpose } from "./provider-call-contract.js";
 
 export const DEFAULT_PROVIDER_TIMEOUT_MS = 120_000;
@@ -34,7 +38,7 @@ export interface ProviderPhysicalAttempt extends ProviderAttemptFailureFacts {
   readonly latencyMs: number;
   readonly timeToFirstTokenMs?: number | undefined;
   readonly httpStatus?: number | undefined;
-  readonly finishReason?: string | undefined;
+  readonly finishReason?: FinishReason | undefined;
   readonly usage?: Usage | undefined;
   readonly usageBasis: "reported" | "partial" | "missing";
   readonly error?: string | undefined;
@@ -55,7 +59,7 @@ export interface ProviderAttemptLifecycleSnapshot extends ProviderAttemptFailure
   readonly latencyMs?: number | undefined;
   readonly timeToFirstTokenMs?: number | undefined;
   readonly httpStatus?: number | undefined;
-  readonly finishReason?: string | undefined;
+  readonly finishReason?: FinishReason | undefined;
   readonly usage?: Usage | undefined;
   readonly usageBasis: "reported" | "partial" | "missing";
   readonly error?: string | undefined;

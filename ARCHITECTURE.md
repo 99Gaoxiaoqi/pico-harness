@@ -132,7 +132,8 @@ pico-harness/
 - Agent Graph update contract
 - 已知工具名称和运行状态模型
 - 无依赖纯原语：`json`（`isRecord`/`isJsonValue`/`toJsonValue`/`stableStringify`）、
-  `errors`（`errorMessage`/`isNodeCode`）、`backoff`（`computeBackoffDelay`）、
+  `errors`（`errorMessage`/`isNodeCode`/错误类别 `ERROR_CATEGORIES`）、
+  `backoff`（`computeBackoffDelay`）、
   `text`（`truncateCodePoints`/`formatBytes`）
 
 `core` 不依赖其他 workspace 包，是依赖图的基础层。纯原语只允许无 I/O、无平台 API 的
@@ -141,6 +142,11 @@ pico-harness/
 `errorMessage` / `isNodeCode`（canonical 文件为 `json.ts` / `errors.ts`）。退避指数
 计算统一使用 `computeBackoffDelay`，工程测试禁止在 `packages/*/src`、`apps/*/src`
 新增 `2 **` / `Math.pow(2, …)` 退避字面量（baseline 例外逐条登记）。
+
+错误类别与模型终止原因是跨层稳定语义（ADR-0017）：core 定义
+`invalid_params|permission|not_found|conflict|unavailable|timeout|internal` 及
+状态/重试画像，协议层只把自己的 wire code 投影到类别；Provider 适配器把 SDK
+`finishReason` 归一化为 core `FinishReason`，业务层不得直接比较 SDK 字面量。
 
 Transcript 入口语义（`TranscriptEntryData`、`TranscriptToolCallStatus`）唯一权威位于
 `core/transcript-entry-contract.ts`，durable 校验由 `core/durable-transcript-contract.ts`
@@ -157,7 +163,9 @@ Transcript 入口语义（`TranscriptEntryData`、`TranscriptToolCallStatus`）�
 - Desktop 可访问方法白名单
 - 传输编解码和身份相关协议
 
-`protocol` 依赖 `core`，不依赖 CLI、Desktop 或具体 Runtime 实现。
+`protocol` 依赖 `core`，不依赖 CLI、Desktop 或具体 Runtime 实现。daemon 与 remote
+wire code 仍由 protocol 拥有，但类别、HTTP 状态默认值与重试语义统一投影自 core
+（`RUNTIME_ERROR_CATEGORIES`、`REMOTE_ERROR_CATEGORIES`），不在各层重复维护。
 
 ### 4.3 `packages/storage`：持久化层
 
@@ -507,6 +515,9 @@ Provider Config
 - OpenAI-compatible
 
 Provider 的具体 SDK、凭证和模型路由配置不应泄漏到 `runtime` 或产品外壳。
+Provider 适配器负责把 SDK `finishReason` 归一化为 core `FinishReason`；`runtime`
+与宿主只通过 `isTruncatedFinishReason` / `isFailedFinishReason` 判定，不比较
+SDK 原始字面量。
 
 ## 12. 测试与工程校验
 
@@ -549,7 +560,7 @@ apps/mobile         → protocol, transcript-replica, remote-client
 remote-gateway      → protocol, pico-host, runtime, storage
 remote-client       → protocol
 transcript-replica  → protocol
-remote-relay        → （无 @pico/* 依赖）
+remote-relay        → core
 根 src              → pico-host, cli（只做进程入口）
 ```
 

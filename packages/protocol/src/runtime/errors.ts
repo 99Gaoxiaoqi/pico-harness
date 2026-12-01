@@ -1,5 +1,7 @@
 // Protocol error identities and construction shared by transport and domain boundaries.
 
+import { ERROR_CATEGORY_PROFILES, type ErrorCategory } from "@pico/core/errors";
+
 export const RUNTIME_ERROR_CODES = {
   INVALID_JSON: "INVALID_JSON",
   VERSION_MISMATCH: "VERSION_MISMATCH",
@@ -21,6 +23,29 @@ export const RUNTIME_ERROR_CODES = {
 
 export type RuntimeErrorCode = (typeof RUNTIME_ERROR_CODES)[keyof typeof RUNTIME_ERROR_CODES];
 
+/** Runtime wire code → core category. Wire names stay protocol-owned; semantics do not. */
+export const RUNTIME_ERROR_CATEGORIES: Readonly<Record<RuntimeErrorCode, ErrorCategory>> = {
+  INVALID_JSON: "invalid_params",
+  VERSION_MISMATCH: "conflict",
+  INVALID_KIND: "invalid_params",
+  INVALID_AUTH: "permission",
+  INVALID_REQUEST: "invalid_params",
+  METHOD_NOT_FOUND: "permission",
+  INVALID_PARAMS: "invalid_params",
+  FRAME_TOO_LARGE: "invalid_params",
+  CONFLICT: "conflict",
+  RESET_REQUIRED: "conflict",
+  NOT_FOUND: "not_found",
+  FORBIDDEN: "permission",
+  INTERNAL_ERROR: "internal",
+  ATTACHMENT_REJECTED: "invalid_params",
+  SEND_RECOVERY_UNAVAILABLE: "conflict",
+};
+
+export function runtimeErrorCategory(code: RuntimeErrorCode): ErrorCategory {
+  return RUNTIME_ERROR_CATEGORIES[code];
+}
+
 export class RuntimeProtocolError extends Error {
   readonly code: RuntimeErrorCode;
 
@@ -29,6 +54,18 @@ export class RuntimeProtocolError extends Error {
     super(message);
     this.name = "RuntimeProtocolError";
     this.code = code;
+  }
+
+  get category(): ErrorCategory {
+    return runtimeErrorCategory(this.code);
+  }
+
+  get httpStatus(): number {
+    return ERROR_CATEGORY_PROFILES[this.category].httpStatus;
+  }
+
+  get retryable(): boolean {
+    return ERROR_CATEGORY_PROFILES[this.category].retryable;
   }
 }
 

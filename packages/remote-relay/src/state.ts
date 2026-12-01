@@ -1,3 +1,4 @@
+import { ERROR_CATEGORY_PROFILES, type ErrorCategory } from "@pico/core";
 import { constants } from "node:fs";
 import { chmod, lstat, mkdir, open, realpath, rename, unlink } from "node:fs/promises";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
@@ -5,10 +6,65 @@ import { join, resolve } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
+/** Relay wire code → core category. Unknown server-provided codes degrade to internal. */
+const RELAY_ERROR_CATEGORIES: Readonly<Record<string, ErrorCategory>> = {
+  INVALID_PARAMS: "invalid_params",
+  INVALID_FRAME: "invalid_params",
+  INVALID_LIMITS: "invalid_params",
+  INVALID_PORT: "invalid_params",
+  INVALID_COMMAND: "invalid_params",
+  INVALID_ADMIN_METHOD: "invalid_params",
+  PRIVATE_BIND_REQUIRED: "invalid_params",
+  FRAME_TOO_LARGE: "invalid_params",
+  INVALID_INVITATION: "permission",
+  ADMIN_AUTH_FAILED: "permission",
+  HOST_AUTH_FAILED: "permission",
+  HOST_REVOKED: "permission",
+  NOT_FOUND: "not_found",
+  HOST_NOT_FOUND: "not_found",
+  CHANNEL_NOT_FOUND: "not_found",
+  ALREADY_RUNNING: "conflict",
+  HOST_ALREADY_BOUND: "conflict",
+  HOST_ALREADY_CONNECTED: "conflict",
+  RATE_LIMITED: "unavailable",
+  BYTE_RATE_LIMITED: "unavailable",
+  UNAVAILABLE: "unavailable",
+  HOST_OFFLINE: "unavailable",
+  NOT_RUNNING: "unavailable",
+  HOST_LIMIT: "unavailable",
+  CHANNEL_LIMIT: "unavailable",
+  CONNECTION_LIMIT: "unavailable",
+  INVITATION_LIMIT: "unavailable",
+  ADMIN_UNAVAILABLE: "unavailable",
+  ADMIN_TIMEOUT: "timeout",
+  INVALID_STATE: "internal",
+  UNSAFE_STATE_PATH: "internal",
+  UNSAFE_STATE_OWNER: "internal",
+  ADMIN_INVALID_RESPONSE: "internal",
+  ADMIN_RESPONSE_TOO_LARGE: "internal",
+  ADMIN_FAILED: "internal",
+};
+
+/** HTTP status exceptions where the category default is not the relay contract. */
+const RELAY_HTTP_STATUS_OVERRIDES: Readonly<Record<string, number>> = {
+  RATE_LIMITED: 429,
+  BYTE_RATE_LIMITED: 429,
+};
+
 export class RelayError extends Error {
   constructor(readonly code: string) {
     super(code);
     this.name = "RelayError";
+  }
+
+  get category(): ErrorCategory {
+    return RELAY_ERROR_CATEGORIES[this.code] ?? "internal";
+  }
+
+  get httpStatus(): number {
+    return (
+      RELAY_HTTP_STATUS_OVERRIDES[this.code] ?? ERROR_CATEGORY_PROFILES[this.category].httpStatus
+    );
   }
 }
 export const secret = (): string => randomBytes(32).toString("base64url");

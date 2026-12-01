@@ -31,7 +31,8 @@ import {
   type RuntimeResult,
   type RuntimeSessionSubscriptionFrame,
 } from "@pico/protocol";
-import { computeBackoffDelay } from "@pico/core";
+import { computeBackoffDelay, ERROR_CATEGORY_PROFILES, type ErrorCategory } from "@pico/core";
+import { remoteErrorCategory } from "@pico/protocol/remote";
 import { retireSessionOwnerLeasesForTerminatedProcess } from "@pico/storage";
 import { raceWithDeadlineReject, waitForDelay } from "@pico/core/async";
 import { resolveCanonicalPicoHome } from "@pico/storage/pico-paths";
@@ -237,6 +238,10 @@ export class RuntimeClientError extends Error {
   ) {
     super(message, options);
     this.name = "RuntimeClientError";
+  }
+
+  get category(): ErrorCategory {
+    return remoteErrorCategory(this.code);
   }
 }
 
@@ -1064,30 +1069,29 @@ function translateKernelRequestError(error: unknown): RuntimeClientError {
       error instanceof Error ? { cause: error } : undefined,
     );
   }
-  const code = mapHostOperationErrorCode(error.code);
-  return new RuntimeClientError(code, error.message, code === "RUNTIME_UNAVAILABLE");
+  const projected = HOST_OPERATION_ERRORS[error.code] ?? DEFAULT_HOST_OPERATION_ERROR;
+  return new RuntimeClientError(
+    projected.wireCode,
+    error.message,
+    ERROR_CATEGORY_PROFILES[projected.category].retryable,
+  );
 }
 
-/** runtime-host 操作错误码 → daemon 协议错误码（桥接映射的逆向）。 */
-function mapHostOperationErrorCode(code: string): string {
-  switch (code) {
-    case "invalid_request":
-      return "INVALID_PARAMS";
-    case "not_found":
-      return "NOT_FOUND";
-    case "operation_conflict":
-      return "CONFLICT";
-    case "capability_unavailable":
-      return "FORBIDDEN";
-    case "operation_unavailable":
-      return "METHOD_NOT_FOUND";
-    case "reset_required":
-      return "RESET_REQUIRED";
-    case "send_recovery_unavailable":
-      return "SEND_RECOVERY_UNAVAILABLE";
-    case "internal_failure":
-      return "INTERNAL_ERROR";
-    default:
-      return "RUNTIME_UNAVAILABLE";
-  }
-}
+/** runtime-host 操作错误码 → daemon 协议错误码 + core 类别（桥接映射的逆向）。 */
+const HOST_OPERATION_ERRORS: Readonly<
+  Record<string, { readonly wireCode: string; readonly category: ErrorCategory }>
+> = {
+  invalid_request: { wireCode: "INVALID_PARAMS", category: "invalid_params" },
+  not_found: { wireCode: "NOT_FOUND", category: "not_found" },
+  operation_conflict: { wireCode: "CONFLICT", category: "conflict" },
+  capability_unavailable: { wireCode: "FORBIDDEN", category: "permission" },
+  operation_unavailable: { wireCode: "METHOD_NOT_FOUND", category: "permission" },
+  reset_required: { wireCode: "RESET_REQUIRED", category: "conflict" },
+  send_recovery_unavailable: { wireCode: "SEND_RECOVERY_UNAVAILABLE", category: "conflict" },
+  internal_failure: { wireCode: "INTERNAL_ERROR", category: "internal" },
+};
+
+const DEFAULT_HOST_OPERATION_ERROR = {
+  wireCode: "RUNTIME_UNAVAILABLE",
+  category: "unavailable",
+} as const;

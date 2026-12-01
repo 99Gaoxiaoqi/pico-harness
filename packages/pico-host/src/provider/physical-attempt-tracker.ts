@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type {
+  FinishReason,
   LLMProviderRequestOptions,
   ProviderAttemptFailureFacts,
   ProviderAttemptLifecycleSnapshot,
@@ -85,7 +86,7 @@ export class PhysicalAttemptTracker {
   settle(
     status: ProviderPhysicalAttempt["status"],
     usage?: Usage,
-    finishReason?: string,
+    finishReason?: FinishReason,
     error?: string,
     failure?: ProviderAttemptFailureFacts,
   ): void {
@@ -120,7 +121,7 @@ export class PhysicalAttemptTracker {
         ? { timeToFirstTokenMs: active.timeToFirstTokenMs }
         : {}),
       ...(usage ? { usage } : {}),
-      ...(finishReason ? { finishReason: finishReason.slice(0, 80) } : {}),
+      ...(finishReason ? { finishReason } : {}),
       ...(errorText ? { error: errorText } : {}),
       ...(failureFacts?.errorClass ? { errorClass: failureFacts.errorClass } : {}),
       ...(failureFacts?.errorCategory ? { errorCategory: failureFacts.errorCategory } : {}),
