@@ -88,3 +88,13 @@ export {
   type PicoEnvVarSpec,
   type PlatformEnvKey,
 } from "./env.js";
+export {
+  createConsoleLogger,
+  silentLogger,
+  type ConsoleLogSink,
+  type ConsoleLoggerOptions,
+  type LogContext,
+  type LogLevel,
+  type Logger,
+  type LoggerMethod,
+} from "./logging.js";

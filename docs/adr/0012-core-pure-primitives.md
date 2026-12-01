@@ -25,7 +25,9 @@ runtime，storage/remote/mobile 无法使用；若新建共享包，会增加发
    - deadline/async 原语（`waitForDelay`、`waitForAbortableDelay`、`scheduleDeadline`、
      `raceWithDeadline`、`raceWithDeadlineReject`；GOV-08 已落地到 `packages/core/src/async.ts`）；
    - 环境变量声明式 schema（`PICO_ENV_SCHEMA`/`parsePicoEnv`，GOV-28）：只声明键、类型、
-     默认值与敏感标记，并提供纯解析；不读取 `process.env`、不做 I/O、不推导用户目录。
+     默认值与敏感标记，并提供纯解析；不读取 `process.env`、不做 I/O、不推导用户目录；
+   - 日志端口（`Logger`/`silentLogger`/`createConsoleLogger`，GOV-29）：只声明结构化
+     日志契约与格式化/级别过滤；不引用全局 console、不写 stdout/stderr、不读取环境变量。
 2. 原语不得包含：I/O、持久化、产品配置**值**、凭证、UI 文案、Provider SDK、平台路径探测。
    Node 专属能力（`unref` 定时器、fs）留在 runtime/runtime-host。环境变量 schema 是
    契约而非配置值：组合根负责把 `process.env` 传入解析器。

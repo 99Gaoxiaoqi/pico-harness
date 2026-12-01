@@ -1,8 +1,10 @@
 import { dialog, shell, type IpcMain, type IpcMainInvokeEvent } from "electron";
+import { errorMessage } from "@pico/core/errors";
 import { DESKTOP_ARTIFACT_CHANNELS, isArtifactReference } from "../preload/artifact-contract.js";
 import type { DesktopResult } from "../preload/contract.js";
 import type { RuntimeClientAdapter } from "./runtime-client-adapter.js";
 import { createArtifactExporter } from "./artifact-export.js";
+import { mainLogger } from "./logging.js";
 
 export function registerArtifactIpcHandlers(options: {
   readonly ipcMain: IpcMain;
@@ -60,6 +62,8 @@ export function registerArtifactIpcHandlers(options: {
       options.ipcMain.removeHandler(channel);
     void exporter
       .dispose()
-      .catch((error: unknown) => console.error("生成文件临时目录清理失败", error));
+      .catch((error: unknown) =>
+        mainLogger.error({ err: errorMessage(error) }, "生成文件临时目录清理失败"),
+      );
   };
 }

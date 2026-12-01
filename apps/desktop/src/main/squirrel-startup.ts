@@ -1,6 +1,8 @@
 import { app } from "electron";
 import { spawn } from "node:child_process";
 import { basename } from "node:path";
+import { errorMessage } from "@pico/core/errors";
+import { mainLogger } from "./logging.js";
 import { createDesktopRemoteManagement } from "./remote-management.js";
 import { resolveSquirrelUpdaterPath } from "./squirrel-paths.js";
 
@@ -23,12 +25,12 @@ export function handleSquirrelStartup(): boolean {
   const child = spawn(updater, [command, basename(process.execPath)], { windowsHide: true });
   const timeout = setTimeout(() => {
     child.kill();
-    console.error("Pico installer shortcut operation timed out");
+    mainLogger.error("Pico installer shortcut operation timed out");
     app.exit(1);
   }, 10_000);
   child.once("error", (error) => {
     clearTimeout(timeout);
-    console.error("Pico installer shortcut operation failed", error);
+    mainLogger.error({ err: errorMessage(error) }, "Pico installer shortcut operation failed");
     app.exit(1);
   });
   child.once("close", (code) => {
@@ -43,7 +45,7 @@ export function handleSquirrelStartup(): boolean {
     void transition.then(
       () => app.exit(0),
       (error: unknown) => {
-        console.error("Pico installer gateway transition failed", error);
+        mainLogger.error({ err: errorMessage(error) }, "Pico installer gateway transition failed");
         app.exit(1);
       },
     );

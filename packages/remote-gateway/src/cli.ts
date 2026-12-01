@@ -3,6 +3,8 @@ import { basename, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { stdin, stdout } from "node:process";
+import { errorMessage } from "@pico/core/errors";
+import { createConsoleLogger } from "@pico/core/logging";
 import qrcode from "qrcode-terminal";
 import {
   REMOTE_DEFAULT_PERMISSIONS,
@@ -22,6 +24,7 @@ export interface RemoteCliOptions {
   readonly output?: (text: string) => void;
   readonly ask?: (question: string) => Promise<string>;
 }
+const logger = createConsoleLogger(console, { prefix: "pico-remote" });
 const HELP = `Pico 手机连接网关（中继或直连）
   pico remote relay prepare --url https://relay.example.com [--rotate]
   pico remote configure --url https://pico.example.com:8443 --cert /path/fullchain.pem --key /path/privkey.pem --workspace /registered/project [--workspace /another] [--listen 0.0.0.0 --listen ::] [--port 8443] [--runtime-home /path/.pico]
@@ -247,6 +250,7 @@ export async function runRemoteCli(
     }
     throw new Error("未知 remote 命令；使用 --help 查看帮助");
   } catch (error) {
+    logger.error({ err: errorMessage(error) }, "远程网关命令失败");
     output(error instanceof Error ? error.message : "远程网关命令失败");
     return 1;
   } finally {

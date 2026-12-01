@@ -16,6 +16,8 @@ import { configureAutoUpdates } from "./updater.js";
 import { installApplicationMenu } from "./menu.js";
 import { sleepForRetry } from "@pico/runtime/provider-retry";
 import { scheduleDeadline } from "@pico/core/async";
+import { errorMessage } from "@pico/core/errors";
+import { mainLogger } from "./logging.js";
 import { createEmbeddedBrowserAuthority } from "./browser-manager.js";
 import { ComputerUseExecutor } from "./computer-use-executor.js";
 import { DesktopMcpExecutor } from "./desktop-mcp-executor.js";
@@ -78,7 +80,8 @@ const cleanupDesktopTerminalGeneration = async (): Promise<void> => {
   await cleanupDesktopWorkbarResources({
     cleanupTerminals: () => terminalGeneration.cleanup(stopOwnedDesktopTerminals),
     disposeBrowser: () => browser.dispose(),
-    onBrowserError: (error) => console.error("Pico desktop browser cleanup failed", error),
+    onBrowserError: (error) =>
+      mainLogger.error({ err: errorMessage(error) }, "Pico desktop browser cleanup failed"),
   });
 };
 const openDesktopTerminalGeneration = (): Promise<void> =>
@@ -88,7 +91,7 @@ const openDesktopTerminalGeneration = (): Promise<void> =>
 const terminalCleanupFence = createDesktopTerminalCleanupFence(
   { stopAll: cleanupDesktopTerminalGeneration },
   () => app.quit(),
-  (error) => console.error("Pico desktop terminal cleanup failed", error),
+  (error) => mainLogger.error({ err: errorMessage(error) }, "Pico desktop terminal cleanup failed"),
 );
 
 // Runtime 连接监督（3-C 自动恢复）：daemon 中途死亡时 subscription 重连只在
@@ -231,7 +234,10 @@ function startClientCapabilityPoller(clientToken: string): () => void {
         }
       } catch (error) {
         if (stopped) return;
-        console.error("Pico Desktop client capability channel retrying", error);
+        mainLogger.error(
+          { err: errorMessage(error) },
+          "Pico Desktop client capability channel retrying",
+        );
         await sleepForRetry(1_000);
       }
     }
@@ -241,7 +247,9 @@ function startClientCapabilityPoller(clientToken: string): () => void {
     stopped = true;
     void desktopMcpExecutor
       .close()
-      .catch((error: unknown) => console.error("Pico Desktop MCP cleanup failed", error));
+      .catch((error: unknown) =>
+        mainLogger.error({ err: errorMessage(error) }, "Pico Desktop MCP cleanup failed"),
+      );
   };
 }
 function startRuntimeProbe(): () => void {
@@ -282,7 +290,9 @@ if (!app.requestSingleInstanceLock()) {
     runtime.close();
     void browser
       .dispose()
-      .catch((error: unknown) => console.error("Pico desktop browser cleanup failed", error));
+      .catch((error: unknown) =>
+        mainLogger.error({ err: errorMessage(error) }, "Pico desktop browser cleanup failed"),
+      );
   });
   app.on("window-all-closed", () => {
     if (!lifecycle.shouldKeepInBackground()) app.quit();
@@ -356,7 +366,7 @@ if (!app.requestSingleInstanceLock()) {
       stopRuntimeProbe = startRuntimeProbe();
     })
     .catch(async (error: unknown) => {
-      console.error("Pico desktop failed to start", error);
+      mainLogger.error({ err: errorMessage(error) }, "Pico desktop failed to start");
       if (app.isPackaged) {
         const detail = error instanceof Error ? error.message : String(error);
         await dialog
@@ -395,14 +405,14 @@ async function openMainWindow(): Promise<void> {
       mainWindow = undefined;
       if (!lifecycle.isQuitting()) {
         void cleanupDesktopTerminalGeneration().catch((error: unknown) => {
-          console.error("Pico desktop terminal release failed", error);
+          mainLogger.error({ err: errorMessage(error) }, "Pico desktop terminal release failed");
         });
       }
     },
     onRendererGone: () => {
       if (!lifecycle.isQuitting()) {
         void cleanupDesktopTerminalGeneration().catch((error: unknown) => {
-          console.error("Pico desktop terminal release failed", error);
+          mainLogger.error({ err: errorMessage(error) }, "Pico desktop terminal release failed");
         });
       }
     },

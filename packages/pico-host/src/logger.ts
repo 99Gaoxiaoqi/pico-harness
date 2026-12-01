@@ -14,6 +14,7 @@
 
 import pino from "pino";
 import { parsePicoEnv } from "@pico/core/env";
+import type { Logger } from "@pico/core/logging";
 
 const level = parsePicoEnv(process.env).LOG_LEVEL;
 const usePrettyTransport = process.env.NODE_ENV !== "test" && !process.versions.electron;
@@ -72,4 +73,4 @@ export const logger = pino({
         },
       }
     : {}),
-});
+}) satisfies Logger;

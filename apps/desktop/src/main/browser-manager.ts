@@ -1,4 +1,6 @@
 import { session, type BrowserWindow, type Session, WebContentsView } from "electron";
+import { errorMessage } from "@pico/core/errors";
+import { mainLogger } from "./logging.js";
 import type {
   DesktopBrowserElementResult,
   DesktopBrowserRect,
@@ -84,7 +86,8 @@ export function createEmbeddedBrowserAuthority(options: {
 }): EmbeddedBrowserAuthority {
   const entries = new Map<string, BrowserEntry>();
   const urlStore = new BrowserUrlStore(options.userDataPath, {
-    onError: (error) => console.error("Pico browser URL persistence failed", error),
+    onError: (error) =>
+      mainLogger.error({ err: errorMessage(error) }, "Pico browser URL persistence failed"),
   });
   const viewportGenerations = new PersistentBrowserViewportGenerationAuthority(urlStore);
   const closeFence = new BrowserSessionCloseFence();
