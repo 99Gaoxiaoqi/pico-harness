@@ -132,10 +132,7 @@ import {
   type ApprovalNotifier,
   type ApprovalResult,
 } from "@pico/pico-host/global-approval-manager";
-import {
-  analyzeHardlineCommand,
-  type HardlineReasonKind,
-} from "@pico/runtime/approval-policy";
+import { analyzeHardlineCommand, type HardlineReasonKind } from "@pico/runtime/approval-policy";
 import { initializeBashParser } from "@pico/runtime/bash-hardline";
 import { hostShellDialect } from "@pico/runtime/host-shell";
 import { applySessionPermissionScope } from "./session-permission-scope.js";
@@ -2699,7 +2696,9 @@ export async function executeAgentRuntime(
       pluginActivationScope,
     );
     if (!backgroundPolicy && dependencies.scheduleDraftCoordinator) {
-      registry.register(new ScheduleTaskTool<ToolExecutionContext>(dependencies.scheduleDraftCoordinator));
+      registry.register(
+        new ScheduleTaskTool<ToolExecutionContext>(dependencies.scheduleDraftCoordinator),
+      );
     }
     // remember 同步提交；extract 在 completed terminal 落盘后入队。
     // 各协议共用受预算与来源约束的 ProviderAtomicMemoryModel。
@@ -5033,8 +5032,7 @@ export function buildPermissionMiddleware(
           additionalDirectories: (target) => target.additionalDirectories,
           setAdditionalDirectories: (target, directories) =>
             setSessionAdditionalDirectories(target as SessionSettings, directories),
-          enableAutoEdits: (target) =>
-            setSessionPermissionMode(target as SessionSettings, "auto"),
+          enableAutoEdits: (target) => setSessionPermissionMode(target as SessionSettings, "auto"),
         },
         ...(picoHome !== undefined ? { picoHome } : {}),
       });
