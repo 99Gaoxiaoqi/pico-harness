@@ -1,19 +1,13 @@
-import type { MemoryScopePage, MemoryScopeTab } from "./memory-scope.js";
 import { SESSION_SEND_REPLAY_CAPABILITY, type PendingSendEntry } from "./pending-send.js";
 import { controlGoalRequest } from "./conversation/goal-control.js";
 import { TerminalInteractions } from "./runtime-projections/terminal-interactions.js";
 import {
   CAPABILITY_SCOPE_RUNTIME_CAPABILITY,
   REVIEW_IDEMPOTENCY_RUNTIME_CAPABILITY,
-  MEMORY_PAGINATION_RUNTIME_CAPABILITY,
   type RuntimeDiagnosticCheck,
   type RuntimeMcpServerInput,
   type RuntimeRun,
-  type RuntimeMemoryItem,
-  type RuntimeMemoryConsolidationReceipt,
-  type RuntimeMemoryConsolidationUndoResult,
   type RuntimeGoalSnapshot,
-  type RuntimeMemorySettings,
   type RuntimeParams,
   type RuntimeQueuedInput,
   type RuntimeUserInput,
@@ -23,8 +17,6 @@ import {
   type RuntimeSubagentSettingsSnapshot,
   type RuntimeUserDefaults,
 } from "@pico/protocol";
-import type { ExperienceReview, TaskExperienceCandidate } from "@pico/core";
-import type { ExperienceFeedbackRequest, ExperienceReviewRequest } from "./useTaskExperience.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DesktopBridge, DesktopResult } from "../preload/contract.js";
 import { ConversationLoadTracker } from "./conversation-load-tracker.js";
@@ -41,9 +33,6 @@ import {
   type AppRuntimePhase,
   type CapabilityView,
   type ChangeView,
-  type MemoryItemPatch,
-  type MemorySettingsPatch,
-  type UsageView,
 } from "./model.js";
 import {
   parseModelRoutes,
@@ -54,10 +43,12 @@ import { numberValue, recordArray, stringValue } from "./runtime-projections/val
 import { isRecord } from "@pico/core/json";
 import { compareSessions, parseChanges } from "./runtime-projections/workspace.js";
 import { TemporaryWorkspaceRequest } from "./temporary-workspace-request.js";
-import { parseUsage } from "./usage/runtime-projection.js";
 import { useProviderActions, type ProviderActions } from "./useProviderActions.js";
 import { usePendingSendActions, type PendingSendActions } from "./usePendingSendActions.js";
 import { useSessionCatalog } from "./useSessionCatalog.js";
+import { useMemoryActions, type MemoryActions } from "./useMemoryActions.js";
+import { useExperienceActions, type ExperienceActions } from "./useExperienceActions.js";
+import { useUsageActions, type UsageActions } from "./useUsageActions.js";
 import { useRuntimeConnection } from "./useRuntimeConnection.js";
 import { useConversationStream } from "./useConversationStream.js";
 import {
@@ -84,13 +75,6 @@ import {
   workspaceSessionKey,
   type WorkspaceSessionRef,
 } from "./workspace-session.js";
-
-function latestUserMemorySettings(
-  current: RuntimeMemorySettings | undefined,
-  incoming: RuntimeMemorySettings | undefined,
-): RuntimeMemorySettings | undefined {
-  return current && (!incoming || current.version > incoming.version) ? current : incoming;
-}
 
 function getBridge(): DesktopBridge | undefined {
   return window.pico;
@@ -123,12 +107,8 @@ function withConversationQueue(
   };
 }
 
-export interface RuntimeActions extends ProviderActions, PendingSendActions {
-  loadUserMemorySettings(): Promise<RuntimeMemorySettings>;
-  updateUserMemorySettings(
-    expectedVersion: number,
-    patch: MemorySettingsPatch,
-  ): Promise<RuntimeMemorySettings>;
+export interface RuntimeActions
+  extends ProviderActions, PendingSendActions, MemoryActions, ExperienceActions, UsageActions {
   loadSubagentSettings(): Promise<RuntimeSubagentSettingsSnapshot>;
   updateSubagentSettings(
     presets: readonly RuntimeSubagentPreset[],
@@ -284,78 +264,6 @@ export interface RuntimeActions extends ProviderActions, PendingSendActions {
   loadCapabilityScope(kind: "skills" | "mcp", workspacePath?: string): Promise<void>;
   addUserMcp(server: RuntimeMcpServerInput): Promise<boolean>;
   deleteUserMcp(serverName: string): Promise<boolean>;
-  queryUsage(input?: {
-    readonly workspacePath?: string;
-    readonly from?: number;
-    readonly to?: number;
-  }): Promise<UsageView | undefined>;
-  refreshMemory(): Promise<void>;
-  queryMemoryScope?(
-    workspacePath: string,
-    tab: MemoryScopeTab,
-    cursor?: string,
-  ): Promise<MemoryScopePage>;
-  queryMemoryConsolidationHistory(
-    workspacePath: string,
-  ): Promise<{ readonly receipts: readonly RuntimeMemoryConsolidationReceipt[] }>;
-  undoMemoryConsolidation(
-    workspacePath: string,
-    batchId: string,
-  ): Promise<RuntimeMemoryConsolidationUndoResult>;
-  queryTaskExperiences(
-    workspacePath: string,
-    options?: {
-      sessionId?: string | undefined;
-      review?: ExperienceReview | undefined;
-      representation?: "case" | "method";
-    },
-  ): Promise<RuntimeResult<"memory.learning.query">>;
-  detailTaskExperience(
-    workspacePath: string,
-    candidateId: string,
-  ): Promise<RuntimeResult<"memory.learning.detail">>;
-  reviewTaskExperience(
-    workspacePath: string,
-    input: ExperienceReviewRequest,
-  ): Promise<TaskExperienceCandidate>;
-  feedbackTaskExperience(
-    workspacePath: string,
-    input: ExperienceFeedbackRequest,
-  ): Promise<TaskExperienceCandidate>;
-  queryExperienceUses(
-    workspacePath: string,
-    options?: Omit<RuntimeParams<"memory.experience.query">, "workspacePath">,
-  ): Promise<RuntimeResult<"memory.experience.query">>;
-  detailExperienceUse(
-    workspacePath: string,
-    useId: string,
-  ): Promise<RuntimeResult<"memory.experience.detail">>;
-  getExperienceMemoryItem(
-    workspacePath: string,
-    itemId: string,
-  ): Promise<RuntimeMemoryItem | undefined>;
-  feedbackExperienceUse(
-    workspacePath: string,
-    input: Omit<RuntimeParams<"memory.experience.feedback">, "workspacePath">,
-  ): Promise<RuntimeResult<"memory.experience.feedback">>;
-  loadMoreMemory(): Promise<void>;
-  createMemoryItem(text: string): Promise<RuntimeMemoryItem | undefined>;
-  queryMemoryContext(query: string): Promise<RuntimeResult<"memory.context.preview"> | undefined>;
-  queryMemoryMetrics(input?: {
-    includeJobs?: boolean;
-    from?: number;
-    to?: number;
-  }): Promise<RuntimeResult<"memory.metrics.get"> | undefined>;
-  updateMemoryItem(
-    itemId: string,
-    expectedVersion: number,
-    patch: MemoryItemPatch,
-  ): Promise<RuntimeMemoryItem | undefined>;
-  deleteMemoryItem(itemId: string, expectedVersion: number): Promise<boolean>;
-  updateMemorySettings(
-    expectedVersion: number,
-    patch: MemorySettingsPatch,
-  ): Promise<RuntimeMemorySettings | undefined>;
   setLaunchAtLogin(enabled: boolean): Promise<void>;
   setBackgroundMode(enabled: boolean): Promise<void>;
   openWorkspace(workspacePath?: string): Promise<void>;
@@ -424,7 +332,6 @@ export function useRuntimeStore(): RuntimeStore {
   const workspaceIndexLoadGenerationRef = useRef(0);
   const workspaceLoadGenerationRef = useRef(0);
   const workspaceLoadIntentRef = useRef<string | undefined>(undefined);
-  const memoryLoadGenerationRef = useRef(0);
   const conversationLoadTracker = useRef(new ConversationLoadTracker());
   const temporaryWorkspaceRequest = useRef(new TemporaryWorkspaceRequest());
   const usageRefreshRef = useRef(
@@ -486,6 +393,22 @@ export function useRuntimeStore(): RuntimeStore {
         [ports],
       ),
     );
+
+  const memoryDomain = useMemoryActions(
+    useMemo(
+      () => ({
+        ...ports,
+        getBridge,
+        perform: (label, operation) => performRef.current!(label, operation),
+        runtimeCapabilitiesRef,
+        bumpExecutionLearningRevision: () =>
+          setExecutionLearningRevision((revision) => revision + 1),
+      }),
+      [ports],
+    ),
+  );
+  const { loadMemory, loadUserMemorySettings } = memoryDomain;
+  const memoryActions = memoryDomain.actions;
 
   const loadUserCapabilities = useCallback(async (bridge: DesktopBridge) => {
     if (!runtimeCapabilitiesRef.current.has(CAPABILITY_SCOPE_RUNTIME_CAPABILITY)) {
@@ -635,114 +558,6 @@ export function useRuntimeStore(): RuntimeStore {
       }
     },
     [loadUserCapabilities],
-  );
-
-  const applyUserMemorySettings = useCallback((settings: RuntimeMemorySettings) => {
-    setData((current) => ({
-      ...current,
-      memory: {
-        ...current.memory,
-        settings: latestUserMemorySettings(current.memory.settings, settings),
-      },
-    }));
-  }, []);
-
-  const loadUserMemorySettings = useCallback(
-    async (bridge: DesktopBridge): Promise<RuntimeMemorySettings> => {
-      if (preview && dataRef.current.memory.settings) return dataRef.current.memory.settings;
-      const { settings } = await invoke(bridge, "memory.settings.get", {});
-      applyUserMemorySettings(settings);
-      return settings;
-    },
-    [applyUserMemorySettings, preview],
-  );
-
-  const loadMemory = useCallback(
-    async (bridge: DesktopBridge, workspacePath: string) => {
-      const generation = memoryLoadGenerationRef.current + 1;
-      memoryLoadGenerationRef.current = generation;
-      const isCurrentLoad = () =>
-        memoryLoadGenerationRef.current === generation &&
-        dataRef.current.workspacePath === workspacePath;
-      if (!runtimeCapabilitiesRef.current.has(WORKSPACE_MEMORY_CAPABILITY)) {
-        setData((current) => ({
-          ...current,
-          memory: {
-            workspacePath,
-            items: [],
-            settings: current.memory.settings,
-            status: "degraded",
-            error: "当前 Runtime 未提供工作区记忆能力。请完整重启 Pico 后重试。",
-          },
-        }));
-        return;
-      }
-      if (preview) {
-        setData((current) => ({
-          ...current,
-          memory: {
-            ...previewData.memory,
-            settings: latestUserMemorySettings(
-              current.memory.settings,
-              previewData.memory.settings,
-            ),
-          },
-        }));
-        return;
-      }
-      setData((current) => ({
-        ...current,
-        memory: { ...current.memory, workspacePath, status: "loading", error: undefined },
-      }));
-      try {
-        const [itemsResult, settingsResult] = await Promise.all([
-          invoke(bridge, "memory.list", {
-            workspacePath,
-            lifecycleStates: ["active", "archived"],
-            limit: 50,
-            ...(runtimeCapabilitiesRef.current.has(TASK_EXPERIENCE_CAPABILITY) ||
-            runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-              ? {
-                  learningVersion: (runtimeCapabilitiesRef.current.has(
-                    MEMORY_LEARNING_V3_CAPABILITY,
-                  )
-                    ? 3
-                    : 2) as 2 | 3,
-                }
-              : {}),
-            ...(runtimeCapabilitiesRef.current.has(MEMORY_PAGINATION_RUNTIME_CAPABILITY)
-              ? { paged: true as const }
-              : {}),
-          }),
-          invoke(bridge, "memory.settings.get", { workspacePath }),
-        ]);
-        if (!isCurrentLoad()) return;
-        setData((current) => ({
-          ...current,
-          memory: {
-            workspacePath,
-            items: itemsResult.items,
-            pageInfo: itemsResult.pageInfo,
-            settings: latestUserMemorySettings(current.memory.settings, settingsResult.settings),
-            status: "ready",
-          },
-        }));
-      } catch (error) {
-        if (isCurrentLoad()) {
-          setData((current) => ({
-            ...current,
-            memory: {
-              ...current.memory,
-              workspacePath,
-              status: "error",
-              error: friendlyErrorMessage(error),
-            },
-          }));
-        }
-        throw error;
-      }
-    },
-    [preview],
   );
 
   const providerDomain = useProviderActions(
@@ -944,6 +759,28 @@ export function useRuntimeStore(): RuntimeStore {
   useEffect(() => {
     performRef.current = perform;
   }, [perform]);
+  const experienceActions = useExperienceActions(
+    useMemo(
+      () => ({
+        ...ports,
+        getBridge,
+        runtimeCapabilitiesRef,
+        loadMemory,
+        bumpExecutionLearningRevision: () =>
+          setExecutionLearningRevision((revision) => revision + 1),
+      }),
+      [ports, loadMemory],
+    ),
+  );
+  const usageActions = useUsageActions(
+    useMemo(
+      () => ({
+        ...ports,
+        perform,
+      }),
+      [ports, perform],
+    ),
+  );
   const pendingSendDomain = usePendingSendActions(
     useMemo(
       () => ({
@@ -968,6 +805,9 @@ export function useRuntimeStore(): RuntimeStore {
       showMessage(text, kind) {
         setMessage(text, kind);
       },
+      ...memoryActions,
+      ...experienceActions,
+      ...usageActions,
       ...providerActions,
       ...pendingSendActions,
       async listExternalSessionSources() {
@@ -2125,678 +1965,6 @@ export function useRuntimeStore(): RuntimeStore {
           setMessage(`MCP 服务 ${serverName} 已删除。`);
         });
       },
-      async queryUsage(input = {}) {
-        let usage: UsageView | undefined;
-        await perform("usage-query", async (bridge) => {
-          if (preview) {
-            usage = { ...previewData.usage, refreshedAt: Date.now() };
-            return;
-          }
-          const params = {
-            ...(input.workspacePath ? { workspacePath: input.workspacePath } : {}),
-            ...(input.from !== undefined ? { from: input.from } : {}),
-            ...(input.to !== undefined ? { to: input.to } : {}),
-          };
-          usage = {
-            ...parseUsage(await invoke(bridge, "usage.get", params)),
-            refreshedAt: Date.now(),
-          };
-        });
-        return usage;
-      },
-      async queryMemoryScope(workspacePath, tab, cursor) {
-        const home = dataRef.current.picoHome;
-        const allowed = () =>
-          dataRef.current.picoHome === home &&
-          (dataRef.current.workspacePath !== workspacePath || dataRef.current.trusted) &&
-          dataRef.current.workspaces.some(
-            (workspace) => workspace.path === workspacePath && workspace.trusted,
-          );
-        if (!allowed()) throw new Error("该工作区不可用或尚未信任，未读取记忆。");
-        if (preview) return { memory: { items: previewData.memory.items } };
-        const bridge = getBridge();
-        if (!bridge) throw new Error("当前连接不可用。");
-        let result: MemoryScopePage;
-        if (tab === "pending") {
-          if (
-            !(
-              runtimeCapabilitiesRef.current.has(TASK_EXPERIENCE_CAPABILITY) ||
-              runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-            )
-          )
-            throw new Error("当前 Host 不支持经验审核，请更新后重试。");
-          result = {
-            suggestions: await invoke(bridge, "memory.learning.query", {
-              workspacePath,
-              ...(runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-                ? { learningVersion: 3 as const }
-                : {}),
-            }),
-          };
-        } else if (tab === "usage") {
-          if (!runtimeCapabilitiesRef.current.has(EXPERIENCE_FEEDBACK_CAPABILITY))
-            throw new Error("当前 Host 不支持经验使用记录，请更新后重试。");
-          result = {
-            usage: await invoke(bridge, "memory.experience.query", {
-              workspacePath,
-              ...(runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-                ? { learningVersion: 3 as const }
-                : {}),
-              limit: 50,
-              ...(cursor ? { cursor } : {}),
-            }),
-          };
-        } else {
-          if (!runtimeCapabilitiesRef.current.has("workspace-memory-v1"))
-            throw new Error("当前 Host 不支持记忆管理。");
-          result = {
-            memory: await invoke(bridge, "memory.list", {
-              workspacePath,
-              lifecycleStates: [tab === "archived" ? "archived" : "active"],
-              limit: 50,
-              ...(runtimeCapabilitiesRef.current.has(TASK_EXPERIENCE_CAPABILITY) ||
-              runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-                ? {
-                    learningVersion: (runtimeCapabilitiesRef.current.has(
-                      MEMORY_LEARNING_V3_CAPABILITY,
-                    )
-                      ? 3
-                      : 2) as 2 | 3,
-                  }
-                : {}),
-              ...(runtimeCapabilitiesRef.current.has(MEMORY_PAGINATION_RUNTIME_CAPABILITY)
-                ? { paged: true as const, ...(cursor ? { cursor } : {}) }
-                : {}),
-            }),
-          };
-        }
-        // A trust revocation or host switch invalidates even an already returned read.
-        if (!allowed()) throw new Error("工作区权限或连接已变化，请重新选择范围。");
-        return result;
-      },
-      async queryMemoryConsolidationHistory(workspacePath) {
-        const home = dataRef.current.picoHome;
-        const allowed = () =>
-          dataRef.current.picoHome === home &&
-          dataRef.current.workspacePath === workspacePath &&
-          dataRef.current.trusted &&
-          dataRef.current.workspaces.some(
-            (workspace) => workspace.path === workspacePath && workspace.trusted,
-          );
-        const bridge = getBridge();
-        if (preview || !bridge || !allowed())
-          throw new Error("需要连接并信任当前工作区后才能读取自动整理记录。");
-        const result = await invoke(bridge, "memory.consolidation.history", { workspacePath });
-        if (!allowed()) throw new Error("工作区权限或连接已变化，请重新选择范围。");
-        return result;
-      },
-      async undoMemoryConsolidation(workspacePath, batchId) {
-        const home = dataRef.current.picoHome;
-        const allowed = () =>
-          dataRef.current.picoHome === home &&
-          dataRef.current.workspacePath === workspacePath &&
-          dataRef.current.trusted &&
-          dataRef.current.workspaces.some(
-            (workspace) => workspace.path === workspacePath && workspace.trusted,
-          );
-        const bridge = getBridge();
-        if (preview || !bridge || !allowed())
-          throw new Error("需要连接并信任当前工作区后才能撤销自动整理。");
-        const result = await invoke(bridge, "memory.consolidation.undo", {
-          workspacePath,
-          batchId,
-        });
-        if (!allowed()) throw new Error("工作区权限或连接已变化，请重新选择范围。");
-        return result;
-      },
-      async refreshMemory() {
-        const workspacePath = dataRef.current.workspacePath;
-        if (!workspacePath || !dataRef.current.trusted) return;
-        await perform("memory-refresh", async (bridge) => {
-          await loadMemory(bridge, workspacePath);
-          if (dataRef.current.workspacePath === workspacePath)
-            setExecutionLearningRevision((revision) => revision + 1);
-        });
-      },
-      async queryTaskExperiences(workspacePath, options = {}) {
-        const bridge = getBridge();
-        if (
-          preview ||
-          !bridge ||
-          !(
-            runtimeCapabilitiesRef.current.has(TASK_EXPERIENCE_CAPABILITY) ||
-            runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-          ) ||
-          dataRef.current.workspacePath !== workspacePath ||
-          !dataRef.current.trusted
-        )
-          throw new Error("当前 Runtime 不支持任务经验管理。");
-        return invoke(bridge, "memory.learning.query", {
-          ...(runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-            ? { learningVersion: 3 as const }
-            : {}),
-          workspacePath,
-          ...(options.sessionId ? { sessionId: options.sessionId } : {}),
-          ...(options.review ? { review: options.review } : {}),
-          ...(runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY) &&
-          options.representation
-            ? { representation: options.representation }
-            : {}),
-        });
-      },
-      async detailTaskExperience(workspacePath, candidateId) {
-        const bridge = getBridge();
-        if (
-          preview ||
-          !bridge ||
-          !(
-            runtimeCapabilitiesRef.current.has(TASK_EXPERIENCE_CAPABILITY) ||
-            runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-          ) ||
-          dataRef.current.workspacePath !== workspacePath ||
-          !dataRef.current.trusted
-        )
-          throw new Error("当前 Runtime 不支持任务经验管理。");
-        return invoke(bridge, "memory.learning.detail", {
-          workspacePath,
-          candidateId,
-          ...(runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-            ? { learningVersion: 3 as const }
-            : {}),
-        });
-      },
-      async reviewTaskExperience(workspacePath, input) {
-        const bridge = getBridge();
-        if (
-          preview ||
-          !bridge ||
-          !(
-            runtimeCapabilitiesRef.current.has(TASK_EXPERIENCE_CAPABILITY) ||
-            runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-          ) ||
-          dataRef.current.workspacePath !== workspacePath ||
-          !dataRef.current.trusted
-        )
-          throw new Error("当前 Runtime 不支持任务经验管理。");
-        if (
-          !runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY) &&
-          (input.action === "revise" || input.action === "keep_case")
-        )
-          throw new Error("当前 Host 不支持此操作，请更新后重试。");
-        const result = await invoke(bridge, "memory.learning.review", {
-          workspacePath,
-          ...input,
-          ...(runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-            ? { learningVersion: 3 as const }
-            : {}),
-        });
-        if (dataRef.current.workspacePath === workspacePath) {
-          setExecutionLearningRevision((revision) => revision + 1);
-          void loadMemory(bridge, workspacePath).catch(() => undefined);
-        }
-        return result.candidate;
-      },
-      async feedbackTaskExperience(workspacePath, input) {
-        const bridge = getBridge();
-        if (
-          preview ||
-          !bridge ||
-          !(
-            runtimeCapabilitiesRef.current.has(TASK_EXPERIENCE_CAPABILITY) ||
-            runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-          ) ||
-          dataRef.current.workspacePath !== workspacePath ||
-          !dataRef.current.trusted
-        )
-          throw new Error("当前 Runtime 不支持任务经验管理。");
-        const result = await invoke(bridge, "memory.learning.feedback", {
-          ...(runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-            ? { learningVersion: 3 as const }
-            : {}),
-          workspacePath,
-          ...input,
-        });
-        if (dataRef.current.workspacePath === workspacePath)
-          setExecutionLearningRevision((revision) => revision + 1);
-        return result.candidate;
-      },
-      async queryExperienceUses(workspacePath, options = {}) {
-        const bridge = getBridge();
-        if (
-          preview ||
-          !bridge ||
-          !runtimeCapabilitiesRef.current.has(EXPERIENCE_FEEDBACK_CAPABILITY) ||
-          dataRef.current.workspacePath !== workspacePath ||
-          !dataRef.current.trusted
-        )
-          throw new Error("当前 Runtime 不支持经验使用记录。");
-        return invoke(bridge, "memory.experience.query", {
-          workspacePath,
-          ...options,
-          ...(runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-            ? { learningVersion: 3 }
-            : {}),
-        });
-      },
-      async detailExperienceUse(workspacePath, useId) {
-        const bridge = getBridge();
-        if (
-          preview ||
-          !bridge ||
-          !runtimeCapabilitiesRef.current.has(EXPERIENCE_FEEDBACK_CAPABILITY) ||
-          dataRef.current.workspacePath !== workspacePath ||
-          !dataRef.current.trusted
-        )
-          throw new Error("当前 Runtime 不支持经验使用记录。");
-        return invoke(bridge, "memory.experience.detail", {
-          workspacePath,
-          useId,
-          ...(runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-            ? { learningVersion: 3 }
-            : {}),
-        });
-      },
-      async feedbackExperienceUse(workspacePath, input) {
-        const bridge = getBridge();
-        if (
-          preview ||
-          !bridge ||
-          !runtimeCapabilitiesRef.current.has(EXPERIENCE_FEEDBACK_CAPABILITY) ||
-          dataRef.current.workspacePath !== workspacePath ||
-          !dataRef.current.trusted
-        )
-          throw new Error("当前 Runtime 不支持经验使用记录。");
-        if (
-          !runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY) &&
-          (input.action === "helpful" || input.action === "correct")
-        )
-          throw new Error("当前 Host 不支持此操作，请更新后重试。");
-        const result = await invoke(bridge, "memory.experience.feedback", {
-          ...(runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-            ? { learningVersion: 3 }
-            : {}),
-          workspacePath,
-          ...input,
-        });
-        if (dataRef.current.workspacePath === workspacePath) {
-          setExecutionLearningRevision((revision) => revision + 1);
-          void loadMemory(bridge, workspacePath).catch(() => undefined);
-        }
-        return result;
-      },
-      async getExperienceMemoryItem(workspacePath, itemId) {
-        const bridge = getBridge();
-        if (
-          preview ||
-          !bridge ||
-          dataRef.current.workspacePath !== workspacePath ||
-          !dataRef.current.trusted
-        )
-          throw new Error("当前工作区无法读取经验管理状态。");
-        try {
-          return (
-            await invoke(bridge, "memory.get", {
-              workspacePath,
-              itemId,
-              ...(runtimeCapabilitiesRef.current.has(TASK_EXPERIENCE_CAPABILITY) ||
-              runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-                ? {
-                    learningVersion: (runtimeCapabilitiesRef.current.has(
-                      MEMORY_LEARNING_V3_CAPABILITY,
-                    )
-                      ? 3
-                      : 2) as 2 | 3,
-                  }
-                : {}),
-            })
-          ).item;
-        } catch (failure) {
-          if (failure instanceof RuntimeInvocationError && failure.code === "NOT_FOUND")
-            return undefined;
-          throw failure;
-        }
-      },
-      async loadMoreMemory() {
-        const current = dataRef.current;
-        const workspacePath = current.workspacePath;
-        const page = current.memory.pageInfo;
-        const cursor = page?.nextCursor;
-        if (!workspacePath || !current.trusted || current.memory.status !== "ready" || !cursor)
-          return;
-        const read = ++memoryLoadGenerationRef.current;
-        setData((data) => ({
-          ...data,
-          memory: { ...data.memory, status: "loading", error: undefined },
-        }));
-        await perform("memory-more", async (bridge) => {
-          try {
-            const result = await invoke(bridge, "memory.list", {
-              workspacePath,
-              paged: true,
-              limit: 50,
-              cursor,
-              lifecycleStates: ["active", "archived"],
-              ...(runtimeCapabilitiesRef.current.has(TASK_EXPERIENCE_CAPABILITY) ||
-              runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-                ? {
-                    learningVersion: (runtimeCapabilitiesRef.current.has(
-                      MEMORY_LEARNING_V3_CAPABILITY,
-                    )
-                      ? 3
-                      : 2) as 2 | 3,
-                  }
-                : {}),
-            });
-            if (
-              read !== memoryLoadGenerationRef.current ||
-              dataRef.current.workspacePath !== workspacePath
-            )
-              return;
-            if (!result.pageInfo || result.pageInfo.revision !== page.revision)
-              throw new RuntimeInvocationError("CONFLICT", "记忆列表已变化，请刷新后继续。", false);
-            setData((data) => ({
-              ...data,
-              memory: {
-                ...data.memory,
-                items: [
-                  ...data.memory.items,
-                  ...result.items.filter(
-                    (item) => !data.memory.items.some((old) => old.itemId === item.itemId),
-                  ),
-                ],
-                pageInfo: result.pageInfo,
-                status: "ready",
-                error: undefined,
-              },
-            }));
-          } catch (error) {
-            if (
-              read !== memoryLoadGenerationRef.current ||
-              dataRef.current.workspacePath !== workspacePath
-            )
-              return;
-            if (isMemoryConflict(error)) {
-              await loadMemory(bridge, workspacePath);
-              return;
-            }
-            setData((data) => ({
-              ...data,
-              memory: { ...data.memory, status: "ready", error: friendlyErrorMessage(error) },
-            }));
-            throw error;
-          }
-        });
-      },
-      async createMemoryItem(text) {
-        const workspacePath = dataRef.current.workspacePath;
-        const content = text.trim();
-        if (!workspacePath || !dataRef.current.trusted || !content) return undefined;
-        let created: RuntimeMemoryItem | undefined;
-        setMessage(undefined);
-        await perform("memory-create", async (bridge) => {
-          if (preview) {
-            const now = Date.now();
-            const itemId = crypto.randomUUID();
-            created = {
-              itemId,
-              version: 1,
-              content,
-              kind: "note",
-              statementType: "fact",
-              temporalType: "undated",
-              scopeType: "workspace",
-              scopeKey: workspacePath,
-              eventStartedAt: null,
-              eventEndedAt: null,
-              observedAt: now,
-              lifecycleState: "active",
-              origin: "user_requested",
-              contentHash: `preview:${itemId}`,
-              createdAt: now,
-              updatedAt: now,
-              sources: [],
-            };
-          } else {
-            try {
-              created = (await invoke(bridge, "memory.create", { workspacePath, text: content }))
-                .item;
-            } catch (error) {
-              if (
-                error instanceof RuntimeInvocationError &&
-                error.code === "INVALID_PARAMS" &&
-                error.message.includes("安全扫描")
-              )
-                throw new Error(
-                  "内容未通过记忆安全检查，尚未保存。请移除疑似密钥等敏感信息后重试。",
-                  { cause: error },
-                );
-              throw error;
-            }
-          }
-          if (dataRef.current.workspacePath !== workspacePath) return;
-          const item = created;
-          // The write is already durable. Show its result even if the follow-up read fails.
-          setData((current) =>
-            current.workspacePath !== workspacePath
-              ? current
-              : {
-                  ...current,
-                  memory: {
-                    ...current.memory,
-                    workspacePath,
-                    items: [
-                      item,
-                      ...(current.memory.workspacePath === workspacePath
-                        ? current.memory.items
-                        : []
-                      ).filter((candidate) => candidate.itemId !== item.itemId),
-                    ],
-                  },
-                },
-          );
-          if (!preview) {
-            try {
-              await loadMemory(bridge, workspacePath);
-            } catch {
-              if (dataRef.current.workspacePath === workspacePath)
-                setMessage("记忆已保存，但列表刷新失败。请点击刷新重试。", "error");
-            }
-          }
-        });
-        return created;
-      },
-      async queryMemoryContext(query) {
-        const workspacePath = dataRef.current.workspacePath;
-        if (!workspacePath || !dataRef.current.trusted || !query.trim()) return undefined;
-        let result: RuntimeResult<"memory.context.preview"> | undefined;
-        await perform("memory-preview", async (bridge) => {
-          result = preview
-            ? {
-                items: [],
-                budget: {
-                  maxItems: 3,
-                  maxTokens: 320,
-                  usedItems: 0,
-                  usedTokens: 0,
-                  truncated: false,
-                },
-                block: "",
-                references: [],
-                diagnostics: [],
-              }
-            : await invoke(bridge, "memory.context.preview", {
-                workspacePath,
-                query: query.trim(),
-                ...(runtimeCapabilitiesRef.current.has(TASK_EXPERIENCE_CAPABILITY) ||
-                runtimeCapabilitiesRef.current.has(MEMORY_LEARNING_V3_CAPABILITY)
-                  ? {
-                      learningVersion: (runtimeCapabilitiesRef.current.has(
-                        MEMORY_LEARNING_V3_CAPABILITY,
-                      )
-                        ? 3
-                        : 2) as 2 | 3,
-                    }
-                  : {}),
-              });
-        });
-        return dataRef.current.workspacePath === workspacePath ? result : undefined;
-      },
-      async queryMemoryMetrics(input = {}) {
-        let result: RuntimeResult<"memory.metrics.get"> | undefined;
-        await perform("memory-metrics", async (bridge) => {
-          const to = input.to ?? Date.now();
-          result = preview
-            ? {
-                metrics: {
-                  scope: "user",
-                  from: input.from ?? Math.max(0, to - 7 * 86_400_000),
-                  to,
-                  groups: [],
-                  unknownReceiptCount: 0,
-                },
-              }
-            : await invoke(bridge, "memory.metrics.get", {
-                ...(input.from === undefined ? {} : { from: input.from }),
-                ...(input.to === undefined ? {} : { to: input.to }),
-                ...(input.includeJobs &&
-                runtimeCapabilitiesRef.current.has("memory-extraction-durable-v1")
-                  ? { includeJobs: true }
-                  : {}),
-              });
-        });
-        return result;
-      },
-      async updateMemoryItem(itemId, expectedVersion, patch) {
-        const workspacePath = dataRef.current.workspacePath;
-        if (!workspacePath || !dataRef.current.trusted) return undefined;
-        let updated: RuntimeMemoryItem | undefined;
-        await perform("memory-update", async (bridge) => {
-          if (preview) {
-            const item = dataRef.current.memory.items.find(
-              (candidate) => candidate.itemId === itemId,
-            );
-            if (!item || item.version !== expectedVersion) return;
-            updated = {
-              ...item,
-              sources: ("sources" in item ? item.sources : []) as RuntimeMemoryItem["sources"],
-              ...patch,
-              version: item.version + 1,
-              updatedAt: Date.now(),
-              ...(Object.keys(patch).some((key) => key !== "lifecycleState")
-                ? { origin: "user_requested" as const, sources: [] }
-                : {}),
-            };
-            const nextItem = updated;
-            setData((current) => {
-              return {
-                ...current,
-                memory: {
-                  ...current.memory,
-                  items: current.memory.items.map((candidate) =>
-                    candidate.itemId === itemId ? nextItem : candidate,
-                  ),
-                },
-              };
-            });
-          } else {
-            const result = await invoke(bridge, "memory.update", {
-              workspacePath,
-              itemId,
-              expectedVersion,
-              idempotencyKey: crypto.randomUUID(),
-              ...patch,
-            });
-            updated = result.item;
-            await loadMemory(bridge, workspacePath);
-          }
-          setMessage("记忆已更新。");
-        });
-        return updated;
-      },
-      async deleteMemoryItem(itemId, expectedVersion) {
-        const workspacePath = dataRef.current.workspacePath;
-        if (!workspacePath || !dataRef.current.trusted) return false;
-        return perform("memory-delete", async (bridge) => {
-          if (preview) {
-            setData((current) => ({
-              ...current,
-              memory: {
-                ...current.memory,
-                items: current.memory.items.filter((item) => item.itemId !== itemId),
-              },
-            }));
-          } else {
-            await invoke(bridge, "memory.delete", {
-              workspacePath,
-              itemId,
-              expectedVersion,
-              idempotencyKey: crypto.randomUUID(),
-            });
-            await loadMemory(bridge, workspacePath);
-          }
-          setMessage("记忆已删除，无法撤销。");
-        });
-      },
-      async updateMemorySettings(expectedVersion, patch) {
-        const workspacePath = dataRef.current.workspacePath;
-        if (!workspacePath || !dataRef.current.trusted) return undefined;
-        let updated: RuntimeMemorySettings | undefined;
-        await perform("memory-settings", async (bridge) => {
-          if (preview) {
-            const settings = dataRef.current.memory.settings;
-            if (!settings || settings.version !== expectedVersion) return;
-            const nextSettings: RuntimeMemorySettings = {
-              ...settings,
-              ...patch,
-              version: settings.version + 1,
-            };
-            updated = nextSettings;
-            applyUserMemorySettings(nextSettings);
-          } else {
-            const result = await invoke(bridge, "memory.settings.update", {
-              workspacePath,
-              expectedVersion,
-              idempotencyKey: crypto.randomUUID(),
-              ...patch,
-            });
-            updated = result.settings;
-            applyUserMemorySettings(result.settings);
-            await loadMemory(bridge, workspacePath);
-          }
-          setMessage("记忆设置已更新。");
-        });
-        return updated;
-      },
-      async loadUserMemorySettings() {
-        if (preview && dataRef.current.memory.settings) return dataRef.current.memory.settings;
-        const bridge = getBridge();
-        if (!bridge) throw new Error("本地 Runtime 未连接");
-        return loadUserMemorySettings(bridge);
-      },
-      async updateUserMemorySettings(expectedVersion, patch) {
-        if (preview) {
-          const settings = dataRef.current.memory.settings;
-          if (!settings || settings.version !== expectedVersion)
-            throw new RuntimeInvocationError("CONFLICT", "记忆设置已变化，请重试。", false);
-          const next = { ...settings, ...patch, version: settings.version + 1 };
-          applyUserMemorySettings(next);
-          return next;
-        }
-        const bridge = getBridge();
-        if (!bridge) throw new Error("本地 Runtime 未连接");
-        try {
-          const result = await invoke(bridge, "memory.settings.update", {
-            expectedVersion,
-            idempotencyKey: crypto.randomUUID(),
-            ...patch,
-          });
-          applyUserMemorySettings(result.settings);
-          return result.settings;
-        } catch (error) {
-          if (isMemoryConflict(error)) await loadUserMemorySettings(bridge);
-          throw error;
-        }
-      },
       async setLaunchAtLogin(enabled) {
         await perform("launch-at-login", async (bridge) => {
           const result = await bridge.platform.setLaunchAtLogin(enabled);
@@ -2901,20 +2069,20 @@ export function useRuntimeStore(): RuntimeStore {
       },
     }),
     [
-      applyUserMemorySettings,
       bootstrap,
+      experienceActions,
       loadConversation,
       loadGlobalProviderConfig,
-      loadMemory,
-      loadUserMemorySettings,
       loadScopedCapabilities,
       loadWorkspace,
       loadWorkspaceIndex,
+      memoryActions,
       pendingSendActions,
       perform,
       preview,
       providerActions,
       refreshQueue,
+      usageActions,
     ],
   );
 
