@@ -27,7 +27,7 @@
 | DEV-16 | 错误   | 2,957 处 `throw new Error` vs 99 个自定义 Error 类；3 处空 catch                                                                           | 中     | GOV-27                      |
 | DEV-17 | 错误   | RPC/Provider/Gateway/Relay 错误码各自维护，无统一 wire 映射                                                                                | 中     | GOV-27                      |
 | DEV-18 | 日志   | pino 仅 pico-host；desktop main/relay/gateway 用 console；CLI reporter 混合 UI                                                             | 中     | GOV-29                      |
-| DEV-19 | 配置   | 104 处直接 `process.env`，约 45 个键，无 schema/allowlist                                                                                  | 中     | GOV-28                      |
+| DEV-19 | 配置   | 已治理：`@pico/core/env` schema + allowlist 门禁；散读与死变量已删除                                                                       | 中     | GOV-28                      |
 | DEV-20 | 配置   | 8 个版本化 JSON Store 各自实现版本/锁/原子写                                                                                               | 中     | GOV-11                      |
 | DEV-21 | 工具链 | 已治理：统一根 `tsconfig.base.json`，严格开关禁止子配置重复                                                                                | 中     | GOV-04                      |
 | DEV-22 | UI     | 622 个硬编码颜色、16 个 `!important`、35 个 CSS 文件；无 token 门禁                                                                        | 中     | GOV-23                      |
@@ -251,16 +251,19 @@ DEV-16 的 2,957 处 `throw new Error` 仍保留（领域内部错误不强制�
 
 ## 4. 配置与环境
 
-### DEV-19 环境变量无单一清单（中，P1）
+### DEV-19 环境变量无单一清单（已治理，2026-12-01）
 
-`process.env` 直接引用 **104** 处，约 45 个键；高频：`SystemRoot` 7、`PATH` 4、
+已治理：`packages/core/src/env.ts` 的 `PICO_ENV_SCHEMA` 是唯一权威，`parsePicoEnv` 纯解析；
+产品键散读改为 schema 读取，平台探测键登记 `PLATFORM_ENV_KEYS` 后允许直读。生产源码中的
+`process.env` 按键由 `tests/integration/engineering/env-schema-contract.test.ts` 对照
+schema/平台白名单扫描，动态遍历仅允许两个登记模块。退役的 `FEISHU_*` 文档变量已删除。
+
+治理前：`process.env` 直接引用 **104** 处，约 45 个键；高频：`SystemRoot` 7、`PATH` 4、
 `PICO_*` 10+、`LLM_*` 5、`OPENCODE_DB_PATH` 2。分布：
 runtime `host-shell.ts`(5)、pico-host `agent-runtime.ts`(5)、cli `model-commands.ts`(5)、
 desktop `forge.config.ts`(5)、runtime-host `workbar-terminal-authority.ts`(4)。
 
-`PICO_HOME` 已收敛到 `pico-host/pico-paths.resolvePicoHome`（1 处读取），是正面例子。
-**目标**：host 定义 `PicoEnv` schema（键、必填、解析、敏感标记），启动时一次性解析并注入；
-仅平台探测（SystemRoot/ProgramFiles/PATH）允许白名单直读；门禁禁止新增裸读。
+`PICO_HOME` 已收敛到 `storage/pico-paths.resolvePicoHome`（唯一的进程环境读取点）。
 
 ### DEV-20 配置 Store 版本/锁分叉（中，P1）
 

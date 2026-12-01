@@ -23,6 +23,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { ExecutionBoundary } from "@pico/core/permission-profile";
+import { parsePicoEnv } from "@pico/core/env";
 import {
   type CanonicalUsage,
   type ImagePart,
@@ -349,7 +350,7 @@ export class Session
    * durable 事件落点为 workspace Runtime 文件账本。
    */
   private initPersistence(explicit?: boolean): void {
-    const enabled = explicit ?? process.env.PICO_PERSISTENCE !== "0";
+    const enabled = explicit ?? parsePicoEnv(process.env).PICO_PERSISTENCE;
     if (!enabled) return;
     this.store = new SqliteRuntimeEventStore({
       storageRoot: this.runtimeStorageRoot,

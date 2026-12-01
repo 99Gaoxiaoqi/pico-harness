@@ -74,3 +74,17 @@ export {
 } from "./async.js";
 export { truncateCodePoints, formatBytes } from "./text.js";
 export type { FormatBytesOptions } from "./text.js";
+export {
+  PICO_ENV_SCHEMA,
+  PICO_ENV_KEYS,
+  PICO_ENV_SENSITIVE_KEYS,
+  PLATFORM_ENV_KEYS,
+  isPlatformEnvKey,
+  parsePicoEnv,
+  type PicoEnv,
+  type PicoEnvKey,
+  type PicoEnvSource,
+  type PicoEnvVarKind,
+  type PicoEnvVarSpec,
+  type PlatformEnvKey,
+} from "./env.js";

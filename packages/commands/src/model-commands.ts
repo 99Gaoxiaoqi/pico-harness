@@ -1,3 +1,4 @@
+import { parsePicoEnv } from "@pico/core/env";
 import { type RuntimeEffectiveConfig } from "@pico/protocol";
 import type { RpcCommandRuntime } from "./rpc-command-runtime.js";
 import { rpcCommand, sessionAccess } from "./command-helpers.js";
@@ -163,11 +164,11 @@ export function createModelCommands(deps: ModelCommandRegistryDeps) {
             if (!first || (confirmation !== undefined && confirmation !== "--confirm")) {
               return msg("Usage: /provider import-env <id> [--confirm]");
             }
-            const baseURL = process.env.LLM_BASE_URL?.trim();
-            const defaultModel = process.env.LLM_MODEL?.trim();
-            const secret =
-              process.env.LLM_API_KEYS?.trim() || process.env.LLM_API_KEY?.trim() || "";
-            const apiKeyEnv = process.env.LLM_API_KEYS?.trim() ? "LLM_API_KEYS" : "LLM_API_KEY";
+            const env = parsePicoEnv(process.env);
+            const baseURL = env.LLM_BASE_URL;
+            const defaultModel = env.LLM_MODEL;
+            const secret = env.LLM_API_KEYS ?? env.LLM_API_KEY ?? "";
+            const apiKeyEnv = env.LLM_API_KEYS ? "LLM_API_KEYS" : "LLM_API_KEY";
             if (!baseURL || !defaultModel || !secret) {
               return msg(
                 "Import unavailable: LLM_BASE_URL, LLM_MODEL and LLM_API_KEY[S] must all be set in this process.",
@@ -178,7 +179,7 @@ export function createModelCommands(deps: ModelCommandRegistryDeps) {
             }
             const models = [
               ...new Set(
-                [defaultModel, ...(process.env.LLM_MODELS?.split(/[\s,]+/u) ?? [])].filter(Boolean),
+                [defaultModel, ...(env.LLM_MODELS?.split(/[\s,]+/u) ?? [])].filter(Boolean),
               ),
             ];
             const normalizedEndpoint = baseURL.replace(/\/+$/u, "");

@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { parsePicoEnv } from "@pico/core/env";
 import { errorMessage } from "@pico/core/errors";
 import {
   copyFile,
@@ -56,7 +57,9 @@ export interface FileHistoryIo {
 }
 
 export function fileHistoryDefaultBaseDir(): string {
-  return resolve(process.env.PICO_FILE_HISTORY_DIR ?? join(resolvePicoHome(), "file-history"));
+  return resolve(
+    parsePicoEnv(process.env).PICO_FILE_HISTORY_DIR ?? join(resolvePicoHome(), "file-history"),
+  );
 }
 
 export type FileHistoryStorageStatus = "healthy" | "degraded";

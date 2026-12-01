@@ -2,7 +2,7 @@ import { chmod, lstat, mkdir, readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import type { WorkbarTerminalRecord, WorkbarTerminalStateStore } from "@pico/runtime-host";
 import { quarantineCorruptJson, writeJsonAtomic } from "@pico/storage";
-import { resolveHostPicoHome } from "./pico-home.js";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 
 const SCHEMA_VERSION = 1 as const;
 const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
@@ -42,7 +42,9 @@ export class FileWorkbarTerminalStateStore implements WorkbarTerminalStateStore 
   #queue: Promise<void> = Promise.resolve();
 
   constructor(options: FileWorkbarTerminalStateStoreOptions = {}) {
-    const picoHome = resolveHostPicoHome(options.picoHome);
+    const picoHome = resolvePicoHome(
+      options.picoHome === undefined ? {} : { picoHome: options.picoHome },
+    );
     this.filePath = join(picoHome, STATE_FILE_NAME);
     this.maxBytes = positiveInteger(options.maxBytes ?? DEFAULT_MAX_BYTES, "maxBytes");
     this.maxRecords = positiveInteger(options.maxRecords ?? DEFAULT_MAX_RECORDS, "maxRecords");

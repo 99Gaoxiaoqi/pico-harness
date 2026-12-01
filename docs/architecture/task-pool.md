@@ -511,6 +511,13 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：engineering 测试扫描 `process.env` 并对照 allowlist；schema 解析单测（空值/非法值/敏感不日志）。
 - **风险/规模**：环境注入影响启动；M。无产品决策。
 - **依赖/并行**：依赖 GOV-02（错误/guard 原语）；host-runtime 组，可与 GOV-29 并行（不同文件）。
+- **状态**：✅ 已完成（2026-12-01，分支 `gov/w2-env-schema`）。`@pico/core/env` 的
+  `PICO_ENV_SCHEMA`/`parsePicoEnv` 成为唯一权威（键/类型/默认/敏感标记，纯解析不读
+  `process.env`）；pico-host、runtime、storage、CLI、commands、remote-relay、Desktop 的
+  产品键散读改为 schema 读取；删除 `pico-home.ts` 重复解析、`isTruthyEnv` 与
+  `.env.example` 中已退役的 `FEISHU_*`。新增 `env-schema-contract` 门禁扫描生产源码的
+  `process.env` 按键（含动态访问白名单），未声明键立即失败；平台键登记
+  `PLATFORM_ENV_KEYS` 后允许直读。
 
 ### GOV-29 日志端口与 console 收敛
 

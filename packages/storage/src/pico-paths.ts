@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { homedir, platform as operatingSystemPlatform } from "node:os";
 import { basename, dirname, join, normalize, resolve } from "node:path";
+import { parsePicoEnv } from "@pico/core/env";
 import { canonicalizeWorkspacePath } from "./workspace-path.js";
 
 // Workspace and device-local path composition is state-layout knowledge owned by Storage.
@@ -72,7 +73,7 @@ export interface ResolveCanonicalPicoHomeOptions extends ResolvePicoPathsOptions
 }
 
 export function resolvePicoHome(options: ResolvePicoPathsOptions = {}): string {
-  const configured = options.picoHome ?? (options.env ?? process.env)["PICO_HOME"];
+  const configured = options.picoHome ?? parsePicoEnv(options.env ?? process.env).PICO_HOME;
   return resolve(configured?.trim() || join(options.homeDir ?? homedir(), ".pico"));
 }
 

@@ -3,6 +3,7 @@ import { open, readdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import type { Message } from "@pico/core";
+import { parsePicoEnv } from "@pico/core/env";
 import { isRecord } from "@pico/core/json";
 import {
   ExternalSessionLimitError,
@@ -30,7 +31,7 @@ export class CodexSessionAdapter implements ExternalSessionAdapter {
   private readonly codexHome: string;
   private readonly cachedSessions = createExternalSessionCatalogCache();
 
-  constructor(codexHome = process.env["CODEX_HOME"] ?? join(homedir(), ".codex")) {
+  constructor(codexHome = parsePicoEnv(process.env).CODEX_HOME ?? join(homedir(), ".codex")) {
     this.codexHome = resolve(codexHome);
   }
 

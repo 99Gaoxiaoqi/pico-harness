@@ -225,12 +225,28 @@ Cron 关闭先停止新 tick 与定时器，再有界等待活动 tick；超时�
 
 ### 环境变量
 
-- `PICO_HOME`（用户状态根，默认 `~/.pico`）
-- `LLM_BASE_URL` / `LLM_MODEL(S)`（仅作为 `/provider import-env` 迁移输入）
-- `LLM_API_KEY(S)`（迁移输入，或由用户 Provider 的 `apiKeyEnv` 显式引用）
-- `PICO_TRACE=1`（每轮导出 trace JSON）
-- `LOG_LEVEL`（默认 info）
-- `SEARCH_API_BASE` / `SEARCH_API_KEY`（WebSearch）
+唯一权威是 `packages/core/src/env.ts` 的 `PICO_ENV_SCHEMA`；各进程在组合根调用
+`parsePicoEnv(process.env)`，业务模块不裸读未声明的键。`PATH`/`SystemRoot`/`WINDIR`
+等平台探测键登记在 `PLATFORM_ENV_KEYS`，允许白名单直读。
+
+| 变量                                                    | 说明                                             |
+| ------------------------------------------------------- | ------------------------------------------------ |
+| `PICO_HOME`                                             | 用户状态根，默认 `~/.pico`                       |
+| `PICO_PERSISTENCE`                                      | `0` 关闭 Runtime 事件持久化                      |
+| `PICO_FILE_HISTORY_DIR`                                 | 覆盖文件历史目录，默认 `$PICO_HOME/file-history` |
+| `PICO_RELAY_HOME`                                       | relay 状态根，默认 `~/.pico-relay`               |
+| `PICO_TRACE`                                            | `1` / `true` / `on`：每轮导出 trace JSON         |
+| `PICO_SHELL_PATH`                                       | 覆盖宿主 Shell；支持 Bash 或 PowerShell          |
+| `LOG_LEVEL`                                             | `debug` / `info` / `warn` / `error`，默认 `info` |
+| `TUI_DEBUG`                                             | 任意非空值开启 TUI 诊断日志                      |
+| `LLM_BASE_URL` / `LLM_MODEL(S)`                         | 仅作为 `/provider import-env` 迁移输入           |
+| `LLM_API_KEY(S)`                                        | 迁移输入，或由用户 Provider 的 `apiKeyEnv` 引用  |
+| `SEARCH_API_BASE` / `SEARCH_API_KEY`                    | WebSearch 外部搜索                               |
+| `CODEX_HOME` / `CLAUDE_CONFIG_DIR` / `OPENCODE_DB_PATH` | 外部会话导入目录                                 |
+
+`PICO_XATTR_HELPER_ONLY`、`PICO_SANDBOX_ACL_TRACE`、`PICO_COMMIT_BOUND_TARGET`、
+`PICO_UNSAFE_KEYCHAIN_CLI`、`PICO_GATEWAY_*` 是 Pico 内部/沙箱协议变量，不是用户配置。
+敏感键由 `PICO_ENV_SENSITIVE_KEYS` 标记，不得进入日志或错误信息。
 
 ---
 

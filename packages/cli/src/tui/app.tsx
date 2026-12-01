@@ -14,6 +14,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, Text, useApp, useInput, useWindowSize } from "ink";
+import { parsePicoEnv } from "@pico/core/env";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { InputBox, type InputBoxStateSnapshot, type InputBoxSubmission } from "./input-box.js";
@@ -77,7 +78,7 @@ import { AgentDetailView } from "./agent-detail-view.js";
 
 /** 诊断日志:写文件(绕过 ink patchConsole 劫持),只在 TUI_DEBUG 时 */
 function dbg(workDir: string, msg: string): void {
-  if (process.env.TUI_DEBUG) {
+  if (parsePicoEnv(process.env).TUI_DEBUG) {
     const paths = resolvePicoPaths(workDir);
     mkdirSync(paths.workspace.root, { recursive: true });
     appendFileSync(
