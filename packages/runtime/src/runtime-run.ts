@@ -1338,8 +1338,6 @@ export class RuntimeRun {
   }
 
   async readModelHistoryEntries(): Promise<RuntimeHistoryProjectionEntry[]> {
-    const { materializeRuntimeHistoryEntries } =
-      await import("@pico/runtime/session-runtime-read-model");
     const { entries } = await this.store.readSessionEntriesOfKinds(
       this.sessionId,
       RUNTIME_HISTORY_EVENT_KINDS,

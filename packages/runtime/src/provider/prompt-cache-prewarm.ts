@@ -2,7 +2,7 @@ import { NOOP_PROVIDER_DIAGNOSTICS, type ProviderDiagnostics } from "./diagnosti
 import type { Message, ToolDefinition } from "@pico/core";
 import type { ProviderConfig } from "@pico/runtime/provider-config";
 import type { LLMProvider, LLMProviderRequestOptions } from "@pico/core";
-import { applyReasoningRequestPatch, coordinateReasoningLevel } from "@pico/runtime";
+import { applyReasoningRequestPatch, coordinateReasoningLevel } from "../reasoning-policy.js";
 import {
   promptCacheRevisions,
   promptCacheRouteIdentity,

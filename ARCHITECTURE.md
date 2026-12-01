@@ -583,8 +583,10 @@ remote-relay        → core
     `commands`；Renderer 不得相对导入 Main 实现，三个运行面都不得导入 `@pico/cli`。
 11. `commands` 只承载 UI-free 命令契约与实现，不得反向依赖 CLI、Desktop 或 UI 框架。
 12. Workspace 说明符（含 `@pico/<pkg>` 自引用）经 package exports 解析到 `src` 后参与值循环
-    SCC。跨包例外必须写入 `KNOWN_BOUNDARY_EXCEPTIONS` 并带 owner 任务 ID；未再被导入或无法
-    解析的例外立即失败，只能随 owner 任务删除。
+    SCC。包内实现必须从具体模块或相对路径导入，不得从自身包 index 取值
+    （`package-index-self-import`）；index 只服务外部消费者。跨包例外必须写入
+    `KNOWN_BOUNDARY_EXCEPTIONS` 并带 owner 任务 ID；未再被导入或无法解析的例外立即失败，
+    只能随 owner 任务删除。
 13. `HANDWRITTEN_TIMEOUT_WHITELIST` 只含当前存在文件；扫描启动逐条校验，缺失即失败。
 
 当前已知例外（已由门禁显式允许，修复任务见 `docs/architecture/task-pool.md`）：

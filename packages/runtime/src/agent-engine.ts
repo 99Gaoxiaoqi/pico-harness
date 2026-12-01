@@ -3,13 +3,13 @@ import { isValidStoredCompactionSummary } from "./history-compact-summary-valida
 // 主 Agent 调度：Session/Runtime 生命周期、模型轮次、工具提交与共享预算。
 // 主代理、独立 Session 子代理与 Hook verifier 共享相同的上下文策略。
 
-import { providerForReporter } from "@pico/runtime";
+import { providerForReporter } from "./provider-reporting.js";
 import {
   buildRuntimeToolResultInput,
   buildEphemeralToolResult,
   redactToolResult,
 } from "@pico/runtime/tool-result-builder";
-import { estimateTraceLength } from "@pico/runtime";
+import { estimateTraceLength } from "./context-evidence.js";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
@@ -55,13 +55,14 @@ import { recordRuntimeCompactionCheckpoint } from "@pico/runtime/runtime-compact
 import type { ContextBudget } from "@pico/runtime/context-budget";
 import { estimateMessagesTokens } from "@pico/runtime/context-budget";
 import { findSafeCompactionCut } from "./safe-compaction-boundary.js";
-import { withProviderCallContext } from "@pico/runtime";
+import { withProviderCallContext } from "./provider-call-context.js";
 
 import { RecoveryManager } from "@pico/runtime/recovery";
 import { ToolDisclosure, type ToolDisclosureTurn } from "@pico/runtime/tool-disclosure";
 import type { Reporter } from "@pico/core";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
-import { IterationBudget, SteerQueue, type BudgetConfig, type BudgetDecision } from "@pico/runtime";
+import { IterationBudget, type BudgetConfig, type BudgetDecision } from "./budget.js";
+import { SteerQueue } from "./steer-queue.js";
 import {
   ReminderInjector,
   ToolGuardrailController,

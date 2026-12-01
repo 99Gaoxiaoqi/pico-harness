@@ -148,6 +148,10 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：门禁规则 `package-index-self-import`（pico-host/cli/runtime 包内禁止从自身 index 值导入）。
 - **风险/规模**：运行时初始化顺序可能变化；S。无产品决策。
 - **依赖/并行**：依赖 GOV-01；gate 串行组。
+- **状态**：✅ 已完成（2026-12-02，分支 `gov/w0-cycles`）。`cli/session-args`、
+  `pico-host/session-permissions` 改为相对模块导入；runtime 三个实现（`agent-engine`/
+  `cost-tracker`/`prompt-cache-prewarm`）去掉自身 index 值与 `runtime-run` 的动态自引用；
+  `KNOWN_VALUE_CYCLE_EXCEPTIONS` 清零，新增门禁 `package-index-self-import`。
 
 ### GOV-04 统一 tsconfig 基座与严格度
 
