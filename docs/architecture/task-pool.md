@@ -390,6 +390,11 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### GOV-20 Renderer store phase A：pending-send/文件/Provider
 
+- **状态**：✅ 已完成（`gov/w3-store-phase-a`）。`runtime.ts` 4,756→4,120 行，仅保留组合层；
+  pending-send/文件草稿移入 `usePendingSendActions.ts`，Provider/config 移入
+  `useProviderActions.ts`（纯状态机 `provider-config-state.ts`），共用 `RuntimePorts`
+  （`runtime-ports.ts`）与错误文案（`runtime-errors.ts`）。`RuntimeStore` 对外字段不变；
+  新增 provider 状态机测试与 runtime.ts 行数预算测试；七套行为基线保持通过。
 - **涉及**：`apps/desktop/src/renderer/runtime.ts`、`pending-send.ts`、`conversation/useFileDraft.ts`、`usePersistentDraft.ts`、`file-upload.ts`、`provider-*.ts`、`runtime-context.tsx`。
 - **原则**：P5、P3。
 - **现状**：4,749 行单 hook，44 个 hooks；pending-send 读取 localStorage、文件草稿、Provider 配置加载/重试、错误消息全部内联；模块级草稿 Map 在 store 外。

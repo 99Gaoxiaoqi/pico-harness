@@ -80,12 +80,12 @@ test("全局联网设置投影真实模型能力，默认关闭且仅保存搜�
   });
   assert.match(unavailable.html, /尚未取得原生搜索能力，当前不可用/);
   const source = await readFile(
-    new URL("../../../apps/desktop/src/renderer/runtime.ts", import.meta.url),
+    new URL("../../../apps/desktop/src/renderer/useProviderActions.ts", import.meta.url),
     "utf8",
   );
   const action = source.slice(
     source.indexOf("async setWebSearch("),
-    source.indexOf("async queryUsage("),
+    source.indexOf("async setProviderCredential("),
   );
   assert.match(action, /"config\.user\.update"/);
   assert.match(action, /defaults: \{/);
