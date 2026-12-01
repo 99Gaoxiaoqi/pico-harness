@@ -1,6 +1,6 @@
 import { mkdir, realpath } from "node:fs/promises";
 import { resolve } from "node:path";
-import { parseCliSessionArguments } from "@pico/cli";
+import { parseCliSessionArguments } from "./session-arguments.js";
 import type { RuntimeSessionSelection } from "@pico/core";
 import { resolveCliSession } from "@pico/storage/session-resolver";
 
