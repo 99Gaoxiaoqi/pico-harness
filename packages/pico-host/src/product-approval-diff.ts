@@ -1,9 +1,9 @@
 import {
   computeApprovalDiff as computeHostApprovalDiff,
   type ApprovalDiffPathResolver,
-} from "@pico/pico-host/approval-diff";
+} from "./approval-diff.js";
 import { generateSimpleDiff } from "@pico/pico-host/edit-file-tool";
-import { safeResolve } from "@pico/pico-host/file-tool-helpers";
+import { safeResolve } from "./file-tool-helpers.js";
 import {
   readApprovedWriteFileSnapshot,
   type ApprovedFileReadChunk,

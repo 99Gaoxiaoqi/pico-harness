@@ -6,7 +6,7 @@ import {
   type AgentGraphRunToolBinding,
   type CreateAgentGraphWorkspaceHostOptions as PicoHostCreateAgentGraphWorkspaceHostOptions,
   type ExecuteHostedAgentGraphRunInput as PicoHostExecuteHostedAgentGraphRunInput,
-} from "@pico/pico-host/agent-graph-workspace-host";
+} from "./agent-graph-workspace-host.js";
 import { createEngineAgentGraphExactRunRuntimePort } from "@pico/pico-host/product-agent-graph-exact-run-port";
 
 export type { AgentGraphRunToolBinding };
@@ -34,7 +34,7 @@ export interface CreateAgentGraphWorkspaceHostOptions extends Omit<
   execute(input: ExecuteHostedAgentGraphRunInput): Promise<void>;
 }
 
-export { assertAgentGraphRootRunSettled } from "@pico/runtime/agent-graph-root-run-settlement";
+export { assertAgentGraphRootRunSettled } from "@pico/runtime/agent-graph";
 
 export function createAgentGraphWorkspaceHost(
   options: CreateAgentGraphWorkspaceHostOptions,

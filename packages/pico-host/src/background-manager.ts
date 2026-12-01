@@ -21,7 +21,7 @@ export type {
   BackgroundTaskOutput,
   BackgroundTaskRecord,
   BackgroundTaskStatus,
-} from "@pico/pico-host/background-task-manager";
+} from "./background-task-manager.js";
 
 export interface BackgroundTaskSpawnOptions {
   /** 可信宿主生成的实际执行文件与参数，任务记录仍保留原始 command。 */

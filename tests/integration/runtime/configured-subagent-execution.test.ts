@@ -12,7 +12,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { WorktreeSupervisor } from "@pico/pico-host/worktree-supervisor";
 import { TaskRegistry } from "@pico/runtime/task-registry";
-import { createAgentGraphApplicationService } from "@pico/runtime/agent-graph-service";
+import { createAgentGraphApplicationService } from "@pico/runtime/agent-graph";
 import { SqliteAgentGraphControlStore } from "@pico/storage/sqlite/agent-graph-control-store";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";

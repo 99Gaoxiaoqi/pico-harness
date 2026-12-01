@@ -17,7 +17,7 @@ import type { AgentGraphRunLaunchState } from "@pico/runtime";
 import {
   agentGraphInputRuntimeEventId,
   inspectAgentGraphExactRun,
-} from "@pico/runtime/agent-graph-exact-run-inspection";
+} from "@pico/runtime/agent-graph";
 import type { RuntimeEvent } from "@pico/storage/runtime-event";
 import type {
   AgentGraphActivationClaimRecord,

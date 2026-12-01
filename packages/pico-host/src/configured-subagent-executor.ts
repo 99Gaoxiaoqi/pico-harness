@@ -1,4 +1,4 @@
-import { resolveConfiguredSubagentContinuation } from "@pico/pico-host/configured-subagent-continuation";
+import { resolveConfiguredSubagentContinuation } from "./configured-subagent-continuation.js";
 import type {
   ConfiguredSubagentCatalogPort,
   SubagentCapabilityDefinition,

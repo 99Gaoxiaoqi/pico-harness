@@ -7,7 +7,7 @@ import test from "node:test";
 import { agentOutputRecordIdFor, claimIdFor, graphIdFor } from "@pico/core/agent-graph-identities";
 import { createAgentGraphSupervisorTools } from "@pico/pico-host/agent-graph-tools";
 import { createBuiltinAgentGraphOperatorProfileCatalog } from "@pico/runtime";
-import { createAgentGraphApplicationService } from "@pico/runtime/agent-graph-service";
+import { createAgentGraphApplicationService } from "@pico/runtime/agent-graph";
 import { AgentGraphNeedsAttentionError } from "@pico/core/agent-graph-diagnostics";
 import type { AgentGraphRootWakePort } from "@pico/runtime";
 import type { AgentGraphRuntimeApplicationPort } from "@pico/runtime";

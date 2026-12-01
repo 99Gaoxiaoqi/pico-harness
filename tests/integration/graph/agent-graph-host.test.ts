@@ -13,10 +13,10 @@ import {
   type AgentGraphRunToolBinding,
   type CreateAgentGraphWorkspaceHostOptions,
 } from "@pico/pico-host/product-agent-graph-host";
-import { assertAgentGraphRootRunSettled } from "@pico/runtime/agent-graph-root-run-settlement";
+import { assertAgentGraphRootRunSettled } from "@pico/runtime/agent-graph";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
-import { formatAgentGraphArtifactRef } from "@pico/runtime/agent-graph-resource-authority";
+import { formatAgentGraphArtifactRef } from "@pico/runtime/agent-graph";
 import { WorkspaceTaskRuntime } from "@pico/pico-host/workspace-task-runtime";
 import { RUNTIME_EVENT_SCHEMA_VERSION } from "@pico/core";
 import {

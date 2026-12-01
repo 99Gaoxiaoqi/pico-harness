@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { WorkspaceTodoStore as TodoStore } from "@pico/pico-host/workspace-todo-store";
+import { WorkspaceTodoStore as TodoStore } from "./workspace-todo-store.js";
 import { GoalManager } from "@pico/runtime/goal-manager";
 import { globalSessionManager, type Session, type SessionManager } from "@pico/pico-host/session";
 import type { SessionManagerLease } from "@pico/pico-host/session-manager";

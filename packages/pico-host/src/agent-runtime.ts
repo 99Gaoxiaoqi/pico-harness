@@ -39,10 +39,7 @@ import {
 import { type AtomicMemoryLifecycle } from "@pico/runtime";
 import { createAgentSwarmStatusTool } from "@pico/runtime/agent-swarm-status-tool";
 import { AGENT_SWARM_SUPERVISOR_TOOL_NAMES } from "@pico/core/agent-graph-tool-names";
-import {
-  isPlanGraphWaiting,
-  reconcilePlanExecution,
-} from "@pico/pico-host/product-plan-execution-recovery";
+import { isPlanGraphWaiting, reconcilePlanExecution } from "./product-plan-execution-recovery.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -146,7 +143,7 @@ import {
   type PermissionRuntimeSettings,
 } from "@pico/pico-host/session-permissions";
 import { bashCommandFromArgs } from "@pico/runtime/bash-paths";
-import { computeApprovalDiff } from "@pico/pico-host/product-approval-diff";
+import { computeApprovalDiff } from "./product-approval-diff.js";
 import {
   captureApprovedWriteFileCommitState,
   sameApprovedWriteFileSnapshot,
@@ -171,14 +168,14 @@ import {
 } from "@pico/pico-host/mcp-connection-manager";
 import { isMcpToolName } from "@pico/runtime-host/mcp-protocol";
 import type { ToolCall } from "@pico/core";
-import { createBackgroundMcpClient } from "@pico/pico-host/background-mcp-client";
+import { createBackgroundMcpClient } from "./background-mcp-client.js";
 import {
   configuredMcpServerNames,
   filterPluginMcpSources,
 } from "@pico/pico-host/effective-mcp-config";
 import type { ScheduleDraftCoordinator } from "@pico/core/cron-draft-contract";
 import { looksLikeScheduleCreationIntent } from "@pico/runtime/schedule-intent";
-import { ScheduleTaskTool } from "@pico/pico-host/schedule-task-tool";
+import { ScheduleTaskTool } from "./schedule-task-tool.js";
 import { BackgroundManager } from "@pico/pico-host/background-manager";
 import type { HookService } from "@pico/pico-host/hooks/service";
 import {
@@ -234,7 +231,7 @@ import {
 } from "@pico/pico-host/browser-agent-tools";
 import { createComputerUseTools } from "@pico/pico-host/computer-use-tools";
 import type { BoundClientCapabilityAuthority } from "@pico/pico-host/client-capability-command-broker";
-import { DesktopMcpCallTool } from "@pico/pico-host/desktop-mcp-call-tool";
+import { DesktopMcpCallTool } from "./desktop-mcp-call-tool.js";
 import {
   browserHttpOrigin,
   browserNavigationOrigin,
@@ -261,7 +258,7 @@ import {
 } from "@pico/pico-host/product-runtime-run-executor";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { createSessionForkRuntimePort } from "@pico/pico-host/session-fork-runtime-port-adapter";
-import { bindRuntimeHookCapabilities } from "@pico/pico-host/runtime-hook-assembly";
+import { bindRuntimeHookCapabilities } from "./runtime-hook-assembly.js";
 import type { HookHostNetworkRequest } from "@pico/pico-host/hooks/executors";
 import type { RequestSandboxBoundaryHandler } from "@pico/pico-host/request-sandbox-boundary-tool";
 

@@ -26,7 +26,7 @@ import {
 import {
   createAgentGraphApplicationService,
   type AgentGraphApplicationService,
-} from "@pico/runtime/agent-graph-service";
+} from "@pico/runtime/agent-graph";
 import { reconcilePlanExecution } from "@pico/runtime/plan-execution-recovery";
 import { PlanCoordinator } from "@pico/runtime/plan-coordinator";
 import { SqliteAgentGraphControlStore } from "@pico/storage/sqlite/agent-graph-control-store";
