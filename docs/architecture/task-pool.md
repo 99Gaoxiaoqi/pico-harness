@@ -334,6 +334,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：engineering 测试禁止新增 `@deprecated` 模块级导出（字段级白名单）。
 - **风险/规模**：部分适配器承担日志装配，删除会改变行为；S/M。无产品决策。
 - **依赖/并行**：依赖 GOV-14（消费者清单）；package-exports 串行。
+- **状态**：✅ 已完成（`gov/w2-deprecated`）。按 GOV-14 消费者清单复核后迁移现状：删除 14 个纯适配器模块（`agent-output-tool`、`goal-tools`、`plan-tools`、`request-sandbox-boundary-tool`、`session-task-tools`、`configured-subagent-output-{store,tool}`、`product-{approval-diff,skill-catalog,todo-store,tool-registry,prompt-cache-prewarm,desktop-subagent-settings-service}`、`schedule-task-tool`），调用方直指 `@pico/runtime/*`、`@pico/core/*`、`@pico/pico-host/{skill-catalog,tool-registry,workspace-todo-store,mcp-config}`；日志/诊断/授权注入移至 `default-registry`、`agent-runtime`、`desktop-runtime-service` 组合根。同步删除 `mcp-client-types`/`credential-vault`/`provider/factory`/`runtime-compaction-checkpoint`/storage `session-resolver`/`session-summary`/`cli/main` 的模块级再导出，共清理 29 个代码文件中的 34 条 `@deprecated`；现 `rg '@deprecated'` 仅剩 3 条成员级说明（compaction disposition 字段与两处实现方法）。新增 `tests/integration/engineering/deprecated-module-exports.test.ts` 禁止模块级 `@deprecated`，并更新 `export-surface.baseline.json`（pico-host 151→140）。
 
 ### GOV-16 命令契约中立化，消除 desktop→cli
 

@@ -11,7 +11,7 @@ import {
 import { LocalDaemonHost } from "@pico/pico-host/local-daemon-host";
 import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registration";
 import { type DisposableLocalRuntimeService } from "@pico/pico-host/local-runtime-service";
-import { credentialRefForProvider } from "@pico/pico-host/provider/credential-vault";
+import { credentialRefForProvider } from "@pico/core/provider-identity";
 import { WorkspaceTaskRuntime } from "@pico/pico-host/workspace-task-runtime";
 
 // 本文件覆盖 cron 生命周期编排语义：关闭失败传播、fence 排空、有界 stop、

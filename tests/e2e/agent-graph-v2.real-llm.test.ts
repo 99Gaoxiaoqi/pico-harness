@@ -19,7 +19,8 @@ import {
   UserConfigStore,
 } from "@pico/pico-host/input/user-config-store";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";
-import type { CredentialRef, CredentialVault } from "@pico/pico-host/provider/credential-vault";
+import type { CredentialVault } from "@pico/pico-host/provider/credential-vault";
+import type { CredentialRef } from "@pico/core/provider-identity";
 import {
   createAgentGraphWorkspaceHost,
   type AgentGraphWorkspaceHost,

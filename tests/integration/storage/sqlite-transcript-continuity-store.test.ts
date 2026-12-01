@@ -1,4 +1,4 @@
-import { agentOutputFingerprint } from "@pico/pico-host/agent-output-tool";
+import { agentOutputFingerprint } from "@pico/runtime/agent-output-tool";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";

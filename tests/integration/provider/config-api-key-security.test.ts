@@ -22,10 +22,12 @@ import {
 } from "@pico/pico-host/input/user-config-store";
 import {
   CredentialNotFoundError,
-  credentialRefForProvider,
-  type CredentialRef,
   type CredentialVault,
 } from "@pico/pico-host/provider/credential-vault";
+import {
+  credentialRefForProvider,
+  type CredentialRef,
+} from "@pico/core/provider-identity";
 import { loadEffectiveModelRuntime } from "@pico/pico-host/provider/effective-model-runtime";
 import { assertPrivatePermissions } from "../helpers/private-file-mode.js";
 import { saveProviderConnection } from "../../../apps/desktop/src/renderer/provider-connection.js";

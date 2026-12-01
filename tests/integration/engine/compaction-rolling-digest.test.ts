@@ -15,11 +15,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { FullCompactor } from "@pico/pico-host/product-full-compactor";
-import {
-  CONTENT_DIGEST_V1_PREFIX,
-  computeCheckpointSourceDigest,
-  recordRuntimeCompactionCheckpoint,
-} from "@pico/runtime/runtime-compaction-checkpoint";
+import { CONTENT_DIGEST_V1_PREFIX, computeCheckpointSourceDigest } from "@pico/core";
+import { recordRuntimeCompactionCheckpoint } from "@pico/runtime/runtime-compaction-checkpoint";
 import { materializeRuntimeHistory } from "@pico/runtime/session-runtime-read-model";
 import { Session } from "@pico/pico-host/session";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";

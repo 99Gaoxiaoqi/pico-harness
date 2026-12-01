@@ -13,7 +13,11 @@ import {
   type RuntimeSubagentPreset,
 } from "@pico/protocol";
 import { createConfiguredSubagentCatalog } from "@pico/pico-host/configured-subagent-catalog";
-import { DesktopSubagentSettingsService } from "@pico/pico-host/product-desktop-subagent-settings-service";
+import { DesktopSubagentSettingsService } from "@pico/pico-host";
+import {
+  UserConfigLockTimeoutError,
+  UserConfigRevisionConflictError,
+} from "@pico/pico-host/input/user-config-store";
 import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
 
 const preset: RuntimeSubagentPreset = {
@@ -54,12 +58,14 @@ test("subagent settings persist normalized presets, preserve Provider secrets, a
   ];
   const updates: string[] = [];
   const service = new DesktopSubagentSettingsService({
-    userConfigStore: store,
+    configStore: store,
     revisionTokenKey: Buffer.alloc(32, 7),
     getConnections: async () => connections,
     onUpdated: async (revision) => {
       updates.push(revision);
     },
+    isRevisionConflictError: (error) => error instanceof UserConfigRevisionConflictError,
+    isWriteLockedError: (error) => error instanceof UserConfigLockTimeoutError,
   });
   const empty = await service.get();
   assert.deepEqual(empty.presets, []);
@@ -166,9 +172,11 @@ test("subagent IPC rejects unsafe shapes and competing full-array saves conflict
   t.after(() => rm(picoHome, { recursive: true, force: true }));
   const store = new UserConfigStore({ picoHome });
   const service = new DesktopSubagentSettingsService({
-    userConfigStore: store,
+    configStore: store,
     revisionTokenKey: Buffer.alloc(32, 1),
     getConnections: async () => [connection],
+    isRevisionConflictError: (error) => error instanceof UserConfigRevisionConflictError,
+    isWriteLockedError: (error) => error instanceof UserConfigLockTimeoutError,
   });
   const initial = await service.get();
   assert.ok(DESKTOP_RUNTIME_METHODS.includes("subagents.get"));

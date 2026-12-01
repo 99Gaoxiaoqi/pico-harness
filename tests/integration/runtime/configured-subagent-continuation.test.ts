@@ -1,4 +1,8 @@
-import { createConfiguredSubagentOutputStore } from "@pico/pico-host/configured-subagent-output-store";
+import { createConfiguredSubagentOutputStore } from "@pico/runtime/configured-subagent-output-store";
+import { existsSync } from "node:fs";
+import { operationalDatabasePath } from "@pico/storage";
+import { resolvePicoPaths } from "@pico/storage/pico-paths";
+import { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, realpath, rm, readFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
@@ -232,8 +236,15 @@ test("agent_spawn continues its completed child with durable history and rejects
           const output = createConfiguredSubagentOutputStore({
             parentSessionId: sessionId,
             workDir,
-            picoHome,
             eventStore: session.runtimeEventStore!,
+            childStoreOpener: {
+              open: (childWorkDir) => {
+                const storageRoot = resolvePicoPaths(childWorkDir, { picoHome }).workspace.root;
+                if (!existsSync(operationalDatabasePath(storageRoot))) return undefined;
+                const store = new SqliteRuntimeEventStore({ storageRoot });
+                return { store, close: () => store.close() };
+              },
+            },
           });
           const oldResult = await output.read({
             locator: "child_session_run",

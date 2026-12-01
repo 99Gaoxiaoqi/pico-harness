@@ -22,9 +22,6 @@ import { resolveCliStartupSession, resolveCliWorkDir } from "@pico/cli/session-a
 import { createTerminalWorkspaceTrustPrompt } from "@pico/cli/workspace-trust-prompt";
 import { runCli, type CliRuntime } from "@pico/cli/entry-dispatch";
 
-/** @deprecated CLI 分派已迁至 @pico/cli。 */
-export { runCli, type CliRuntime } from "@pico/cli/entry-dispatch";
-
 async function loadPackageVersion(packagePath: URL): Promise<string> {
   const parsed = JSON.parse(await readFile(packagePath, "utf8")) as { version?: unknown };
   if (typeof parsed.version !== "string" || parsed.version.length === 0) {

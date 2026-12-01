@@ -13,7 +13,7 @@ import {
 import {
   credentialRefForProvider,
   parseProviderCredentialRef,
-} from "@pico/pico-host/provider/credential-vault";
+} from "@pico/core/provider-identity";
 import {
   ProviderOperationLockTimeoutError,
   ProviderOperationJournal,

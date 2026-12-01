@@ -8,8 +8,8 @@ import {
   type McpRemoteNetworkRequest,
 } from "@pico/pico-host/mcp-connection-manager";
 import type { McpClient } from "@pico/pico-host/mcp-client-types";
-import { qualifyMcpToolName } from "@pico/pico-host/mcp-client-types";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { qualifyMcpToolName } from "@pico/runtime-host/mcp-protocol";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 test("remote MCP config alone cannot construct an HTTP/SSE client", async () => {
   for (const transport of ["http", "sse"] as const) {

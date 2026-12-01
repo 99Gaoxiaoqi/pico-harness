@@ -168,8 +168,6 @@ const MAX_REPLAY_EVENT_LIMIT = 9_999;
 const MAX_REPLAY_QUERY_LIMIT = 10_000;
 const REPLAY_RESPONSE_METADATA_RESERVE_BYTES = 64 * 1024;
 const MAX_REPLAY_EVENTS_BYTES = MAX_RUNTIME_FRAME_BYTES - REPLAY_RESPONSE_METADATA_RESERVE_BYTES;
-/** @deprecated The host lifecycle fact is defined by @pico/pico-host. */
-export const INTERRUPTED_DAEMON_RUN_ERROR = interruptedDaemonRunError;
 
 function planReviewIntentRequest(input: PlanReviewRunIntentInput): Record<string, unknown> {
   return {
@@ -526,7 +524,7 @@ export class WorkspaceRuntimeService implements DisposableLocalRuntimeService {
       !runtime.getRun(preparedId) &&
       !(
         durablePrepared.status === "failed" &&
-        durablePrepared.error === INTERRUPTED_DAEMON_RUN_ERROR
+        durablePrepared.error === interruptedDaemonRunError
       )
     )
       return runPayload(workspaceRunSnapshot(durablePrepared));
@@ -685,7 +683,7 @@ export class WorkspaceRuntimeService implements DisposableLocalRuntimeService {
       });
     const existing = runtime.getRun(intent.runId);
     const run = existing
-      ? existing.status === "failed" && existing.error === INTERRUPTED_DAEMON_RUN_ERROR
+      ? existing.status === "failed" && existing.error === interruptedDaemonRunError
         ? runtime.reattachExactRun(intent.runId, request, execute)
         : existing
       : runtime.startExactRun(intent.runId, request, execute);
@@ -1147,7 +1145,7 @@ export class WorkspaceRuntimeService implements DisposableLocalRuntimeService {
       ...(this.options.now ? { now: this.options.now } : {}),
     });
     try {
-      created.recoverInterruptedDaemonRuns(workspacePath, INTERRUPTED_DAEMON_RUN_ERROR);
+      created.recoverInterruptedDaemonRuns(workspacePath, interruptedDaemonRunError);
     } catch (error) {
       created.close();
       throw error;

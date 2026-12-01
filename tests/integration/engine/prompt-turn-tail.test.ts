@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { PromptComposer } from "@pico/pico-host/product-prompt-composer";
 import { FullCompactor } from "@pico/pico-host/product-full-compactor";
-import { TodoStore } from "@pico/pico-host/product-todo-store";
+import { WorkspaceTodoStore as TodoStore } from "@pico/pico-host";
 import { GoalManager } from "@pico/runtime/goal-manager";
 import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
@@ -19,7 +19,7 @@ import { executeAgentRuntime } from "@pico/pico-host/agent-runtime";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 
 import type { Message } from "@pico/core";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 test("dynamic prompt state stays in the current user request copy across runs and tool steps", async (context) => {
   const root = await mkdtemp(join(tmpdir(), "pico-turn-tail-"));

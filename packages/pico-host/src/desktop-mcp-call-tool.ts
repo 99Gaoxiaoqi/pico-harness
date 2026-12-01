@@ -2,7 +2,7 @@ import type { ToolDefinition } from "@pico/core";
 import { isRecord } from "@pico/core/json";
 import type { ToolPermissionCategory } from "@pico/core/tool-permission-policy";
 import { ToolAccesses } from "@pico/runtime/tool-access";
-import type { McpToolResult } from "./mcp-client-types.js";
+import type { McpToolResult } from "@pico/runtime-host/mcp-protocol";
 import type { BaseTool, ToolExecutionContext } from "./tool-registry-contract.js";
 
 export interface DesktopMcpToolCallInput {

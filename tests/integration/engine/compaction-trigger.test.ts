@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { randomUUID } from "node:crypto";
 import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { Session } from "@pico/pico-host/session";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { FullCompactor } from "@pico/pico-host/product-full-compactor";
 import { ContextOverflowError, type LLMProvider, type Message } from "@pico/core";
 

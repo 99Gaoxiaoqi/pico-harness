@@ -10,9 +10,6 @@ import { providerProfileForRoute } from "@pico/runtime";
 import { withProviderErrorRedaction } from "@pico/runtime";
 import type { PromptCachePrewarmCoordinator } from "@pico/runtime/provider/prompt-cache-prewarm";
 
-/** @deprecated Provider identity is a Core contract. */
-export type { ProviderKind } from "@pico/core";
-
 /** Runtime-owned dependencies that are deliberately kept outside credential-bearing ProviderConfig. */
 export interface ProviderRuntimeDependencies {
   readonly readImageArtifact?: (

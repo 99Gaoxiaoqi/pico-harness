@@ -1,14 +1,7 @@
-import { applySessionPermissionScope as applyHostSessionPermissionScope } from "./session-permission-scope.js";
 import { sessionScopeKey } from "@pico/pico-host";
 import { SessionPermissionGrants as RuntimeSessionPermissionGrants } from "@pico/runtime/session-permission-policy";
 import type { PermissionSessionScope as RuntimePermissionSessionScope } from "@pico/runtime/session-permission-policy";
-import {
-  setSessionAdditionalDirectories,
-  setSessionPermissionMode,
-  type PermissionMode,
-  type SessionSettings,
-} from "@pico/pico-host/input/session-settings";
-import type { WorkspaceRoots } from "@pico/pico-host/workspace-roots";
+import type { PermissionMode } from "@pico/pico-host/input/session-settings";
 
 export {
   bypassImmuneSafetyPath,
@@ -35,27 +28,4 @@ export const globalSessionPermissionGrants = new SessionPermissionGrants();
 export interface PermissionRuntimeSettings {
   permissionMode: PermissionMode;
   additionalDirectories?: readonly string[];
-}
-
-/** @deprecated session 设置/目录授权投影已迁至 @pico/pico-host。 */
-export async function applySessionPermissionScope(
-  scope: PermissionSessionScope,
-  options: {
-    sessionId: string;
-    workDir: string;
-    settings: PermissionRuntimeSettings;
-    workspaceRoots: WorkspaceRoots;
-    picoHome?: string;
-  },
-): Promise<void> {
-  await applyHostSessionPermissionScope(scope, {
-    ...options,
-    grants: globalSessionPermissionGrants,
-    settingsPort: {
-      additionalDirectories: (settings) => settings.additionalDirectories,
-      setAdditionalDirectories: (settings, directories) =>
-        setSessionAdditionalDirectories(settings as SessionSettings, directories),
-      enableAutoEdits: (settings) => setSessionPermissionMode(settings as SessionSettings, "auto"),
-    },
-  });
 }

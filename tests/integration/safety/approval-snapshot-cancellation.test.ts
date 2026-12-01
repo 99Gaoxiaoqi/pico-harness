@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { ApprovalManager } from "@pico/pico-host/global-approval-manager";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { buildPermissionMiddleware } from "@pico/pico-host/agent-runtime";
 import {
   readApprovedWriteFileSnapshot,

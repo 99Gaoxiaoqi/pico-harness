@@ -23,37 +23,9 @@
       "types": "./dist/product-prompt-composer.d.ts",
       "import": "./dist/product-prompt-composer.js"
     },
-    "./product-skill-catalog": {
-      "types": "./dist/product-skill-catalog.d.ts",
-      "import": "./dist/product-skill-catalog.js"
-    },
-    "./product-todo-store": {
-      "types": "./dist/product-todo-store.d.ts",
-      "import": "./dist/product-todo-store.js"
-    },
-    "./product-tool-registry": {
-      "types": "./dist/product-tool-registry.d.ts",
-      "import": "./dist/product-tool-registry.js"
-    },
     "./default-registry": {
       "types": "./dist/default-registry.d.ts",
       "import": "./dist/default-registry.js"
-    },
-    "./agent-output-tool": {
-      "types": "./dist/agent-output-tool.d.ts",
-      "import": "./dist/agent-output-tool.js"
-    },
-    "./plan-tools": {
-      "types": "./dist/plan-tools.d.ts",
-      "import": "./dist/plan-tools.js"
-    },
-    "./goal-tools": {
-      "types": "./dist/goal-tools.d.ts",
-      "import": "./dist/goal-tools.js"
-    },
-    "./session-task-tools": {
-      "types": "./dist/session-task-tools.d.ts",
-      "import": "./dist/session-task-tools.js"
     },
     "./memory-trigger-tools": {
       "types": "./dist/memory-trigger-tools.d.ts",
@@ -403,14 +375,6 @@
       "types": "./dist/configured-subagent-catalog.d.ts",
       "import": "./dist/configured-subagent-catalog.js"
     },
-    "./configured-subagent-output-store": {
-      "types": "./dist/configured-subagent-output-store.d.ts",
-      "import": "./dist/configured-subagent-output-store.js"
-    },
-    "./configured-subagent-output-tool": {
-      "types": "./dist/configured-subagent-output-tool.d.ts",
-      "import": "./dist/configured-subagent-output-tool.js"
-    },
     "./local-daemon-host": {
       "types": "./dist/local-daemon-host.d.ts",
       "import": "./dist/local-daemon-host.js"
@@ -494,10 +458,6 @@
     "./ask-user-tool": {
       "types": "./dist/ask-user-tool.d.ts",
       "import": "./dist/ask-user-tool.js"
-    },
-    "./request-sandbox-boundary-tool": {
-      "types": "./dist/request-sandbox-boundary-tool.d.ts",
-      "import": "./dist/request-sandbox-boundary-tool.js"
     },
     "./resource-doctor": {
       "types": "./dist/resource-doctor.d.ts",
@@ -594,10 +554,6 @@
     "./product-desktop-automation-request-handlers": {
       "types": "./dist/product-desktop-automation-request-handlers.d.ts",
       "import": "./dist/product-desktop-automation-request-handlers.js"
-    },
-    "./product-desktop-subagent-settings-service": {
-      "types": "./dist/product-desktop-subagent-settings-service.d.ts",
-      "import": "./dist/product-desktop-subagent-settings-service.js"
     },
     "./product-runtime-host-candidate": {
       "types": "./dist/product-runtime-host-candidate.d.ts",

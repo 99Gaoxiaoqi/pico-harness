@@ -7,7 +7,7 @@ import { setImmediate } from "node:timers/promises";
 import { ToolResourceAuthority } from "@pico/runtime/tool-resource-authority";
 import { ToolAccesses } from "@pico/runtime/tool-access";
 import { createBrowserAgentTools } from "@pico/pico-host/browser-agent-tools";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 function gate() {
   let release!: () => void;

@@ -35,7 +35,7 @@ export type BackgroundManagerOptions = Omit<
   "launch" | "signalProcessTree"
 >;
 
-/** @deprecated 后台任务生命周期已迁至 Pico Host；此类仅绑定本机 Shell/Sandbox 适配。 */
+/** Host-owned background manager: binds the generic lifecycle to local shell/sandbox adapters. */
 export class BackgroundManager extends HostBackgroundTaskManager<BackgroundTaskSpawnOptions> {
   constructor(options: BackgroundManagerOptions = {}) {
     super({

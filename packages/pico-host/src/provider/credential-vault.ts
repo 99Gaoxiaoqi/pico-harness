@@ -6,18 +6,6 @@ import {
   type ProviderCredentialIdentity,
 } from "@pico/core/provider-identity";
 
-/** @deprecated Credential identity is a Core contract. */
-export {
-  assertCredentialRefMatchesProvider,
-  createProviderCredentialRef,
-  credentialRefForProvider,
-  normalizeProviderEndpoint,
-  parseProviderCredentialRef,
-  type CredentialRef,
-  type ParsedProviderCredentialRef,
-  type ProviderCredentialIdentity,
-} from "@pico/core/provider-identity";
-
 const KEYCHAIN_SERVICE = "dev.pico.runtime.provider";
 
 export interface CredentialVaultCapability {

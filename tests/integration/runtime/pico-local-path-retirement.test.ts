@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { loadAgentCatalog } from "@pico/pico-host/agent-catalog";
-import { SkillLoader } from "@pico/pico-host/product-skill-catalog";
+import { SkillLoader } from "@pico/pico-host/skill-catalog";
 import { ResourceDoctor } from "@pico/pico-host/resource-doctor";
 import { loadHookSnapshot } from "@pico/pico-host/hooks/config";
 import { createHookifyProposal, loadHookifyRules } from "@pico/pico-host/hooks/hookify/rules";

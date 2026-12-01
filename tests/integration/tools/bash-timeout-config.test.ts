@@ -12,7 +12,7 @@ import {
   MAX_BASH_TIMEOUT_MS,
   MIN_BASH_TIMEOUT_MS,
   resolveBashTimeoutMs,
-} from "@pico/pico-host/product-tool-registry";
+} from "@pico/pico-host/bash-tool";
 
 test("Bash timeout keeps the 30s default and accepts bounded trusted overrides", () => {
   assert.equal(resolveBashTimeoutMs(), DEFAULT_BASH_TIMEOUT_MS);

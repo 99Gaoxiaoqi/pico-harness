@@ -8,9 +8,6 @@ import type {
   RuntimeSessionManifest,
 } from "./runtime-event-store-contracts.js";
 
-/** @deprecated Fork bootstrap run-id namespace is a Core durable protocol contract. */
-export { RUNTIME_FORK_BOOTSTRAP_RUN_PREFIX };
-
 /**
  * 会话摘要的引擎层实现：cli 的 session-resolver 与 storage 的会话目录
  * （session-catalog）共用同一套口径，保证"读时现算 / 写时维护 /

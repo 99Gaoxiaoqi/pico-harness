@@ -12,7 +12,7 @@ export type { ApprovalPreview, ApprovalResult };
 export type ApprovalNotice = HostApprovalNotice<PermissionSessionScope>;
 export type ApprovalNotifier = HostApprovalNotifier<PermissionSessionScope>;
 
-/** @deprecated Human approval state now lives in @pico/pico-host. */
+/** Host-owned approval singleton: binds Runtime approval state to the host logger. */
 export class ApprovalManager extends HostApprovalManager<PermissionSessionScope> {
   constructor(timeoutMs?: number) {
     super(timeoutMs, logger);
@@ -20,12 +20,3 @@ export class ApprovalManager extends HostApprovalManager<PermissionSessionScope>
 }
 
 export const globalApprovalManager = new ApprovalManager();
-
-/** @deprecated Runtime approval policy now lives in @pico/runtime. */
-export {
-  analyzeHardlineCommand,
-  classifyHardlineCommand,
-  isDangerousCommand,
-  isHardlineCommand,
-  type HardlineReasonKind,
-} from "@pico/runtime/approval-policy";

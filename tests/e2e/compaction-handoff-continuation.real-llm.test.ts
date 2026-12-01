@@ -9,7 +9,7 @@ import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-ada
 import { ArchiveReadTool } from "@pico/pico-host/archive-read-tool";
 import { Session } from "@pico/pico-host/session";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { createProvider } from "@pico/pico-host/provider/factory";
 import { FullCompactor } from "@pico/runtime/full-compactor";
 import { ToolDisclosure } from "@pico/runtime/tool-disclosure";

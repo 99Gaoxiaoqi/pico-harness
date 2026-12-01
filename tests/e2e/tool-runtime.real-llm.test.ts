@@ -14,7 +14,7 @@ import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-ada
 import { currentRuntimeRun } from "@pico/pico-host/product-runtime-run";
 import type { Message } from "@pico/core";
 import { NO_FILE_SIDE_EFFECTS, type BaseTool } from "@pico/pico-host/tool-registry-contract";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { SearchToolsTool } from "@pico/runtime/tool-discovery-tools";
 import { ToolAccesses } from "@pico/runtime/tool-access";
 import { ToolDisclosure } from "@pico/runtime/tool-disclosure";

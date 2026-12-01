@@ -21,7 +21,7 @@ import type { Message } from "@pico/core";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import type { RuntimeToolResultRecordedEvent } from "@pico/core";
 import { NO_FILE_SIDE_EFFECTS, type BaseTool } from "@pico/pico-host/tool-registry-contract";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { ToolDisclosure } from "@pico/runtime/tool-disclosure";
 import { MAX_TOOL_RESULT_BYTES } from "@pico/runtime/tool-result-observation";
 

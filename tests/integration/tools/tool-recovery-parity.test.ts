@@ -9,7 +9,7 @@ import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-ada
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { assertRuntimeEvent } from "@pico/storage/runtime-event";
 import { type RuntimeToolStartedEvent } from "@pico/core";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { ToolCommitBoundaryError, type BaseTool } from "@pico/pico-host/tool-registry-contract";
 import { ToolAccesses } from "@pico/runtime/tool-access";
 

@@ -42,7 +42,7 @@ import {
   COMPACTION_SUMMARY_OPEN_TAG,
   type ToolResultEnvelopeInput,
 } from "@pico/core";
-import { computeCheckpointSourceDigest } from "./runtime-compaction-checkpoint.js";
+import { computeCheckpointSourceDigest } from "@pico/core";
 import {
   projectRuntimeModelMessage,
   projectRuntimeToolResultMessage,

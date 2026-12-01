@@ -17,21 +17,21 @@ import { StdioMcpClient } from "./stdio-mcp-client.js";
 import {
   assertMcpInputSchema,
   qualifyMcpToolName,
-  type McpClient,
-  type McpClientDiagnostics,
-  type McpConfig,
   type McpConnectionStatus,
   type McpElicitationHandler,
   type McpPromptGetResult,
   type McpPromptListResult,
   type McpResourceListResult,
   type McpResourceReadResult,
-  type McpServerConfig,
   type McpTool,
   type McpToolResult,
+} from "@pico/runtime-host/mcp-protocol";
+import { parseMcpConfig, type McpConfig, type McpServerConfig } from "./mcp-config.js";
+import {
+  type McpClient,
+  type McpClientDiagnostics,
   NOOP_MCP_CLIENT_DIAGNOSTICS,
 } from "./mcp-client-types.js";
-import { parseMcpConfig } from "./mcp-config.js";
 import type { SandboxPolicy } from "./process-sandbox/index.js";
 
 /** Windows pipe teardown needs one reaped child before close() succeeds. */

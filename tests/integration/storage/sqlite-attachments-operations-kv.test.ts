@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { DatabaseSync } from "node:sqlite";
-import { TodoStore } from "@pico/pico-host/product-todo-store";
+import { WorkspaceTodoStore as TodoStore } from "@pico/pico-host";
 import {
   createFileHistoryState,
   fileHistoryBeginRewindPoint,

@@ -9,7 +9,8 @@ import {
   captureAtomicFilePrecondition,
   writeAtomicWorkspaceFile,
 } from "@pico/pico-host/atomic-workspace-file";
-import { EditFileTool, WriteFileTool } from "@pico/pico-host/product-tool-registry";
+import { EditFileTool } from "@pico/pico-host/edit-file-tool";
+import { WriteFileTool } from "@pico/pico-host/write-file-tool";
 
 const WINDOWS_ONLY = { skip: process.platform !== "win32" } as const;
 const LOW_PRIVILEGE_WINDOWS_ONLY = {

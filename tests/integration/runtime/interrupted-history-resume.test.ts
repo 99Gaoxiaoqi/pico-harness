@@ -12,7 +12,7 @@ import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { createSessionForkRuntimePort } from "@pico/pico-host/session-fork-runtime-port-adapter";
 import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { ContextOverflowError } from "@pico/core";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 test("恢复历史遇到无法压缩的上下文溢出时保留完整交换并报告错误", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "pico-recovery-hard-reset-"));

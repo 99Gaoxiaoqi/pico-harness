@@ -6,9 +6,12 @@ import test from "node:test";
 import type { RuntimeEvent } from "@pico/storage/runtime-event";
 import type { RuntimeEventBase } from "@pico/core";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";
-import { createConfiguredSubagentOutputStore } from "@pico/pico-host/configured-subagent-output-store";
+import { existsSync } from "node:fs";
+import { operationalDatabasePath } from "@pico/storage";
+import { createConfiguredSubagentOutputStore } from "@pico/runtime/configured-subagent-output-store";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
-import { createConfiguredSubagentOutputTool } from "@pico/pico-host/configured-subagent-output-tool";
+import { ConfiguredSubagentOutputTool } from "@pico/runtime/configured-subagent-output-tool";
+import type { ToolExecutionContext } from "@pico/pico-host/tool-registry-contract";
 import { initializeRuntimeEventOwner } from "../helpers/runtime-event-owner.js";
 
 test("root agent_output reads only admitted children and reopens canonical history with bounded real results", async (context) => {
@@ -86,15 +89,23 @@ test("root agent_output reads only admitted children and reopens canonical histo
     },
     { ownerFence: childFence },
   );
-  const tool = () =>
-    createConfiguredSubagentOutputTool({
-      port: createConfiguredSubagentOutputStore({
-        parentSessionId: "parent",
+  const createOutputTool = (parentSessionId: string, eventStore: SqliteRuntimeEventStore) =>
+    new ConfiguredSubagentOutputTool<ToolExecutionContext>(
+      createConfiguredSubagentOutputStore({
+        parentSessionId,
         workDir,
-        picoHome,
-        eventStore: parentStore,
+        eventStore,
+        childStoreOpener: {
+          open: (childWorkDir) => {
+            const childStorageRoot = resolvePicoPaths(childWorkDir, { picoHome }).workspace.root;
+            if (!existsSync(operationalDatabasePath(childStorageRoot))) return undefined;
+            const store = new SqliteRuntimeEventStore({ storageRoot: childStorageRoot });
+            return { store, close: () => store.close() };
+          },
+        },
       }),
-    });
+    );
+  const tool = () => createOutputTool("parent", parentStore);
   assert.equal(tool().name(), "agent_output");
   assert.equal(tool().readOnly, true);
   const latest = JSON.parse(
@@ -135,14 +146,7 @@ test("root agent_output reads only admitted children and reopens canonical histo
     },
     { ownerFence: otherParentFence },
   );
-  const otherTool = createConfiguredSubagentOutputTool({
-    port: createConfiguredSubagentOutputStore({
-      parentSessionId: "other-parent",
-      workDir,
-      picoHome,
-      eventStore: parentStore,
-    }),
-  });
+  const otherTool = createOutputTool("other-parent", parentStore);
   await assert.rejects(
     otherTool.execute(JSON.stringify({ child_session_id: "child" })),
     /not authorized/u,

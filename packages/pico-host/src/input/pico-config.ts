@@ -10,7 +10,7 @@ import type {
   ReasoningRequestPatch,
   RequestBodyPath,
 } from "@pico/core";
-import type { ProviderKind } from "../provider/factory.js";
+import type { ProviderKind } from "@pico/core";
 import type { LspServerConfig } from "../code-intelligence/lsp-server-discovery.js";
 import type { WorkspaceSandboxConfig } from "../workspace-sandbox.js";
 import { parseKeybindingMap, type KeybindingMap } from "@pico/core/keybindings-schema";

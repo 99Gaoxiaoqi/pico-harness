@@ -7,7 +7,7 @@ import {
   type ToolPermissionCategory,
 } from "@pico/core/tool-permission-policy";
 import { type RuntimePermissionMode } from "@pico/core/permission-profile";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 const ALL_CATEGORIES: readonly ToolPermissionCategory[] = [
   "read",

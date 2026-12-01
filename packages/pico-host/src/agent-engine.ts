@@ -14,7 +14,7 @@ import type { EngineRuntimePort } from "./engine-runtime-port.js";
 import type { HookService } from "./hooks/service.js";
 import type { HookEventPayloadMap } from "./hooks/types.js";
 import { PromptComposer } from "./product-prompt-composer.js";
-import type { TodoStore } from "./product-todo-store.js";
+import type { WorkspaceTodoStore as TodoStore } from "./workspace-todo-store.js";
 import { logger } from "./logger.js";
 import { exportTraceToFile } from "./trace.js";
 import {

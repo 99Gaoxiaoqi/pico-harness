@@ -10,11 +10,11 @@ import {
   initializeBashParser,
   isHardlineBashCommand,
 } from "@pico/runtime/bash-hardline";
-import { analyzeHardlineCommand } from "@pico/runtime/approval-policy";
 import {
+  analyzeHardlineCommand,
   classifyHardlineCommand,
   isHardlineCommand,
-} from "@pico/pico-host/global-approval-manager";
+} from "@pico/runtime/approval-policy";
 import {
   buildApprovalMiddleware,
   buildForegroundSafetyMiddleware,

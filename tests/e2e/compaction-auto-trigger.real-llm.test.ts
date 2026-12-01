@@ -6,7 +6,7 @@ import { FullCompactor } from "@pico/pico-host/product-full-compactor";
 import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { Session } from "@pico/pico-host/session";
 import { createProvider } from "@pico/pico-host/provider/factory";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { configuredUserDefaultRealModel } from "./real-llm-user-model.js";
 import type { Message } from "@pico/core";
 

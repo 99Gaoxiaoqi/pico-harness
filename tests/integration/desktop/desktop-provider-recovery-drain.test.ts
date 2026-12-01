@@ -11,10 +11,8 @@ import { DesktopProviderConfigService } from "@pico/pico-host/desktop-provider-c
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { UserConfigStore, parseUserConfig } from "@pico/pico-host/input/user-config-store";
 import { ProviderOperationJournal } from "@pico/pico-host/provider/provider-operation-journal";
-import {
-  credentialRefForProvider,
-  type CredentialVault,
-} from "@pico/pico-host/provider/credential-vault";
+import type { CredentialVault } from "@pico/pico-host/provider/credential-vault";
+import { credentialRefForProvider } from "@pico/core/provider-identity";
 import {
   RuntimeHostKernel,
   resolveStorageRoot,

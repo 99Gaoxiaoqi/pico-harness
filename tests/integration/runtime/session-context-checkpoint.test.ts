@@ -17,7 +17,7 @@ import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { RuntimeRun } from "@pico/runtime/runtime-run";
-import { computeCheckpointSourceDigest } from "@pico/runtime/runtime-compaction-checkpoint";
+import { computeCheckpointSourceDigest } from "@pico/core";
 import { readRuntimeModelHistorySnapshot } from "@pico/runtime/session-runtime-read-model";
 import { estimateModelInputTokens } from "@pico/runtime/context-budget";
 import { writeDesktopModelRouting } from "../../fixtures/desktop-model-routing.js";

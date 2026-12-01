@@ -8,10 +8,8 @@ import { CronService } from "@pico/runtime/cron-service";
 import { CronRuntimeScheduler } from "@pico/pico-host/cron-runtime-scheduler";
 import { WorkspaceTaskRuntime } from "@pico/pico-host/workspace-task-runtime";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";
-import {
-  credentialRefForProvider,
-  type CredentialVault,
-} from "@pico/pico-host/provider/credential-vault";
+import type { CredentialVault } from "@pico/pico-host/provider/credential-vault";
+import { credentialRefForProvider } from "@pico/core/provider-identity";
 import {
   assembleProductionDaemonHost,
   createProductionRuntimeServices,

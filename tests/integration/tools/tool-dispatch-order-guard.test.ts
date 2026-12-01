@@ -11,7 +11,7 @@ import { Session } from "@pico/pico-host/session";
 import type { LLMProvider } from "@pico/core";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { NO_FILE_SIDE_EFFECTS, type BaseTool } from "@pico/pico-host/tool-registry-contract";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 // ADR 27 决策 4 的守护测试(对抗审查 Finding 2):P0 恢复分类的 F1/F2 判定边界是
 // "声明 toolCall 的 message.committed 先于 tool.started 落库"。本测试走真实

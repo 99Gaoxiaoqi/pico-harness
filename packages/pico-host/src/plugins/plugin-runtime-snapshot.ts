@@ -6,7 +6,7 @@ import type { ExternalResourceCatalogSource as CoreExternalResourceCatalogSource
 import type { LspServerConfig } from "../code-intelligence/index.js";
 import type { HookConfigSourceSpec } from "../hooks/config.js";
 import type { McpConfigSource } from "../mcp-connection-manager.js";
-import type { McpConfig, McpServerConfig } from "../mcp-client-types.js";
+import type { McpConfig, McpServerConfig } from "../mcp-config.js";
 import { PluginManagementService } from "./plugin-management-service.js";
 import {
   createBuiltinPluginCapabilityRegistry,

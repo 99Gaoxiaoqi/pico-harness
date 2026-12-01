@@ -5,7 +5,7 @@ import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
 import { Session } from "@pico/pico-host/session";
 import type { LLMProvider } from "@pico/core";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import type { BaseTool } from "@pico/pico-host/tool-registry-contract";
 import { ToolAccesses } from "@pico/runtime/tool-access";
 import { ToolResourceAuthority } from "@pico/runtime/tool-resource-authority";

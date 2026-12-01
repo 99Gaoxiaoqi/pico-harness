@@ -3,7 +3,8 @@ import {
   type McpToolBridgeLogger,
 } from "@pico/runtime-host/mcp-tool-bridge";
 import type { ToolExecutionContext } from "./tool-registry-contract.js";
-import type { McpClient, McpTool } from "./mcp-client-types.js";
+import type { McpTool } from "@pico/runtime-host/mcp-protocol";
+import type { McpClient } from "./mcp-client-types.js";
 
 const NOOP_MCP_TOOL_LOGGER: McpToolBridgeLogger = { warn: () => undefined };
 

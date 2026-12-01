@@ -30,7 +30,7 @@ import type { RuntimeEvent } from "@pico/storage/runtime-event";
 import { projectRuntimeSessionUsage } from "@pico/runtime/session-runtime-projection";
 import { SqliteRuntimeControlStore } from "@pico/storage/sqlite/sqlite-runtime-control-store";
 import type { PhysicalAttemptRecord } from "@pico/storage/runtime-control-types";
-import { ReadFileTool } from "@pico/pico-host/product-tool-registry";
+import { ReadFileTool } from "@pico/pico-host/read-file-tool";
 import {
   configuredUserDefaultRealModel,
   loadUserDefaultRealModel,

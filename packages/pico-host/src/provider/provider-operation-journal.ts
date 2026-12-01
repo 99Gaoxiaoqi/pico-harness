@@ -9,7 +9,7 @@ import {
   assertCredentialRefMatchesProvider,
   parseProviderCredentialRef,
   type CredentialRef,
-} from "./credential-vault.js";
+} from "@pico/core/provider-identity";
 import type { ProviderUserConfigParser } from "./model-runtime-config-contract.js";
 
 const SCHEMA_VERSION = 1 as const;

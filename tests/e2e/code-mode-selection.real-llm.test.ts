@@ -11,7 +11,7 @@ import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { createCodeModeTool } from "@pico/pico-host/code-mode-tool";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { currentRuntimeRun } from "@pico/pico-host/product-runtime-run";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { createProvider } from "@pico/pico-host/provider/factory";
 import { ReadFileTool } from "@pico/pico-host/read-file-tool";
 import { Session } from "@pico/pico-host/session";

@@ -17,8 +17,8 @@ import { RuntimeEventDecodeError, decodeRuntimeEvent } from "@pico/storage/runti
 import {
   agentOutputFingerprint,
   agentOutputIdempotencyKey,
-  type GraphOperatorActivationContext,
-} from "@pico/pico-host/agent-output-tool";
+} from "@pico/runtime/agent-output-tool";
+import type { GraphOperatorActivationContext } from "@pico/core/agent-output-contracts";
 
 const ACTIVATION: GraphOperatorActivationContext = {
   kind: "graph_operator_activation",

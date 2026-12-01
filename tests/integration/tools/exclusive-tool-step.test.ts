@@ -10,7 +10,7 @@ import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-ada
 import { currentRuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { createCodeModeTool } from "@pico/pico-host/code-mode-tool";
 import { NO_FILE_SIDE_EFFECTS } from "@pico/pico-host/tool-registry-contract";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { ToolAccesses } from "@pico/runtime/tool-access";
 
 test("exec owns its provider Step, nested leaves remain callable and the next Step starts fresh", async (t) => {

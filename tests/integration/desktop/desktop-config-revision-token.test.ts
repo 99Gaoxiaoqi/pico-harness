@@ -10,10 +10,8 @@ import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registration";
 import { parseUserConfig, UserConfigStore } from "@pico/pico-host/input/user-config-store";
-import {
-  credentialRefForProvider,
-  type CredentialVault,
-} from "@pico/pico-host/provider/credential-vault";
+import type { CredentialVault } from "@pico/pico-host/provider/credential-vault";
+import { credentialRefForProvider } from "@pico/core/provider-identity";
 import { ProviderOperationJournal } from "@pico/pico-host/provider/provider-operation-journal";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 

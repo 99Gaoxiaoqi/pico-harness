@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { rm } from "node:fs/promises";
 import { test } from "node:test";
-import type { Message } from "@pico/core";
+import { computeCheckpointSourceDigest, type Message } from "@pico/core";
 import { FullCompactor, wrapFullCompactionSummary } from "@pico/runtime/full-compactor";
 import {
   HANDOFF_EVIDENCE_METADATA_KEY,
@@ -255,7 +255,6 @@ test("production checkpoint commit rejects forged provenance and fork derives re
   const {
     attachCompactionEvidenceSources,
     compactionSummarySha256,
-    computeCheckpointSourceDigest,
   } = await import("@pico/runtime/runtime-compaction-checkpoint");
   const port = createSessionForkRuntimePort();
   const store = source.runtimeEventStore!;

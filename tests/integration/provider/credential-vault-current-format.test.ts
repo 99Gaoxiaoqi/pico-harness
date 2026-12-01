@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   credentialRefForProvider,
   parseProviderCredentialRef,
-} from "@pico/pico-host/provider/credential-vault";
+} from "@pico/core/provider-identity";
 
 test("credential vault only accepts the current provider-scoped reference", () => {
   const current = credentialRefForProvider({

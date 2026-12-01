@@ -22,7 +22,7 @@ import { writeDesktopModelRouting } from "../../fixtures/desktop-model-routing.j
 import {
   buildSessionTaskPromptBlock,
   createSessionTaskTools,
-} from "@pico/pico-host/session-task-tools";
+} from "@pico/runtime/session-task-tools";
 import { BackgroundManager } from "@pico/pico-host/background-manager";
 import { TaskListTool } from "@pico/runtime/background-task-tools";
 import type { RuntimeOwnerFence } from "@pico/storage/runtime-event-store-contracts";

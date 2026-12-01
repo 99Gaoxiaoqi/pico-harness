@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ToolRegistry, createToolRegistrationOwner } from "@pico/pico-host/tool-registry";
-import {
-  ToolRegistry as ProductToolRegistry,
-  createToolRegistrationOwner as createProductOwner,
-} from "@pico/pico-host/product-tool-registry";
 
-test("Host ToolRegistry executes registered tools and its product factory preserves owner identity", async () => {
-  assert.equal(createProductOwner, createToolRegistrationOwner);
+test("Host ToolRegistry executes registered tools and preserves owner identity", async () => {
   const diagnostics: string[] = [];
   const registry = new ToolRegistry(undefined, {
     info: (_context, message) => diagnostics.push(message ?? String(_context)),
@@ -29,5 +24,5 @@ test("Host ToolRegistry executes registered tools and its product factory preser
     (await registry.execute({ id: "probe", name: "package_probe", arguments: "{}" })).output,
     "ok",
   );
-  assert.ok(new ProductToolRegistry() instanceof ToolRegistry);
+  assert.equal(createToolRegistrationOwner("host", "probe").id, "probe");
 });

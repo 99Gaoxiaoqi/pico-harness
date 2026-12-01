@@ -26,18 +26,20 @@ import {
   PICO_MCP_CLIENT_INFO,
   type JsonRpcRequest,
   type JsonRpcResponse,
-  type McpClient,
-  type McpClientOptions,
-  NOOP_MCP_CLIENT_DIAGNOSTICS,
   type McpElicitationRequest,
   type McpElicitationResult,
   type McpPromptGetResult,
   type McpPromptListResult,
   type McpResourceListResult,
   type McpResourceReadResult,
-  type McpServerConfig,
   type McpTool,
   type McpToolResult,
+} from "@pico/runtime-host/mcp-protocol";
+import type { McpServerConfig } from "./mcp-config.js";
+import {
+  type McpClient,
+  type McpClientOptions,
+  NOOP_MCP_CLIENT_DIAGNOSTICS,
 } from "./mcp-client-types.js";
 import {
   redactSensitiveArgs,

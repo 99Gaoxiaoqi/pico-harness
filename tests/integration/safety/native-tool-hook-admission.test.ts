@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { loadHookSnapshot } from "@pico/pico-host/hooks/config";
 import { HookService } from "@pico/pico-host/hooks/service";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 test("loaded conditional tool hooks require local admission without executing a synthetic query", async (context) => {
   const root = await mkdtemp(join(tmpdir(), "pico-native-hook-admission-"));
