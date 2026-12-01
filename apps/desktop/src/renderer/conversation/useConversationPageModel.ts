@@ -62,7 +62,6 @@ export interface ConversationPageModel {
   readonly workspaceLabel: string;
   readonly projectLabel: string;
   readonly conversation: ConversationView | undefined;
-  readonly sessionRuns: readonly RunView[];
   readonly activeRun: RunView | undefined;
   readonly retryNotice: ProviderRetryNotice | undefined;
   readonly composerStatus: "idle" | "running" | "paused" | "pause_requested";
@@ -73,14 +72,9 @@ export interface ConversationPageModel {
   readonly researchActive: boolean;
   readonly composerModelRouteId: string | undefined;
   readonly composerProvider: ProviderView | undefined;
-  readonly composerModel: string;
   readonly composerCapabilities: unknown;
   readonly newTaskReasoningLevels: readonly string[];
   readonly usingOpenCodeFree: boolean;
-  readonly runIds: ReadonlySet<string>;
-  readonly persistedPendingApproval:
-    | Extract<ConversationItemView, { readonly kind: "approval" }>
-    | undefined;
   readonly pendingApproval: ApprovalView | undefined;
   readonly pendingPrompt: PromptView | undefined;
   readonly legacyStorageBlocked: boolean;
@@ -88,7 +82,6 @@ export interface ConversationPageModel {
   readonly workspaceReady: boolean;
   readonly composerReady: boolean;
   readonly items: readonly ConversationItemView[];
-  readonly busy: string | undefined;
 }
 
 /**
@@ -99,7 +92,7 @@ export interface ConversationPageModel {
 export function useConversationPageModel(runtime: RuntimeStore): ConversationPageModel {
   const { sessionId } = useParams();
   const location = useLocation();
-  const { data, busy } = runtime;
+  const { data } = runtime;
   const graphParentId = new URLSearchParams(location.search).get("graphParent");
   const workspacePath = workspacePathFromSearch(location.search) ?? "";
   const sessionRef = useMemo<WorkspaceSessionRef | undefined>(
@@ -295,7 +288,6 @@ export function useConversationPageModel(runtime: RuntimeStore): ConversationPag
     workspaceLabel,
     projectLabel,
     conversation,
-    sessionRuns,
     activeRun,
     retryNotice,
     composerStatus,
@@ -306,12 +298,9 @@ export function useConversationPageModel(runtime: RuntimeStore): ConversationPag
     researchActive,
     composerModelRouteId,
     composerProvider,
-    composerModel,
     composerCapabilities,
     newTaskReasoningLevels,
     usingOpenCodeFree,
-    runIds,
-    persistedPendingApproval,
     pendingApproval,
     pendingPrompt,
     legacyStorageBlocked,
@@ -319,6 +308,5 @@ export function useConversationPageModel(runtime: RuntimeStore): ConversationPag
     workspaceReady,
     composerReady,
     items,
-    busy,
   };
 }
