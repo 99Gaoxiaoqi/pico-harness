@@ -1,7 +1,7 @@
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog } from "@astryxdesign/core/Dialog";
 import { parseSlashInput } from "@pico/core/slash-parser";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type {
   DesktopCommandSuggestion,
@@ -25,6 +25,14 @@ import { ConversationContextMenu } from "./ConversationContextMenu.js";
 import "./commands.css";
 
 export const isDesktopCommandInput = (text: string) => text.trimStart().startsWith("/");
+
+export interface DesktopCommandController {
+  readonly execute: (text: string, consumeDraft?: boolean) => Promise<boolean>;
+  readonly pending: boolean;
+  readonly suggestions: ComposerCommands;
+  readonly requestCompact: () => void;
+  readonly feedback: ReactNode;
+}
 
 export function useDesktopCommands({
   runtime,
@@ -66,7 +74,7 @@ export function useDesktopCommands({
   }) => void;
   onDraftChange: (text: string) => void;
   blocked?: boolean;
-}) {
+}): DesktopCommandController {
   const navigate = useNavigate();
   const scopeKey = JSON.stringify([workspacePath, sessionId]);
   const scope = useMemo(() => ({ key: scopeKey }), [scopeKey]);

@@ -3,7 +3,7 @@ import type { UsageView } from "../model.js";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog } from "@astryxdesign/core/Dialog";
 import { Pause, Play, Target, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { RuntimeGoal, RuntimeGoalSnapshot } from "@pico/protocol";
 import { TextAreaField, TextField } from "../ui/primitives.js";
 import { goalStatusLabel } from "./goal-control.js";
@@ -16,6 +16,23 @@ export interface GoalDraft {
 }
 
 export type GoalAction = "pause" | "resume" | "clear";
+
+export interface GoalControlInput {
+  readonly action: "arm" | GoalAction;
+  readonly expectedRevision: number;
+  readonly goalId?: string;
+  readonly condition?: string;
+  readonly maxIterations?: number;
+  readonly tokenBudget?: number;
+}
+
+export interface ConversationGoalController {
+  readonly control: (input: GoalControlInput) => Promise<boolean>;
+  readonly openDialog: () => void;
+  readonly canSetGoal: boolean;
+  readonly statusBar: ReactNode;
+  readonly dialog: ReactNode;
+}
 
 export function isUnfinishedGoal(goal: RuntimeGoal | null | undefined): boolean {
   return Boolean(goal && ["active", "waiting", "paused"].includes(goal.status));
@@ -242,7 +259,7 @@ export function useConversationGoal({
   readonly costStatus?: UsageView["costStatus"];
   readonly onArm: (draft: GoalDraft) => Promise<boolean>;
   readonly onAction: (action: GoalAction, goal: RuntimeGoal) => Promise<boolean>;
-}) {
+}): ConversationGoalController {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
@@ -260,14 +277,7 @@ export function useConversationGoal({
     }
   };
   return {
-    control: (input: {
-      action: "arm" | GoalAction;
-      expectedRevision: number;
-      goalId?: string;
-      condition?: string;
-      maxIterations?: number;
-      tokenBudget?: number;
-    }) => {
+    control: (input: GoalControlInput) => {
       if (input.expectedRevision !== (goal?.revision ?? 0)) return Promise.resolve(false);
       if (input.action === "arm") {
         if (!input.condition || blocked) return Promise.resolve(false);

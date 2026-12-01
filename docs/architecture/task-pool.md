@@ -484,7 +484,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：页面行数预算；关键交互测试；renderer typecheck。
 - **风险/规模**：交互密集；M。无产品决策。
 - **依赖/并行**：依赖 GOV-21（会话域形状）；renderer-store 串行（在 21 之后可并行于 22？会改页面，不冲突 22 的 runtime.ts；可并行，但需约定接口）。
-- **状态**：🚧 阶段 1 已完成（`gov/w2-conversation-page`，与 store 无关的页面结构拆分）。`NewTaskPage` 拆到独立页面（`pages/NewTaskPage.tsx`）；工作栏面板渲染/关闭事务/快捷键/启动器抽到 `conversation/useConversationWorkbar.tsx`；live timeline→会话视图投影与问候语抽到 `conversation/timeline-view.ts`；页面两处裸 `<button>` 迁移到 `ui/primitives` 的 `Button`；`ConversationPage.tsx` 2,133→1,836 行。新增 `tests/integration/engineering/renderer-page-budget.test.ts`（行数预算 1,900 + 禁止裸表单控件）。剩余 store 耦合部分（提交/队列/模式编辑的动作 hook 复用 GOV-21 会话域）待 GOV-21 落地后继续。
+- **状态**：✅ 已完成（`gov/w3-page-split`，接续阶段 1 `gov/w2-conversation-page`）。`ConversationPage.tsx` 2,134→248 行：页面只做路由/布局/域组合；页面数据投影移入 `conversation/useConversationPageModel.ts`，实时转录合并移入 `conversation/conversation-page-view.ts`（复用 `timeline-view.ts` 与既有 streaming-markdown 渲染链），提交/编辑/首发送路由移入 `useConversationSubmission.ts`，工作栏/快捷键移入 `useConversationWorkbar.tsx`，模式切换、审批、引述、目标控制与条目检查分别有独立 hook；Header/Composer/Transcript 拆为页面区域组件。补全 `renderer-page-budget.test.ts` 行数预算至 ≤420，并新增实时投影回归测试。
 
 ### GOV-25 desktop-runtime-service 拆分 phase 1
 

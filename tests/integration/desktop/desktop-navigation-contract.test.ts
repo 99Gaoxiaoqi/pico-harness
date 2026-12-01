@@ -85,7 +85,7 @@ test("sidebar pending state includes prompts and is scoped by workspace plus ses
 });
 
 test("new task settings use only canonical independent defaults", async () => {
-  const source = await rendererSource("pages/ConversationPage.tsx");
+  const source = await rendererSource("conversation/useConversationPageModel.ts");
   const defaults = source.slice(
     source.indexOf("const newTaskSettings"),
     source.indexOf("const updateNewTaskSettings"),
