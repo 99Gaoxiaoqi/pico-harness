@@ -1,14 +1,11 @@
 import type { MemoryScopePage, MemoryScopeTab } from "./memory-scope.js";
 import { SESSION_SEND_REPLAY_CAPABILITY, type PendingSendEntry } from "./pending-send.js";
 import { controlGoalRequest } from "./conversation/goal-control.js";
-import { parseDesktopToolApproval } from "./runtime-projections/approval.js";
 import { TerminalInteractions } from "./runtime-projections/terminal-interactions.js";
 import {
   CAPABILITY_SCOPE_RUNTIME_CAPABILITY,
   REVIEW_IDEMPOTENCY_RUNTIME_CAPABILITY,
   MEMORY_PAGINATION_RUNTIME_CAPABILITY,
-  isTerminalRunStatus,
-  type DesktopRuntimeMethod,
   type RuntimeDiagnosticCheck,
   type RuntimeMcpServerInput,
   type RuntimeRun,
@@ -17,7 +14,6 @@ import {
   type RuntimeMemoryConsolidationUndoResult,
   type RuntimeGoalSnapshot,
   type RuntimeMemorySettings,
-  type RuntimeNotification,
   type RuntimeParams,
   type RuntimeQueuedInput,
   type RuntimeUserInput,
@@ -27,20 +23,14 @@ import {
   type RuntimeSubagentSettingsSnapshot,
   type RuntimeUserDefaults,
 } from "@pico/protocol";
-import type { TranscriptReplicaView } from "@pico/transcript-replica";
 import type { ExperienceReview, TaskExperienceCandidate } from "@pico/core";
 import type { ExperienceFeedbackRequest, ExperienceReviewRequest } from "./useTaskExperience.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DesktopBridge, DesktopResult } from "../preload/contract.js";
 import { ConversationLoadTracker } from "./conversation-load-tracker.js";
-import { mergeHydratedConversationItems } from "./conversation/items.js";
 import {
-  approvalFromPlanControlSnapshot,
-  conversationItemsFromReplica,
-  ResolvedInteractionCache,
-  overlayRuntimeItem,
-  parseConversation,
   parseGoalItem,
+  ResolvedInteractionCache,
   resolveApprovalState,
   resolvePromptState,
 } from "./conversation/runtime-projection.js";
@@ -51,57 +41,38 @@ import {
   type AppRuntimePhase,
   type CapabilityView,
   type ChangeView,
-  type ConversationView,
   type MemoryItemPatch,
   type MemorySettingsPatch,
   type UsageView,
-  type WorkspaceView,
 } from "./model.js";
 import {
-  applyProviderRetryNotification,
-  clearProviderRetry,
-  providerRetryKey,
-} from "./provider-retry.js";
-import {
-  parseCatalogAgents,
-  parseCatalogSkills,
   parseModelRoutes,
   scopedMcpServer,
   scopedSkill,
 } from "./runtime-projections/configuration.js";
-import {
-  booleanValue,
-  numberValue,
-  recordArray,
-  stringValue,
-} from "./runtime-projections/values.js";
+import { numberValue, recordArray, stringValue } from "./runtime-projections/values.js";
 import { isRecord } from "@pico/core/json";
-import {
-  compareSessions,
-  mergeRunViews,
-  parseChanges,
-  parseRuns,
-  parseSessionContext,
-  parseSessionSettings,
-  parseSessions,
-  parseSessionDetail,
-  parseWorkspaceCapabilities,
-  parseWorkspaceList,
-  parseWorkspaceMode,
-} from "./runtime-projections/workspace.js";
-import {
-  DesktopSessionContinuity,
-  type DesktopSessionContinuityTransport,
-} from "./session-continuity.js";
+import { compareSessions, parseChanges } from "./runtime-projections/workspace.js";
 import { TemporaryWorkspaceRequest } from "./temporary-workspace-request.js";
-import { applyTimelineNotification } from "./timeline.js";
 import { parseUsage } from "./usage/runtime-projection.js";
-import {
-  SHARED_CONFIG_CAPABILITY,
-  useProviderActions,
-  type ProviderActions,
-} from "./useProviderActions.js";
+import { useProviderActions, type ProviderActions } from "./useProviderActions.js";
 import { usePendingSendActions, type PendingSendActions } from "./usePendingSendActions.js";
+import { useSessionCatalog } from "./useSessionCatalog.js";
+import { useRuntimeConnection } from "./useRuntimeConnection.js";
+import { useConversationStream } from "./useConversationStream.js";
+import {
+  EXPERIENCE_FEEDBACK_CAPABILITY,
+  MEMORY_LEARNING_V3_CAPABILITY,
+  SHARED_CONFIG_CAPABILITY,
+  TASK_EXPERIENCE_CAPABILITY,
+  WORKSPACE_MEMORY_CAPABILITY,
+} from "./runtime-capabilities.js";
+import {
+  isMemoryConflict,
+  invoke,
+  optionalInvoke,
+  RuntimeInvocationError,
+} from "./runtime-request.js";
 import type { RuntimePerform, RuntimePorts } from "./runtime-ports.js";
 import {
   ACTION_FAILURE_FALLBACKS,
@@ -110,43 +81,15 @@ import {
 } from "./runtime-errors.js";
 import {
   TEMPORARY_WORKSPACE_LABEL,
-  replaceWorkspaceItems,
-  workspaceName,
   workspaceSessionKey,
   type WorkspaceSessionRef,
 } from "./workspace-session.js";
-
-const WORKSPACE_MEMORY_CAPABILITY = "workspace-memory-v1";
-const TASK_EXPERIENCE_CAPABILITY = "memory-learning-v2";
-const MEMORY_LEARNING_V3_CAPABILITY = "memory-learning-v3";
-const EXPERIENCE_FEEDBACK_CAPABILITY = "memory-experience-feedback-v1";
-
-const MAX_RENDERER_SEEN_EVENT_IDS = 10_000;
-
-export function isMemoryNotificationTopic(topic: string): boolean {
-  return (
-    topic === "memory.changed" || topic === "memory.deleted" || topic === "memory.learning.changed"
-  );
-}
 
 function latestUserMemorySettings(
   current: RuntimeMemorySettings | undefined,
   incoming: RuntimeMemorySettings | undefined,
 ): RuntimeMemorySettings | undefined {
   return current && (!incoming || current.version > incoming.version) ? current : incoming;
-}
-
-export function shouldBatchHydrateRuntimeNotification(topic: string): boolean {
-  return (
-    topic === "plan.updated" ||
-    topic === "discovery.updated" ||
-    topic.startsWith("session.") ||
-    (topic.startsWith("run.") && topic !== "run.started" && topic !== "run.timeline")
-  );
-}
-
-export function isMemoryConflict(error: unknown): boolean {
-  return error instanceof RuntimeInvocationError && error.code === "CONFLICT";
 }
 
 function getBridge(): DesktopBridge | undefined {
@@ -157,137 +100,6 @@ export function isPreviewMode(): boolean {
   const params = new URLSearchParams(window.location.search);
   const hashParams = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
   return params.get("demo") === "1" || hashParams.get("demo") === "1";
-}
-
-export class RuntimeInvocationError extends Error {
-  readonly retryable: boolean;
-  constructor(
-    readonly code: string,
-    message: string,
-    retryable: boolean,
-    readonly outcome: "not_executed" | "unknown" = "unknown",
-  ) {
-    super(`${code}: ${message}`);
-    this.name = "RuntimeInvocationError";
-    this.retryable = code === "RUNTIME_REQUEST_TIMEOUT" ? false : retryable;
-  }
-}
-
-async function invoke<Method extends DesktopRuntimeMethod>(
-  bridge: DesktopBridge,
-  method: Method,
-  params: RuntimeParams<Method>,
-): Promise<RuntimeResult<Method>> {
-  const call = bridge.runtime[method];
-  const result = await call(params);
-  if (!result.ok) {
-    throw new RuntimeInvocationError(
-      result.error.code,
-      result.error.message,
-      result.error.retryable,
-      result.error.outcome ?? "unknown",
-    );
-  }
-  return result.value;
-}
-
-async function optionalInvoke<Method extends DesktopRuntimeMethod>(
-  bridge: DesktopBridge,
-  method: Method,
-  params: RuntimeParams<Method>,
-): Promise<
-  | { readonly value: RuntimeResult<Method>; readonly error?: never }
-  | { readonly value?: never; readonly error: string }
-> {
-  try {
-    return { value: await invoke(bridge, method, params) };
-  } catch (error) {
-    return { error: friendlyErrorMessage(error) };
-  }
-}
-
-async function optionalEntry<Key extends string, Method extends DesktopRuntimeMethod>(
-  key: Key,
-  bridge: DesktopBridge,
-  method: Method,
-  params: RuntimeParams<Method>,
-) {
-  return [key, await optionalInvoke(bridge, method, params)] as const;
-}
-
-function mergeLoadedData(
-  base: AppData,
-  workspacePath: string,
-  results: Readonly<Record<string, unknown>>,
-): AppData {
-  const workspaceResult = isRecord(results.workspace) ? results.workspace : {};
-  const workspaceMode = parseWorkspaceMode(workspaceResult.mode, base.workspaceMode);
-  const jobResult = isRecord(results.jobs) ? results.jobs : {};
-  const usageResult = isRecord(results.usage) ? results.usage : {};
-  const usage = isRecord(usageResult.usage) ? usageResult.usage : {};
-  const configResult = isRecord(results.config) ? results.config : {};
-  const changeResult = isRecord(results.changes) ? results.changes : {};
-  const agentCatalogResult = isRecord(results.agentCatalog) ? results.agentCatalog : {};
-  const skillCatalogResult = isRecord(results.skillCatalog) ? results.skillCatalog : {};
-  const workspace = base.workspaces.find((candidate) => candidate.path === workspacePath);
-  const project =
-    workspace && workspace.projectId !== undefined
-      ? {
-          projectId: workspace.projectId,
-          projectName: workspace.projectName ?? null,
-        }
-      : undefined;
-
-  return {
-    ...base,
-    workspaceMode,
-    workspaceBranch: stringValue(workspaceResult.branch) || undefined,
-    workspaceCapabilities: parseWorkspaceCapabilities(
-      workspaceResult.capabilities,
-      workspaceMode,
-      base.workspaceCapabilities,
-    ),
-    sessions: [
-      ...replaceWorkspaceItems(
-        base.sessions,
-        workspacePath,
-        parseSessions(results.sessions, workspacePath, project),
-      ),
-    ].sort(compareSessions),
-    runs: mergeRunViews(base.runs, parseRuns(results.runs, workspacePath)),
-    jobs: recordArray(jobResult.jobs).map((item) => ({
-      id: stringValue(item.jobId),
-      workspacePath: stringValue(item.workspacePath, workspacePath),
-      name: stringValue(item.name, "未命名自动化"),
-      prompt: stringValue(item.prompt),
-      schedule: stringValue(item.schedule),
-      enabled: booleanValue(item.enabled),
-      status: stringValue(item.status, "idle"),
-      updatedAt: numberValue(item.updatedAt, Date.now()),
-      ...(typeof item.timeZone === "string" ? { timeZone: item.timeZone } : {}),
-      ...(typeof item.nextRunAt === "number" ? { nextRunAt: item.nextRunAt } : {}),
-      ...(typeof item.latestRunId === "string" ? { latestRunId: item.latestRunId } : {}),
-    })),
-    modelRoutes:
-      isRecord(results.effectiveConfig) && isRecord(results.effectiveConfig.config)
-        ? parseModelRoutes(results.effectiveConfig.config)
-        : base.modelRoutes,
-    catalogAgents: parseCatalogAgents(agentCatalogResult),
-    catalogSkills: parseCatalogSkills(skillCatalogResult),
-    changes: recordArray(changeResult.changes).map((item) => ({
-      path: stringValue(item.path),
-      status:
-        item.status === "added" || item.status === "deleted" || item.status === "renamed"
-          ? item.status
-          : "modified",
-      additions: numberValue(item.additions),
-      deletions: numberValue(item.deletions),
-      patch: stringValue(item.patch) || undefined,
-    })),
-    changeFingerprint: stringValue(changeResult.fingerprint) || undefined,
-    usage: parseUsage({ usage }),
-    configVersion: numberValue(configResult.version),
-  };
 }
 
 function withConversationQueue(
@@ -583,9 +395,7 @@ export interface RuntimeStore {
 
 export function useRuntimeStore(): RuntimeStore {
   const preview = useMemo(isPreviewMode, []);
-  const [connection, setConnection] = useState<AppRuntimePhase>(
-    preview ? { kind: "ready" } : { kind: "loading" },
-  );
+
   const [data, setData] = useState<AppData>(preview ? previewData : emptyData);
   const [busy, setBusy] = useState<string>();
   const [feedback, setFeedback] = useState<{ text: string; kind: "notice" | "error" }>();
@@ -611,15 +421,12 @@ export function useRuntimeStore(): RuntimeStore {
         : [],
     ),
   );
-  const seenEventIdsRef = useRef(new Set<string>());
   const workspaceIndexLoadGenerationRef = useRef(0);
   const workspaceLoadGenerationRef = useRef(0);
   const workspaceLoadIntentRef = useRef<string | undefined>(undefined);
   const memoryLoadGenerationRef = useRef(0);
   const conversationLoadTracker = useRef(new ConversationLoadTracker());
   const temporaryWorkspaceRequest = useRef(new TemporaryWorkspaceRequest());
-  const desktopContinuityRef = useRef<DesktopSessionContinuity | undefined>(undefined);
-  const desktopContinuityBridgeRef = useRef<DesktopBridge | undefined>(undefined);
   const usageRefreshRef = useRef(
     new Map<string, { stamp: string; timer?: ReturnType<typeof setTimeout> }>(),
   );
@@ -639,166 +446,6 @@ export function useRuntimeStore(): RuntimeStore {
     [],
   );
 
-  const applyReplicaView = useCallback(
-    (workspacePath: string, sessionId: string, view: TranscriptReplicaView) => {
-      const conversationKey = workspaceSessionKey({ workspacePath, sessionId });
-      const activeRun =
-        view.activeRun && !isTerminalRunStatus(view.activeRun.status) ? view.activeRun : undefined;
-      setData((current) => {
-        const existing = current.conversations[conversationKey] ?? {
-          workspacePath,
-          sessionId,
-          items: [],
-          queuedCount: 0,
-        };
-        const retryRunId = activeRun?.runId;
-        const retryState = retryRunId
-          ? current.providerRetries[providerRetryKey(workspacePath, retryRunId)]
-          : undefined;
-        const newModelOutput =
-          retryState?.notice &&
-          view.activeOverlay.some((entry) => {
-            if (
-              entry.runId !== retryRunId ||
-              (entry.kind !== "text" && entry.kind !== "thinking") ||
-              !entry.text
-            )
-              return false;
-            const existingOutput = existing.items.find((item) => item.id === entry.itemId);
-            return (
-              !existingOutput ||
-              ((existingOutput.kind === "assistantMessage" || existingOutput.kind === "thinking") &&
-                existingOutput.text !== entry.text)
-            );
-          });
-        // A failed open may recover through the continuity controller's background retry.
-        // Once a ready replica arrives, the old load error is no longer authoritative.
-        const {
-          runId: _previousRunId,
-          loadError: _previousLoadError,
-          ...conversationWithoutRun
-        } = existing;
-        return {
-          ...current,
-          providerRetries:
-            newModelOutput && retryRunId
-              ? clearProviderRetry(current.providerRetries, workspacePath, retryRunId, Date.now())
-              : current.providerRetries,
-          conversations: {
-            ...current.conversations,
-            [conversationKey]: {
-              ...conversationWithoutRun,
-              items: resolvedInteractions.current.project(
-                conversationKey,
-                view.watermark?.historyEpoch ?? "",
-                conversationItemsFromReplica(view),
-                existing.items,
-              ),
-              hasEarlier: view.olderCursor !== undefined,
-              queuedCount: view.queuedInputs.length,
-              queuedInputs: view.queuedInputs,
-              ...(activeRun ? { runId: activeRun.runId } : {}),
-            },
-          },
-          runs: view.activeRun
-            ? [
-                {
-                  id: view.activeRun.runId,
-                  workspacePath,
-                  sessionId,
-                  description: view.activeRun.description,
-                  status: view.activeRun.status,
-                  version: view.activeRun.version,
-                  startedAt: view.activeRun.startedAt,
-                  updatedAt: view.activeRun.updatedAt,
-                },
-                ...current.runs.filter(
-                  (run) => run.workspacePath !== workspacePath || run.id !== view.activeRun?.runId,
-                ),
-              ]
-            : current.runs,
-        };
-      });
-      // Usage is a durable aggregate, not an overlay token estimate. Refresh only
-      // when the session's durable boundary advances, coalescing rapid frames.
-      if (view.phase === "ready" && view.watermark) {
-        const stamp = JSON.stringify(view.watermark);
-        const previous = usageRefreshRef.current.get(conversationKey);
-        if (previous?.stamp === stamp) return;
-        if (previous?.timer) clearTimeout(previous.timer);
-        const load = usageLoadTracker.current.begin(conversationKey);
-        const pending = {
-          stamp,
-          timer: setTimeout(() => {
-            const bridge = getBridge();
-            if (!bridge || usageRefreshRef.current.get(conversationKey) !== pending) return;
-            void optionalInvoke(bridge, "usage.get", { workspacePath, sessionId }).then(
-              (result) => {
-                if (
-                  result.error ||
-                  !usageLoadTracker.current.isCurrent(load) ||
-                  usageRefreshRef.current.get(conversationKey) !== pending
-                )
-                  return;
-                setData((current) => {
-                  const conversation = current.conversations[conversationKey];
-                  if (!conversation) return current;
-                  return {
-                    ...current,
-                    conversations: {
-                      ...current.conversations,
-                      [conversationKey]: { ...conversation, usage: parseUsage(result.value) },
-                    },
-                  };
-                });
-              },
-            );
-          }, 50),
-        };
-        usageRefreshRef.current.set(conversationKey, pending);
-      }
-    },
-    [],
-  );
-
-  const ensureDesktopContinuity = useCallback(
-    (bridge: DesktopBridge): DesktopSessionContinuity => {
-      if (desktopContinuityRef.current && desktopContinuityBridgeRef.current === bridge) {
-        return desktopContinuityRef.current;
-      }
-      desktopContinuityRef.current?.dispose();
-      const transport: DesktopSessionContinuityTransport = {
-        open: (params) => invoke(bridge, "session.subscription.open", params),
-        close: (params) => invoke(bridge, "session.subscription.close", params),
-        page: (params) => invoke(bridge, "session.transcript.page", params),
-        advance: (params) => invoke(bridge, "session.transcript.advance", params),
-        subscribeFrames: (listener, onDisconnect) =>
-          bridge.sessionFrames.subscribe(listener, onDisconnect),
-      };
-      const continuity = new DesktopSessionContinuity({
-        transport,
-        onView: applyReplicaView,
-        onPlanControl: (_workspacePath, sessionId, control) => {
-          const approval = approvalFromPlanControlSnapshot(control, sessionId);
-          setData((current) => ({
-            ...current,
-            approvals: [
-              ...current.approvals.filter(
-                (candidate) => candidate.kind !== "plan" || candidate.sessionId !== sessionId,
-              ),
-              ...(approval ? [approval] : []),
-            ],
-          }));
-        },
-        onError: (error) => setMessage(friendlyErrorMessage(error), "error"),
-      });
-      desktopContinuityBridgeRef.current = bridge;
-      desktopContinuityRef.current = continuity;
-      return continuity;
-    },
-    [applyReplicaView],
-  );
-
   const reportFailure = useCallback((error: unknown, fallback?: string) => {
     const message = friendlyErrorMessage(error);
     // Keep host-provided Chinese explanations; only replace opaque technical text
@@ -807,88 +454,38 @@ export function useRuntimeStore(): RuntimeStore {
     setMessage(fallback && technical ? fallback : message, "error");
   }, []);
 
-  const loadWorkspaceIndex = useCallback(
-    async (bridge: DesktopBridge, reset = false): Promise<readonly WorkspaceView[]> => {
-      const generation = workspaceIndexLoadGenerationRef.current + 1;
-      workspaceIndexLoadGenerationRef.current = generation;
-      const workspaceValue = await invoke(bridge, "workspace.list", {});
-      const indexed = await Promise.all(
-        parseWorkspaceList(workspaceValue).flatMap((workspace) => {
-          const workspacePath = stringValue(workspace.workspacePath);
-          if (!workspacePath || !booleanValue(workspace.registered, true)) return [];
-          const projectId =
-            typeof workspace.projectId === "string" || workspace.projectId === null
-              ? workspace.projectId
-              : undefined;
-          const projectName =
-            typeof workspace.projectName === "string" || workspace.projectName === null
-              ? workspace.projectName
-              : undefined;
-          const project =
-            projectId !== undefined ? { projectId, projectName: projectName ?? null } : undefined;
-          return [
-            (async () => {
-              const trust = await optionalInvoke(bridge, "workspace.trustStatus", {
-                workspacePath,
-              });
-              const trusted = booleanValue(trust.value?.trusted);
-              const [sessions, runs] = trusted
-                ? await Promise.all([
-                    optionalInvoke(bridge, "session.list", {
-                      workspacePath,
-                      includeArchived: true,
-                    }),
-                    optionalInvoke(bridge, "runs.list", { workspacePath }),
-                  ])
-                : [{ value: { sessions: [] } }, { value: { runs: [] } }];
-              return {
-                workspace: {
-                  path: workspacePath,
-                  name:
-                    workspace.temporary === true
-                      ? TEMPORARY_WORKSPACE_LABEL
-                      : workspaceName(workspacePath),
-                  ...(project
-                    ? { projectId: project.projectId, projectName: project.projectName }
-                    : {}),
-                  mode: parseWorkspaceMode(workspace.mode, "folder") ?? "folder",
-                  registered: true,
-                  trusted,
-                  ...(workspace.temporary === true ? { temporary: true as const } : {}),
-                } satisfies WorkspaceView,
-                sessions: parseSessions(sessions.value, workspacePath, project),
-                runs: parseRuns(runs.value, workspacePath),
-              };
-            })(),
-          ];
-        }),
-      );
-      const workspaces = indexed.map((item) => item.workspace);
-      const sessions = indexed.flatMap((item) => item.sessions).sort(compareSessions);
-      const runs = indexed
-        .flatMap((item) => item.runs)
-        .sort((left, right) => right.updatedAt - left.updatedAt);
-      if (workspaceIndexLoadGenerationRef.current !== generation) return workspaces;
-      terminalInteractions.current.record(runs);
-      setData((current) => {
-        if (workspaceIndexLoadGenerationRef.current !== generation) return current;
-        const base = reset ? emptyData : current;
-        return terminalInteractions.current.reconcile({
-          ...base,
-          workspaces,
-          sessions,
-          runs,
-          memory: reset ? { ...base.memory, settings: current.memory.settings } : base.memory,
-          providerConfig: {
-            ...base.providerConfig,
-            supported: runtimeCapabilitiesRef.current.has(SHARED_CONFIG_CAPABILITY),
-          },
-        });
-      });
-      return workspaces;
-    },
-    [],
+  // Stable transport surface shared by domain hooks. `perform` is resolved at
+  // call time so provider actions can run before the composite is assembled.
+  const performRef = useRef<RuntimePerform | undefined>(undefined);
+  const ports = useMemo<RuntimePorts>(
+    () => ({
+      preview,
+      dataRef,
+      setData,
+      request: (bridge, method, params) => invoke(bridge, method, params),
+      notify: (text, kind) => setMessage(text, kind),
+    }),
+    [preview, setData, setMessage],
   );
+  const { loadWorkspaceIndex, loadWorkspace, loadConversation, disposeDesktopContinuity } =
+    useSessionCatalog(
+      useMemo(
+        () => ({
+          ...ports,
+          getBridge,
+          runtimeCapabilitiesRef,
+          terminalInteractions,
+          resolvedInteractions,
+          usageRefreshRef,
+          usageLoadTracker,
+          workspaceIndexLoadGenerationRef,
+          workspaceLoadGenerationRef,
+          workspaceLoadIntentRef,
+          conversationLoadTracker,
+        }),
+        [ports],
+      ),
+    );
 
   const loadUserCapabilities = useCallback(async (bridge: DesktopBridge) => {
     if (!runtimeCapabilitiesRef.current.has(CAPABILITY_SCOPE_RUNTIME_CAPABILITY)) {
@@ -1148,302 +745,6 @@ export function useRuntimeStore(): RuntimeStore {
     [preview],
   );
 
-  const loadWorkspace = useCallback(async (bridge: DesktopBridge, workspacePath: string) => {
-    workspaceLoadIntentRef.current = workspacePath;
-    // Refreshing the current workspace (notably after a native picker focus event)
-    // must not invalidate a concurrent global index refresh after registration.
-    if (dataRef.current.workspacePath !== workspacePath) {
-      workspaceIndexLoadGenerationRef.current += 1;
-    }
-    const generation = workspaceLoadGenerationRef.current + 1;
-    workspaceLoadGenerationRef.current = generation;
-    const isCurrentLoad = () => workspaceLoadGenerationRef.current === generation;
-    const params = { workspacePath };
-    // Main may be awaiting native storage-repair confirmation. Do not open dependent stores yet.
-    const workspaceEntry = await optionalEntry("workspace", bridge, "workspace.status", params);
-    if (!isCurrentLoad()) return;
-    if (workspaceEntry[1].error) throw new Error(workspaceEntry[1].error);
-    const requests = [
-      Promise.resolve(workspaceEntry),
-      optionalEntry("sessions", bridge, "session.list", { ...params, includeArchived: true }),
-      optionalEntry("runs", bridge, "runs.list", params),
-      optionalEntry("jobs", bridge, "jobs.list", params),
-      optionalEntry("agentCatalog", bridge, "catalog.agents", params),
-      optionalEntry("skillCatalog", bridge, "catalog.skills", params),
-      optionalEntry("usage", bridge, "usage.get", params),
-      optionalEntry("config", bridge, "config.get", params),
-      optionalEntry("effectiveConfig", bridge, "config.effective.get", params),
-    ];
-    const entries = await Promise.all(requests);
-    const values: Record<string, unknown> = {};
-    const notices: Record<string, string> = {};
-    for (const [key, result] of entries) {
-      if (result.error) notices[key] = result.error;
-      else values[key] = result.value;
-    }
-    const trustResult = await optionalInvoke(bridge, "workspace.trustStatus", params);
-    if (!isCurrentLoad()) return;
-    if (trustResult.error) notices.trust = trustResult.error;
-    terminalInteractions.current.record(parseRuns(values.runs, workspacePath));
-    setData((current) => {
-      if (current.notices.providers) notices.providers = current.notices.providers;
-      else delete notices.providers;
-      if (current.notices.desktopPreferences)
-        notices.desktopPreferences = current.notices.desktopPreferences;
-      const trusted = booleanValue(trustResult.value?.trusted);
-      const switchingWorkspace = current.workspacePath !== workspacePath;
-      const workspaceMode = parseWorkspaceMode(
-        isRecord(values.workspace) ? values.workspace.mode : undefined,
-        "folder",
-      );
-      const temporary = isRecord(values.workspace) && values.workspace.temporary === true;
-      const selectedWorkspace: WorkspaceView = {
-        path: workspacePath,
-        name: temporary ? TEMPORARY_WORKSPACE_LABEL : workspaceName(workspacePath),
-        mode: workspaceMode ?? "folder",
-        registered: true,
-        trusted,
-        ...(temporary ? { temporary: true as const } : {}),
-      };
-      const workspaces = [
-        selectedWorkspace,
-        ...current.workspaces.filter((workspace) => workspace.path !== workspacePath),
-      ];
-      return terminalInteractions.current.reconcile(
-        mergeLoadedData(
-          {
-            ...current,
-            workspaces,
-            workspacePath,
-            trusted,
-            notices,
-            memory:
-              trusted && !switchingWorkspace
-                ? current.memory
-                : { workspacePath, items: [], settings: current.memory.settings, status: "idle" },
-            ...(switchingWorkspace
-              ? {
-                  timeline: [],
-                  approvals: [],
-                  prompts: [],
-                  changes: [],
-                  changeFingerprint: undefined,
-                  modelRoutes: [],
-                }
-              : {}),
-          },
-          workspacePath,
-          values,
-        ),
-      );
-    });
-  }, []);
-
-  const loadConversation = useCallback(
-    async (bridge: DesktopBridge, workspacePath: string, sessionId: string) => {
-      if (preview) return;
-      const conversationKey = workspaceSessionKey({ workspacePath, sessionId });
-      // D12 收编：过期响应护栏在 ConversationLoadTracker（分页/游标算法只在
-      // daemon 服务层一处，本层仅丢弃迟到的旧加载）。
-      const load = conversationLoadTracker.current.begin(conversationKey);
-      const isCurrentLoad = () => conversationLoadTracker.current.isCurrent(load);
-      let continuity: DesktopSessionContinuity;
-      let value: unknown;
-      try {
-        continuity = ensureDesktopContinuity(bridge);
-        const view = await continuity.open(workspacePath, sessionId);
-        value = {
-          items: [
-            ...view.records.map((record) => record.item),
-            ...view.activeOverlay.map(overlayRuntimeItem),
-          ],
-          queuedInputs: view.queuedInputs,
-          ...(view.activeRun ? { activeRun: view.activeRun } : {}),
-        };
-      } catch (error) {
-        if (!isCurrentLoad()) return;
-        setData((current) => ({
-          ...current,
-          conversations: {
-            ...current.conversations,
-            [conversationKey]: {
-              workspacePath,
-              sessionId,
-              items: [],
-              queuedCount: 0,
-              session: current.conversations[conversationKey]?.session,
-              loadError: friendlyErrorMessage(error),
-            },
-          },
-        }));
-        throw error;
-      }
-      if (!isCurrentLoad()) return;
-      const record = isRecord(value) ? value : {};
-      const hydratedPlanApproval = approvalFromPlanControlSnapshot(
-        continuity.planControl(workspacePath, sessionId),
-        sessionId,
-      );
-      const activeRun = isRecord(record.activeRun) ? record.activeRun : undefined;
-      const activeRunId = stringValue(activeRun?.runId) || undefined;
-      const changeRunId =
-        activeRunId ||
-        dataRef.current.runs.find(
-          (run) =>
-            run.workspacePath === workspacePath &&
-            run.sessionId === sessionId &&
-            isTerminalRunStatus(run.status),
-        )?.id;
-      const usageLoad = usageLoadTracker.current.begin(conversationKey);
-      const parsedConversation = parseConversation(record, workspacePath, sessionId);
-      // Publish read-only statistics as they arrive, independently of run-locked metadata.
-      void optionalInvoke(bridge, "usage.get", { workspacePath, sessionId }).then((result) => {
-        if (result.error || !isCurrentLoad() || !usageLoadTracker.current.isCurrent(usageLoad))
-          return;
-        const usage = parseUsage(result.value);
-        setData((current) => ({
-          ...current,
-          conversations: {
-            ...current.conversations,
-            [conversationKey]: {
-              ...(current.conversations[conversationKey] ?? parsedConversation),
-              usage,
-            },
-          },
-        }));
-      });
-      void optionalInvoke(bridge, "session.context.get", { workspacePath, sessionId }).then(
-        (result) => {
-          if (result.error || !isCurrentLoad()) return;
-          const context = parseSessionContext(result.value);
-          setData((current) => ({
-            ...current,
-            conversations: {
-              ...current.conversations,
-              [conversationKey]: {
-                ...(current.conversations[conversationKey] ?? parsedConversation),
-                context,
-              },
-            },
-          }));
-        },
-      );
-      const [settingsResult, goalResult, sessionResult] = await Promise.all([
-        optionalInvoke(bridge, "session.settings.get", { workspacePath, sessionId }),
-        optionalInvoke(bridge, "goal.get", { workspacePath, sessionId }),
-        optionalInvoke(bridge, "session.get", { workspacePath, sessionId }),
-      ]);
-      if (!isCurrentLoad()) return;
-      let conversation: ConversationView = {
-        ...parsedConversation,
-        session: !sessionResult.error
-          ? parseSessionDetail(
-              sessionResult.value,
-              workspacePath,
-              (() => {
-                const workspace = dataRef.current.workspaces.find(
-                  (candidate) => candidate.path === workspacePath,
-                );
-                return workspace?.projectId !== undefined
-                  ? {
-                      projectId: workspace.projectId,
-                      projectName: workspace.projectName ?? null,
-                    }
-                  : undefined;
-              })(),
-            )
-          : dataRef.current.conversations[conversationKey]?.session,
-        ...(activeRunId ? { runId: activeRunId } : {}),
-        ...(!settingsResult.error ? { settings: parseSessionSettings(settingsResult.value) } : {}),
-        ...(goalResult.value
-          ? { goal: goalResult.value.goal, goalItem: parseGoalItem(goalResult.value) }
-          : {}),
-      };
-      if (changeRunId) {
-        const changeList = await optionalInvoke(bridge, "changes.list", {
-          workspacePath,
-          runId: changeRunId,
-        });
-        if (!isCurrentLoad()) return;
-        if (!changeList.error && changeList.value) {
-          const parsed = parseChanges(changeList.value);
-          conversation = {
-            ...conversation,
-            changes: parsed.changes,
-            changeFingerprint: parsed.fingerprint,
-          };
-        }
-      }
-      if (!isCurrentLoad()) return;
-      const latestReplicaView = continuity?.view(workspacePath, sessionId);
-      // Metadata may finish after a terminal frame. Use the same live revision for
-      // the transcript and run controls, including an explicitly absent active run.
-      const latestRun = latestReplicaView ? latestReplicaView.activeRun : activeRun;
-      setData((current) => ({
-        ...current,
-        approvals: [
-          ...current.approvals.filter(
-            (approval) => approval.kind !== "plan" || approval.sessionId !== sessionId,
-          ),
-          ...(hydratedPlanApproval ? [hydratedPlanApproval] : []),
-        ],
-        conversations: {
-          ...current.conversations,
-          [conversationKey]: {
-            ...conversation,
-            usage: current.conversations[conversationKey]?.usage,
-            context: current.conversations[conversationKey]?.context,
-            ...(latestReplicaView
-              ? {
-                  items: resolvedInteractions.current.project(
-                    conversationKey,
-                    latestReplicaView.watermark?.historyEpoch ?? "",
-                    conversationItemsFromReplica(latestReplicaView),
-                    current.conversations[conversationKey]?.items ?? [],
-                  ),
-                  hasEarlier: latestReplicaView.olderCursor !== undefined,
-                  queuedCount: latestReplicaView.queuedInputs.length,
-                  queuedInputs: latestReplicaView.queuedInputs,
-                  runId:
-                    latestRun && !isTerminalRunStatus(stringValue(latestRun.status))
-                      ? stringValue(latestRun.runId)
-                      : undefined,
-                }
-              : {
-                  items: mergeHydratedConversationItems(
-                    conversation.items,
-                    current.conversations[conversationKey]?.items ?? [],
-                    activeRunId,
-                  ),
-                }),
-          },
-        },
-        runs: latestRun
-          ? mergeRunViews(current.runs, parseRuns({ runs: [latestRun] }, workspacePath))
-          : current.runs.filter(
-              (run) =>
-                run.workspacePath !== workspacePath ||
-                run.sessionId !== sessionId ||
-                isTerminalRunStatus(run.status),
-            ),
-      }));
-    },
-    [ensureDesktopContinuity, preview],
-  );
-
-  // Stable transport surface shared by domain hooks. `perform` is resolved at
-  // call time so provider actions can run before the composite is assembled.
-  const performRef = useRef<RuntimePerform | undefined>(undefined);
-  const ports = useMemo<RuntimePorts>(
-    () => ({
-      preview,
-      dataRef,
-      setData,
-      request: (bridge, method, params) => invoke(bridge, method, params),
-      notify: (text, kind) => setMessage(text, kind),
-    }),
-    [preview, setData, setMessage],
-  );
   const providerDomain = useProviderActions(
     useMemo(
       () => ({
@@ -1459,417 +760,70 @@ export function useRuntimeStore(): RuntimeStore {
   const { loadGlobalProviderConfig } = providerDomain;
   const providerActions = providerDomain.actions;
 
-  const bootstrap = useCallback(async () => {
-    if (preview) return;
-    setConnection({ kind: "loading" });
-    setMessage(undefined);
-    const bridge = getBridge();
-    if (!bridge) {
-      setConnection({
-        kind: "error",
-        detail: "安全桥接未加载。请从 Pico 桌面应用启动，而不是直接打开页面。",
-        retryable: false,
-      });
-      return;
-    }
-    try {
-      const pingValue = await invoke(bridge, "runtime.ping", {});
-      const capabilities = pingValue.capabilities.map((capability) => stringValue(capability));
-      runtimeCapabilitiesRef.current = new Set(capabilities);
-      if (!capabilities.includes("session-conversation-v1")) {
-        throw new Error("当前 Runtime 缺少会话能力。请完全退出并重新启动 Pico。");
-      }
-      await loadWorkspaceIndex(bridge, true);
-      setData((current) => ({ ...current, picoHome: pingValue.picoHome }));
-      await Promise.all([
-        loadUserCapabilities(bridge),
-        loadGlobalProviderConfig(bridge),
-        loadDesktopPreferences(bridge),
-      ]);
-      setConnection({ kind: "ready" });
-    } catch (error) {
-      setConnection({ kind: "error", detail: friendlyErrorMessage(error), retryable: true });
-    }
-  }, [
-    loadDesktopPreferences,
-    loadGlobalProviderConfig,
-    loadUserCapabilities,
-    loadWorkspaceIndex,
-    preview,
-  ]);
-
-  useEffect(() => {
-    void bootstrap();
-  }, [bootstrap]);
-
-  // 主进程监督器判定 Runtime 不可达（连续探活失败）时降级到恢复屏；降级后重新
-  // 探活成功则广播 recovered，自动 re-bootstrap 回到就绪（3-C：消除 fail-stuck，
-  // 渲染层只消费推送相位，不自建重试循环）。
-  useEffect(() => {
-    if (preview) return;
-    const bridge = getBridge();
-    if (!bridge) return;
-    return bridge.onUnavailable(() => {
-      setConnection((current) =>
-        current.kind === "error"
-          ? current
-          : {
-              kind: "error",
-              detail: "本地 Runtime 已断开，正在自动恢复连接…",
-              retryable: true,
-            },
-      );
-    });
-  }, [preview]);
-
-  useEffect(() => {
-    if (preview) return;
-    const bridge = getBridge();
-    if (!bridge) return;
-    return bridge.onRecovered(() => {
-      // 恢复路径与手动"立即重试"同源：重新引导（能力/工作区索引/配置）后重载
-      // 当前工作区数据；会话 transcript 由路由树重挂载时的 loadSession 效应
-      // 重取（error 相位下路由整体卸载，回 ready 后自然重挂）。失败则留在
-      // 恢复屏等待下一轮 recovered。
-      void bootstrap()
-        .then(async () => {
-          const workspacePath = dataRef.current.workspacePath;
-          const recoveredBridge = getBridge();
-          if (!workspacePath || !recoveredBridge) return;
-          await loadWorkspace(recoveredBridge, workspacePath);
-        })
-        .catch(() => undefined);
-    });
-  }, [bootstrap, loadWorkspace, preview]);
-
-  useEffect(() => {
-    if (preview || connection.kind !== "ready") return;
-    const bridge = getBridge();
-    if (!bridge) return;
-    const refreshOnFocus = () => {
-      const workspacePath = dataRef.current.workspacePath;
-      void loadWorkspaceIndex(bridge)
-        .then(() =>
-          Promise.all([
-            loadUserCapabilities(bridge),
-            loadGlobalProviderConfig(bridge),
-            loadDesktopPreferences(bridge),
-            runtimeCapabilitiesRef.current.has(WORKSPACE_MEMORY_CAPABILITY)
-              ? loadUserMemorySettings(bridge)
-              : undefined,
-          ]),
-        )
-        .then(() =>
-          workspacePath &&
-          dataRef.current.workspacePath === workspacePath &&
-          workspaceLoadIntentRef.current === workspacePath
-            ? loadWorkspace(bridge, workspacePath)
-            : undefined,
-        )
-        .catch(reportFailure);
-    };
-    window.addEventListener("focus", refreshOnFocus);
-    return () => window.removeEventListener("focus", refreshOnFocus);
-  }, [
-    connection.kind,
-    loadDesktopPreferences,
-    loadGlobalProviderConfig,
-    loadUserCapabilities,
-    loadUserMemorySettings,
-    loadWorkspace,
-    loadWorkspaceIndex,
-    preview,
-    reportFailure,
-  ]);
-
-  useEffect(() => {
-    if (preview || connection.kind !== "ready" || !data.workspacePath) return;
-    const bridge = getBridge();
-    if (!bridge) return;
-    seenEventIdsRef.current.clear();
-    const workspacePath = data.workspacePath;
-    let disposed = false;
-    let subscription: ReturnType<DesktopBridge["events"]["subscribe"]> | undefined;
-    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
-    let memoryRefreshTimer: ReturnType<typeof setTimeout> | undefined;
-    const dirtySessions = new Set<string>();
-    const scheduleHydration = (sessionId?: string) => {
-      if (sessionId) dirtySessions.add(sessionId);
-      if (refreshTimer) return;
-      refreshTimer = setTimeout(() => {
-        refreshTimer = undefined;
-        if (disposed) return;
-        const currentWorkspace = dataRef.current.workspacePath;
-        if (!currentWorkspace) return;
-        const sessions = [...dirtySessions];
-        dirtySessions.clear();
-        void loadWorkspace(bridge, currentWorkspace)
-          .then(() =>
-            Promise.all(
-              sessions.map((candidate) => loadConversation(bridge, currentWorkspace, candidate)),
-            ),
-          )
-          .catch(reportFailure);
-      }, 25);
-    };
-    const scheduleMemoryRefresh = () => {
-      if (memoryRefreshTimer) return;
-      memoryRefreshTimer = setTimeout(() => {
-        memoryRefreshTimer = undefined;
-        if (disposed || dataRef.current.workspacePath !== workspacePath) return;
-        void loadMemory(bridge, workspacePath).catch(reportFailure);
-      }, 25);
-    };
-    const handleEvent = (event: RuntimeNotification) => {
-      const scope = event.scope;
-      const scopedWorkspacePath = stringValue(scope.workspacePath);
-      if (scopedWorkspacePath && scopedWorkspacePath !== dataRef.current.workspacePath) return;
-      const eventId = stringValue(event.eventId);
-      if (eventId && seenEventIdsRef.current.has(eventId)) return;
-      if (eventId) {
-        seenEventIdsRef.current.add(eventId);
-        if (seenEventIdsRef.current.size > MAX_RENDERER_SEEN_EVENT_IDS) {
-          const oldest = seenEventIdsRef.current.values().next().value;
-          if (oldest !== undefined) seenEventIdsRef.current.delete(oldest);
-        }
-      }
-      const payload = isRecord(event.payload) ? event.payload : {};
-      const topic = stringValue(event.topic);
-      if (topic === "run.providerRetry") {
-        const runId = stringValue(scope.runId);
-        const sessionId = stringValue(scope.sessionId);
-        setData((current) => {
-          const run = current.runs.find(
-            (candidate) =>
-              candidate.workspacePath === workspacePath &&
-              candidate.id === runId &&
-              candidate.sessionId === sessionId &&
-              !isTerminalRunStatus(candidate.status),
-          );
-          if (!run) return current;
-          const providerRetries = applyProviderRetryNotification(current.providerRetries, event);
-          return providerRetries === current.providerRetries
-            ? current
-            : { ...current, providerRetries };
-        });
-      } else if (isMemoryNotificationTopic(topic)) {
-        if (topic === "memory.learning.changed") {
-          setExecutionLearningRevision((revision) => revision + 1);
-          scheduleMemoryRefresh();
-        } else if (topic === "memory.changed" && payload.entityType === "settings") {
-          void loadUserMemorySettings(bridge).catch(reportFailure);
-        } else {
-          scheduleMemoryRefresh();
-        }
-      } else if (topic === "approval.requested") {
-        // wire 语义读取经 @pico/protocol parseApprovalRequestedPayload（与 TUI
-        // 客户端同源；planId 不回退 approvalId 的兜底语义由此回流）。
-        const approval = parseDesktopToolApproval(payload, {
-          runId: stringValue(scope.runId),
-          sessionId: stringValue(scope.sessionId) || undefined,
-        });
-        // Plan cards are recovery-capable controls, so only the durable PlanControl
-        // snapshot/projection may create them. Generic approval replay remains display
-        // authority for non-Plan approvals only.
-        if (approval && !terminalInteractions.current.has(workspacePath, approval.runId)) {
-          setData((current) => ({
-            ...current,
-            approvals: [
-              ...current.approvals.filter((item) => item.id !== approval.id),
-              {
-                ...approval,
-              },
-            ],
-          }));
-        }
-      } else if (topic === "prompt.requested") {
-        const runId = stringValue(payload.runId ?? scope.runId);
-        if (terminalInteractions.current.has(workspacePath, runId)) return;
-        const prompt = isRecord(payload.prompt) ? payload.prompt : {};
-        const options = Array.isArray(prompt.options)
-          ? prompt.options.map((item) =>
-              isRecord(item) ? stringValue(item.label) : stringValue(item),
-            )
-          : [];
-        setData((current) => ({
-          ...current,
-          prompts: [
-            ...current.prompts.filter((item) => item.id !== stringValue(payload.promptId)),
-            {
-              id: stringValue(payload.promptId),
-              runId,
-              question: stringValue(prompt.question ?? prompt.message, "Pico 需要你的选择"),
-              options,
-            },
-          ],
-        }));
-      } else if (topic === "approval.resolved") {
-        const approvalId = stringValue(payload.approvalId);
-        setData((current) =>
-          resolveApprovalState(current, {
-            approvalId,
-            decision: stringValue(payload.decision),
-            workspacePath,
-            sessionId: stringValue(scope.sessionId),
-            runId: stringValue(scope.runId ?? payload.runId),
-          }),
-        );
-      } else if (topic === "prompt.resolved") {
-        const promptId = stringValue(payload.promptId);
-        setData((current) =>
-          resolvePromptState(current, {
-            promptId,
-            workspacePath,
-            sessionId: stringValue(scope.sessionId),
-            runId: stringValue(scope.runId ?? payload.runId),
-          }),
-        );
-      } else if (topic === "run.started") {
-        const run = isRecord(payload.run) ? payload.run : {};
-        const runId = stringValue(scope.runId ?? run.runId);
-        const sessionId = stringValue(scope.sessionId ?? run.sessionId);
-        const conversationKey = sessionId
-          ? workspaceSessionKey({ workspacePath, sessionId })
-          : undefined;
-        if (runId) {
-          const startedRun = {
-            id: runId,
-            workspacePath,
-            sessionId: sessionId || undefined,
-            description: stringValue(run.description, "会话运行"),
-            status: stringValue(run.status, "running"),
-            ...(typeof run.version === "number" ? { version: run.version } : {}),
-            startedAt: numberValue(run.startedAt, event.at),
-            updatedAt: numberValue(run.updatedAt, event.at),
-          };
-          terminalInteractions.current.record([startedRun]);
-          setData((current) => ({
-            ...current,
-            runs: [
-              startedRun,
-              ...current.runs.filter(
-                (candidate) => candidate.workspacePath !== workspacePath || candidate.id !== runId,
-              ),
-            ],
-            ...(sessionId && conversationKey
-              ? {
-                  conversations: {
-                    ...current.conversations,
-                    [conversationKey]: {
-                      ...(current.conversations[conversationKey] ?? {
-                        workspacePath,
-                        sessionId,
-                        items: [],
-                        queuedCount: 0,
-                      }),
-                      runId,
-                      items: (current.conversations[conversationKey]?.items ?? []).filter(
-                        (candidate) =>
-                          (candidate.kind !== "thinking" &&
-                            candidate.kind !== "assistantMessage") ||
-                          candidate.streaming !== true,
-                      ),
-                    },
-                  },
-                }
-              : {}),
-          }));
-        }
-        scheduleHydration(sessionId || undefined);
-      } else if (topic === "run.timeline") {
-        setData((current) => ({
-          ...current,
-          timeline: applyTimelineNotification(current.timeline, event),
-          providerRetries: applyProviderRetryNotification(current.providerRetries, event),
-        }));
-      } else if (topic === "run.finished") {
-        setData((current) => ({
-          ...current,
-          providerRetries: applyProviderRetryNotification(current.providerRetries, event),
-        }));
-        scheduleHydration(stringValue(scope.sessionId) || undefined);
-      } else if (topic === "config.updated") {
-        const changedCapabilities = Array.isArray(payload.capabilities)
-          ? payload.capabilities.map((item) => stringValue(item))
-          : [];
-        if (
-          changedCapabilities.includes("skills") ||
-          changedCapabilities.includes("mcp") ||
-          changedCapabilities.includes("subagents") ||
-          Array.isArray(payload.providerIds)
-        ) {
-          void loadUserCapabilities(bridge)
-            .then(async () => {
-              const current = dataRef.current;
-              await Promise.all([
-                changedCapabilities.includes("skills") && current.skillScope.workspacePath
-                  ? loadScopedCapabilities(bridge, "skills", current.skillScope.workspacePath)
-                  : undefined,
-                changedCapabilities.includes("mcp") && current.mcpScope.workspacePath
-                  ? loadScopedCapabilities(bridge, "mcp", current.mcpScope.workspacePath)
-                  : undefined,
-              ]);
-            })
-            .catch(reportFailure);
-        }
-        if (Array.isArray(payload.providerIds)) {
-          void loadGlobalProviderConfig(bridge).catch(reportFailure);
-        }
-        scheduleHydration();
-      } else if (shouldBatchHydrateRuntimeNotification(topic)) {
-        scheduleHydration(stringValue(scope.sessionId) || undefined);
-      }
-    };
-    void (async () => {
-      // Capture the durable boundary first, hydrate current state once, then only
-      // subscribe after that high-watermark. Historical events never enter the
-      // Main/preload pending buffers or trigger one refresh per old event.
-      const boundary = await bridge.runtime["events.replay"]({ workspacePath, limit: 1 });
-      if (!boundary.ok) throw new Error(boundary.error.message);
-      if (
-        disposed ||
-        dataRef.current.workspacePath !== workspacePath ||
-        workspaceLoadIntentRef.current !== workspacePath
-      ) {
-        return;
-      }
-      await loadWorkspace(bridge, workspacePath);
-      if (disposed) return;
-      const highWatermarkEventId = boundary.value.highWatermarkEventId;
-      subscription = bridge.events.subscribe(
-        {
-          workspacePath,
-          ...(highWatermarkEventId ? { afterEventId: highWatermarkEventId } : {}),
-        },
-        handleEvent,
-      );
-      const result = await subscription.ready;
-      if (!result.ok && !disposed) setMessage(`事件订阅失败：${result.error.message}`, "error");
-    })().catch((error: unknown) => {
-      if (!disposed) reportFailure(error);
-    });
-    return () => {
-      disposed = true;
-      if (refreshTimer) clearTimeout(refreshTimer);
-      if (memoryRefreshTimer) clearTimeout(memoryRefreshTimer);
-      subscription?.dispose();
-      desktopContinuityRef.current?.dispose();
-      desktopContinuityRef.current = undefined;
-      desktopContinuityBridgeRef.current = undefined;
-    };
-  }, [
-    connection.kind,
-    data.workspacePath,
-    loadConversation,
-    loadGlobalProviderConfig,
-    loadMemory,
-    loadScopedCapabilities,
-    loadUserCapabilities,
-    loadUserMemorySettings,
-    loadWorkspace,
-    preview,
-    reportFailure,
-  ]);
+  const { connection, bootstrap } = useRuntimeConnection(
+    useMemo(
+      () => ({
+        ...ports,
+        getBridge,
+        runtimeCapabilitiesRef,
+        reportFailure,
+        loadWorkspaceIndex,
+        loadGlobalProviderConfig,
+        loadUserCapabilities,
+        loadDesktopPreferences,
+        loadUserMemorySettings,
+        loadWorkspace,
+        workspaceLoadIntentRef,
+      }),
+      [
+        ports,
+        reportFailure,
+        loadWorkspaceIndex,
+        loadGlobalProviderConfig,
+        loadUserCapabilities,
+        loadDesktopPreferences,
+        loadUserMemorySettings,
+        loadWorkspace,
+      ],
+    ),
+  );
+  useConversationStream(
+    useMemo(
+      () => ({
+        ...ports,
+        connectionKind: connection.kind,
+        workspacePath: data.workspacePath,
+        getBridge,
+        reportFailure,
+        terminalInteractions,
+        workspaceLoadIntentRef,
+        loadWorkspace,
+        loadConversation,
+        loadMemory,
+        loadUserMemorySettings,
+        loadGlobalProviderConfig,
+        loadUserCapabilities,
+        loadScopedCapabilities,
+        bumpExecutionLearningRevision: () =>
+          setExecutionLearningRevision((revision) => revision + 1),
+        disposeDesktopContinuity,
+      }),
+      [
+        ports,
+        connection.kind,
+        data.workspacePath,
+        reportFailure,
+        loadWorkspace,
+        loadConversation,
+        loadMemory,
+        loadUserMemorySettings,
+        loadGlobalProviderConfig,
+        loadUserCapabilities,
+        loadScopedCapabilities,
+        disposeDesktopContinuity,
+      ],
+    ),
+  );
 
   const perform = useCallback(
     async (

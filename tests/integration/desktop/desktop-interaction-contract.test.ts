@@ -420,7 +420,7 @@ test("persisted approvals recover the interaction slot and disappear after termi
 
 test("a recovered continuity replica clears a transient conversation load error", async () => {
   const runtimeSource = await readFile(
-    new URL("../../../apps/desktop/src/renderer/runtime.ts", import.meta.url),
+    new URL("../../../apps/desktop/src/renderer/useSessionCatalog.ts", import.meta.url),
     "utf8",
   );
 

@@ -11,10 +11,10 @@ import { MemoryRouter } from "react-router-dom";
 import { previewData } from "../../../apps/desktop/src/renderer/fixture.js";
 import {
   isMemoryConflict,
-  isMemoryNotificationTopic,
   RuntimeInvocationError,
-  type RuntimeStore,
-} from "../../../apps/desktop/src/renderer/runtime.js";
+} from "../../../apps/desktop/src/renderer/runtime-request.js";
+import type { RuntimeStore } from "../../../apps/desktop/src/renderer/runtime.js";
+import { isMemoryNotificationTopic } from "../../../apps/desktop/src/renderer/runtime-notification.js";
 Object.assign(globalThis, { React });
 
 // This SSR test loads the real page, whose child panels import styles handled by Vite in production.
@@ -155,7 +155,7 @@ test("memory route, notifications, conflict refetch and Item provenance remain u
   assert.equal(isMemoryNotificationTopic("memory.forgotten"), false);
   assert.equal(isMemoryConflict(new RuntimeInvocationError("CONFLICT", "stale", true)), true);
   const source = await readFile(
-    new URL("../../../apps/desktop/src/renderer/runtime.ts", import.meta.url),
+    new URL("../../../apps/desktop/src/renderer/runtime-notification.ts", import.meta.url),
     "utf8",
   );
   assert.match(source, /isMemoryNotificationTopic\(topic\)/);
