@@ -163,15 +163,26 @@ test("usage settings expose an accessible time filter and CNY cost summaries", a
 });
 
 test("changing the default model preserves every independent default axis", async () => {
-  const runtime = await rendererSource("runtime.ts");
-  const action = sourceSection(runtime, "async setDefaultModelRoute", "async queryUsage");
+  const provider = await rendererSource("useProviderActions.ts");
+  const state = await rendererSource("provider-config-state.ts");
+  const action = sourceSection(
+    provider,
+    "async setDefaultModelRoute",
+    "async setProviderCredential",
+  );
+  assert.match(action, /userDefaultsForRoute\(providerConfig\.userDefaults, modelRouteId\)/u);
+  const defaults = sourceSection(
+    state,
+    "export function userDefaultsForRoute",
+    "defaults.webSearch",
+  );
   for (const field of [
     "collaborationMode",
     "orchestrationMode",
     "permissionMode",
     "thinkingEffort",
   ]) {
-    assert.match(action, new RegExp(`providerConfig\\.userDefaults\\.${field}`, "u"), field);
+    assert.match(defaults, new RegExp(`defaults\\.${field}`, "u"), field);
   }
   assert.doesNotMatch(action, /providerConfig\.userDefaults\.mode\b/u);
 });
