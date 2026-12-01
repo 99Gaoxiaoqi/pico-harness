@@ -29,7 +29,7 @@ import {
   createSandboxPolicy,
   WINDOWS_RESTRICTED_NODE_OPTIONS,
 } from "@pico/pico-host/process-sandbox";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { createCodeModeTool } from "@pico/pico-host/code-mode-tool";
 import type { BaseTool } from "@pico/pico-host/tool-registry-contract";
 import { ToolAccesses } from "@pico/runtime/tool-access";

@@ -6,8 +6,9 @@ import {
 import type { GoalManager } from "@pico/runtime/goal-manager";
 import { hostShellDialect } from "@pico/runtime/host-shell";
 import { logger } from "@pico/pico-host/logger";
-import { TodoStore } from "@pico/pico-host/product-todo-store";
-import { SkillLoader } from "@pico/pico-host/product-skill-catalog";
+import { WorkspaceTodoStore as TodoStore } from "./workspace-todo-store.js";
+import { SkillLoader } from "./skill-catalog.js";
+import type { HookTrustAuthority } from "@pico/pico-host/hooks/trust/store";
 
 export { ISOLATED_HEADLESS_COMPLETION_CONTRACT };
 export type { PromptLayers };
@@ -22,7 +23,7 @@ export type {
 export interface PromptComposerOptions {
   goalManager?: GoalManager;
   todoStore?: TodoStore;
-  skillLoader?: SkillLoader;
+  skillLoader?: SkillLoader<HookTrustAuthority>;
   onInstructionsLoaded?: (paths: readonly string[]) => void | Promise<void>;
   isolatedHeadless?: boolean;
   researchMode?: boolean;
@@ -43,8 +44,8 @@ export class PromptComposer extends HostPromptComposer {
     const inputs = options ?? {};
     super(workDir, planMode, {
       ...inputs,
-      skillLoader: inputs.skillLoader ?? new SkillLoader(workDir),
-      todoStore: inputs.todoStore ?? new TodoStore(workDir),
+      skillLoader: inputs.skillLoader ?? new SkillLoader<HookTrustAuthority>(workDir, { logger }),
+      todoStore: inputs.todoStore ?? new TodoStore(workDir, {}, logger),
       logger,
       hostShellDialect,
     });

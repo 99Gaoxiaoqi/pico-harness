@@ -1,5 +1,5 @@
 import type { UserConfigStore } from "./input/user-config-store.js";
-import { mcpToolNameMayBelongToServer } from "./mcp-client-types.js";
+import { mcpToolNameMayBelongToServer } from "@pico/runtime-host/mcp-protocol";
 import type { CredentialVault } from "./provider/credential-vault.js";
 import { resolveAutomationCredentialTarget } from "@pico/runtime/provider/automation-credential";
 import type { ModelRoute } from "./provider/model-router.js";
@@ -42,7 +42,10 @@ export interface DesktopAutomationRequestContext {
   readonly withProviderDependencyLock: (operation: () => Promise<JsonValue>) => Promise<JsonValue>;
 }
 
-/** @deprecated Desktop Automation request routing has moved to @pico/pico-host. */
+/**
+ * Desktop composition root: binds trusted workspace, credential, plugin and provider authority
+ * into the generic Desktop Automation request router.
+ */
 export function createDesktopAutomationRequestHandlers(
   context: DesktopAutomationRequestContext,
 ): Pick<

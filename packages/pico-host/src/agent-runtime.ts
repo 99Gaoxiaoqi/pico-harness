@@ -1,13 +1,13 @@
 import { bindToolResultArchiveReader } from "@pico/runtime/tool-result-archive";
 import { createDeepResearchTools } from "@pico/pico-host/deep-research-tools";
-import { SqliteDeepResearchStore } from "@pico/storage";
+import { operationalDatabasePath, SqliteDeepResearchStore } from "@pico/storage";
 import { isResearchToolAllowed } from "./research-mode.js";
-import { createConfiguredSubagentOutputTool } from "@pico/pico-host/configured-subagent-output-tool";
+import { ConfiguredSubagentOutputTool } from "@pico/runtime/configured-subagent-output-tool";
 import { readConfiguredSubagentDefinition } from "@pico/runtime/configured-subagent-session";
 import {
   createConfiguredSubagentOutputStore,
   ConfiguredSubagentOutputNotFoundError,
-} from "@pico/pico-host/configured-subagent-output-store";
+} from "@pico/runtime/configured-subagent-output-store";
 import { WebSearchTool } from "@pico/pico-host/web-tools";
 import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
 import { GraphManagedGitTool, resolveNativeWebSearchCapability } from "@pico/runtime";
@@ -41,6 +41,7 @@ import { createAgentSwarmStatusTool } from "@pico/runtime/agent-swarm-status-too
 import { AGENT_SWARM_SUPERVISOR_TOOL_NAMES } from "@pico/core/agent-graph-tool-names";
 import { isPlanGraphWaiting, reconcilePlanExecution } from "./product-plan-execution-recovery.js";
 import { createHash, randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -61,7 +62,8 @@ import { createContextBudget, type ContextBudget } from "@pico/runtime/context-b
 import { PromptComposer } from "@pico/pico-host/product-prompt-composer";
 import type { TodoStore } from "@pico/storage/todo-store";
 import type { AgentGraphProfileSnapshot } from "@pico/core/agent-graph-contracts";
-import { SkillLoader, type Skill } from "@pico/pico-host/product-skill-catalog";
+import { SkillLoader, type Skill } from "@pico/pico-host/skill-catalog";
+import type { HookTrustAuthority } from "@pico/pico-host/hooks/trust/store";
 import { ToolDisclosure } from "@pico/runtime/tool-disclosure";
 import { createCodeModeTool } from "@pico/pico-host/code-mode-tool";
 import { codeCellAdmissionFor } from "@pico/runtime/code-cell-admission";
@@ -85,11 +87,11 @@ import {
   type AgentGraphRootToolContext,
   type AgentGraphSupervisorToolPort,
 } from "@pico/pico-host/agent-graph-tools";
-import {
-  createAgentOutputTool,
-  type AgentOutputCommitPort,
-  type GraphOperatorActivationContext,
-} from "@pico/pico-host/agent-output-tool";
+import { createAgentOutputTool } from "@pico/runtime/agent-output-tool";
+import type {
+  AgentOutputCommitPort,
+  GraphOperatorActivationContext,
+} from "@pico/core/agent-output-contracts";
 import { CostTracker, type CostTrackerOptions } from "@pico/pico-host/cost-tracker";
 import type { ModelRouter } from "@pico/pico-host/provider/model-router";
 import { Tracer } from "@pico/pico-host/trace";
@@ -127,16 +129,15 @@ import {
 import { RuntimeEventStoreIntegrityError } from "@pico/storage/runtime-event-store-contracts";
 import {
   globalApprovalManager,
-  analyzeHardlineCommand,
   type ApprovalManager,
   type ApprovalNotifier,
   type ApprovalResult,
-  type HardlineReasonKind,
 } from "@pico/pico-host/global-approval-manager";
+import { analyzeHardlineCommand, type HardlineReasonKind } from "@pico/runtime/approval-policy";
 import { initializeBashParser } from "@pico/runtime/bash-hardline";
 import { hostShellDialect } from "@pico/runtime/host-shell";
+import { applySessionPermissionScope } from "./session-permission-scope.js";
 import {
-  applySessionPermissionScope,
   bypassImmuneSafetyPath,
   globalSessionPermissionGrants,
   isSensitiveCredentialPath,
@@ -144,9 +145,12 @@ import {
   type PermissionRuntimeSettings,
 } from "@pico/pico-host/session-permissions";
 import { bashCommandFromArgs } from "@pico/runtime/bash-paths";
-import { computeApprovalDiff } from "./product-approval-diff.js";
+import { computeApprovalDiff } from "./approval-diff.js";
+import { generateSimpleDiff } from "./edit-file-tool.js";
+import { safeResolve } from "./file-tool-helpers.js";
 import {
   captureApprovedWriteFileCommitState,
+  readApprovedWriteFileSnapshot,
   sameApprovedWriteFileSnapshot,
   type ApprovedFileReadChunk,
   type ApprovedWriteFileState,
@@ -176,12 +180,13 @@ import {
 } from "@pico/pico-host/effective-mcp-config";
 import type { ScheduleDraftCoordinator } from "@pico/core/cron-draft-contract";
 import { looksLikeScheduleCreationIntent } from "@pico/runtime/schedule-intent";
-import { ScheduleTaskTool } from "./schedule-task-tool.js";
+import { ScheduleTaskTool } from "@pico/runtime/schedule-task";
 import { BackgroundManager } from "@pico/pico-host/background-manager";
 import type { HookService } from "@pico/pico-host/hooks/service";
 import {
   getOrCreateSessionSettings,
   setSessionAdditionalDirectories,
+  setSessionPermissionMode,
   toolStatusFromRegistry,
   type SessionToolStatus,
   type SessionSettings,
@@ -261,7 +266,30 @@ import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-ada
 import { createSessionForkRuntimePort } from "@pico/pico-host/session-fork-runtime-port-adapter";
 import { bindRuntimeHookCapabilities } from "./runtime-hook-assembly.js";
 import type { HookHostNetworkRequest } from "@pico/pico-host/hooks/executors";
-import type { RequestSandboxBoundaryHandler } from "@pico/pico-host/request-sandbox-boundary-tool";
+import type { McpToolResult } from "@pico/runtime-host/mcp-protocol";
+import type { RequestSandboxBoundaryHandler } from "@pico/runtime/request-sandbox-boundary";
+
+async function computeHostApprovalDiff(
+  toolName: string,
+  args: string,
+  workDir: string,
+  workspaceRoots?: WorkspaceRoots,
+  signal?: AbortSignal,
+  readChunk?: ApprovedFileReadChunk,
+): Promise<string | undefined> {
+  const toolPort = {
+    generateSimpleDiff,
+    safeResolve,
+    readFileSnapshot: async (path: string, readSignal?: AbortSignal) =>
+      (
+        await readApprovedWriteFileSnapshot(path, {
+          ...(readSignal ? { signal: readSignal } : {}),
+          ...(readChunk ? { readChunk } : {}),
+        })
+      ).content ?? "",
+  };
+  return computeApprovalDiff(toolName, args, workDir, workspaceRoots, toolPort, signal);
+}
 
 /** @process-local-lock 本进程活跃 plan 准入；重启后由新 run 重新登记。 */
 const livePlanAdmissions = new Set<string>();
@@ -270,9 +298,9 @@ const liveConfiguredChildAdmissions = new Set<string>();
 import {
   assembleRuntimeModels,
   requestContextForProvider,
-  billingRouteForProvider,
   type RuntimeProviderFactory,
 } from "@pico/pico-host/runtime-assembly";
+import { billingRouteForProvider } from "@pico/runtime/provider-billing-route";
 import type {
   RunAgentCliOptions,
   RunAgentCliResult,
@@ -1533,8 +1561,8 @@ export async function executeAgentRuntime(
         "[Plugin] Runtime snapshot contains unavailable contributions",
       );
     }
-    const skillLoaderFactory = (root: string): SkillLoader =>
-      new SkillLoader(root, {
+    const skillLoaderFactory = (root: string): SkillLoader<HookTrustAuthority> =>
+      new SkillLoader<HookTrustAuthority>(root, {
         includeUserResources: !dependencies.isolatedHeadless,
         includeClaudeProjectResources:
           claudeCompatibility.enabled && claudeCompatibility.projectResources,
@@ -1544,6 +1572,7 @@ export async function executeAgentRuntime(
         ...(pluginSnapshot?.skillSources ? { externalSources: pluginSnapshot.skillSources } : {}),
         env: runtimeEnv,
         picoHome,
+        logger,
       });
     const sessionSkillLoader = skillLoaderFactory(workDir);
     if (collaborationMode() === "agent" && currentMainProcessSandbox().bypass !== true) {
@@ -2201,7 +2230,9 @@ export async function executeAgentRuntime(
         await activeMcpManager.updateProcessSandbox(mainProcessPolicy);
       }
     };
-    const requestSandboxBoundaryHandler: RequestSandboxBoundaryHandler | undefined =
+    const requestSandboxBoundaryHandler:
+      | RequestSandboxBoundaryHandler<ToolExecutionContext>
+      | undefined =
       !backgroundPolicy &&
       !dependencies.isolatedHeadless &&
       !dependencies.configuredSubagentChild &&
@@ -2459,7 +2490,7 @@ export async function executeAgentRuntime(
       );
     } else if (dependencies.agentGraph?.kind === "operator") {
       registry.register(
-        createAgentOutputTool({
+        createAgentOutputTool<ToolExecutionContext>({
           getActivationContext: dependencies.agentGraph.getActivationContext,
           port: dependencies.agentGraph.outputPort,
         }),
@@ -2654,7 +2685,7 @@ export async function executeAgentRuntime(
             args: input.args as import("@pico/protocol").JsonObject,
             ...(context?.toolCallId ? { toolCallId: context.toolCallId } : {}),
           });
-          return result as unknown as import("@pico/pico-host/mcp-client-types").McpToolResult;
+          return result as unknown as McpToolResult;
         }),
       );
     }
@@ -2666,7 +2697,9 @@ export async function executeAgentRuntime(
       pluginActivationScope,
     );
     if (!backgroundPolicy && dependencies.scheduleDraftCoordinator) {
-      registry.register(new ScheduleTaskTool(dependencies.scheduleDraftCoordinator));
+      registry.register(
+        new ScheduleTaskTool<ToolExecutionContext>(dependencies.scheduleDraftCoordinator),
+      );
     }
     // remember 同步提交；extract 在 completed terminal 落盘后入队。
     // 各协议共用受预算与来源约束的 ProviderAtomicMemoryModel。
@@ -3764,15 +3797,24 @@ export async function executeAgentRuntime(
         registry.register(new ConfiguredAgentListTool(toolOptions));
       registry.register(new ConfiguredAgentSpawnTool(toolOptions));
       if (session.runtimeEventStore) {
-        const childOutput = createConfiguredSubagentOutputTool({
-          port: createConfiguredSubagentOutputStore({
+        const childOutput = new ConfiguredSubagentOutputTool<ToolExecutionContext>(
+          createConfiguredSubagentOutputStore({
             parentSessionId: session.id,
             workDir,
-            picoHome,
             eventStore: session.runtimeEventStore,
-            warningLogger: logger,
+            childStoreOpener: {
+              open: (childWorkDir) => {
+                const storageRoot = resolvePicoPaths(
+                  childWorkDir,
+                  picoHome === undefined ? {} : { picoHome },
+                ).workspace.root;
+                if (!existsSync(operationalDatabasePath(storageRoot))) return undefined;
+                const store = new SqliteRuntimeEventStore({ storageRoot });
+                return { store, close: () => store.close() };
+              },
+            },
           }),
-        });
+        );
         const graphOutput = registry.getTool("agent_output");
         if (graphOutput) {
           const childDefinition = childOutput.definition();
@@ -4465,15 +4507,15 @@ function buildRegistry(
   codeIntelligence?: SessionRuntime["codeIntelligence"],
   excludeSensitiveGrepFiles?: boolean | ((path: string | undefined) => boolean),
   processSandbox?: DefaultToolRegistryOptions["processSandbox"],
-  activateSkillHooks?: (skill: Skill) => void | Promise<void>,
-  skillLoader?: SkillLoader,
+  activateSkillHooks?: (skill: Skill<HookTrustAuthority>) => void | Promise<void>,
+  skillLoader?: SkillLoader<HookTrustAuthority>,
   env?: NodeJS.ProcessEnv,
   bashTimeoutMs?: number,
   plan?: DefaultToolRegistryOptions["plan"],
   hostKind?: ToolHostKind,
   onToolGroupLoaded?: (groupId: string, toolNames: readonly string[]) => void,
   sessionTasks?: DefaultToolRegistryOptions["sessionTasks"],
-  requestSandboxBoundaryHandler?: RequestSandboxBoundaryHandler,
+  requestSandboxBoundaryHandler?: RequestSandboxBoundaryHandler<ToolExecutionContext>,
   sessionArtifacts?: DefaultToolRegistryOptions["sessionArtifacts"],
   canRunManagedCodeIntelligence?: DefaultToolRegistryOptions["canRunManagedCodeIntelligence"],
   toolResultArchive?: DefaultToolRegistryOptions["toolResultArchive"],
@@ -4886,7 +4928,7 @@ export function buildPermissionMiddleware(
         signal,
         options.readApprovalFileChunk,
       );
-      approvalDiff = await computeApprovalDiff(
+      approvalDiff = await computeHostApprovalDiff(
         call.name,
         call.arguments,
         workDir,
@@ -4909,7 +4951,7 @@ export function buildPermissionMiddleware(
         snapshot: approvedSnapshot.snapshot,
       };
     } else {
-      approvalDiff = await computeApprovalDiff(
+      approvalDiff = await computeHostApprovalDiff(
         call.name,
         call.arguments,
         workDir,
@@ -4986,6 +5028,13 @@ export function buildPermissionMiddleware(
         workDir,
         settings: settings as PermissionRuntimeSettings,
         workspaceRoots,
+        grants: globalSessionPermissionGrants,
+        settingsPort: {
+          additionalDirectories: (target) => target.additionalDirectories,
+          setAdditionalDirectories: (target, directories) =>
+            setSessionAdditionalDirectories(target as SessionSettings, directories),
+          enableAutoEdits: (target) => setSessionPermissionMode(target as SessionSettings, "auto"),
+        },
         ...(picoHome !== undefined ? { picoHome } : {}),
       });
       if (safetyPath !== undefined && externalScope?.type === "directories") {
@@ -4999,6 +5048,14 @@ export function buildPermissionMiddleware(
             workDir,
             settings: settings as PermissionRuntimeSettings,
             workspaceRoots,
+            grants: globalSessionPermissionGrants,
+            settingsPort: {
+              additionalDirectories: (target) => target.additionalDirectories,
+              setAdditionalDirectories: (target, directories) =>
+                setSessionAdditionalDirectories(target as SessionSettings, directories),
+              enableAutoEdits: (target) =>
+                setSessionPermissionMode(target as SessionSettings, "auto"),
+            },
             ...(picoHome !== undefined ? { picoHome } : {}),
           },
         );

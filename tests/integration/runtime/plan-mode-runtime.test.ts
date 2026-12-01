@@ -24,7 +24,8 @@ import {
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { createSessionRuntime } from "@pico/pico-host/session-runtime";
 import { RuntimeEventStorePlanOperationConflictError } from "@pico/storage/runtime-event-store-contracts";
-import { SubmitPlanTool, UpdatePlanTool } from "@pico/pico-host/plan-tools";
+import { SubmitPlanTool, UpdatePlanTool } from "@pico/runtime/plan-tools";
+import type { ToolExecutionContext } from "@pico/pico-host/tool-registry-contract";
 import { buildDefaultToolRegistry } from "@pico/pico-host/default-registry";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import { initializeRuntimeEventOwner } from "../helpers/runtime-event-owner.js";
@@ -68,7 +69,7 @@ test("submit_plan persists a proposal and marks a machine-readable handoff", asy
     writeGuard: runtimeWriteGuard(store, "session-1"),
   });
   const handoff = new PlanHandoffController();
-  const tool = new SubmitPlanTool(
+  const tool = new SubmitPlanTool<ToolExecutionContext>(
     () => coordinator,
     handoff,
     "session-1",
@@ -98,7 +99,7 @@ test("submit_plan persists a proposal and marks a machine-readable handoff", asy
   assert.equal(handoff.hasPending(), true);
   assert.equal((await coordinator.project()).pendingProposal?.planId, output.planId);
   const repeated = JSON.parse(
-    await new SubmitPlanTool(
+    await new SubmitPlanTool<ToolExecutionContext>(
       () => coordinator,
       new PlanHandoffController(),
       "session-1",
@@ -123,7 +124,7 @@ test("submit_plan persists a proposal and marks a machine-readable handoff", asy
     feedback: "补充恢复步骤",
   });
   const revisedHandoff = new PlanHandoffController();
-  const revisedTool = new SubmitPlanTool(
+  const revisedTool = new SubmitPlanTool<ToolExecutionContext>(
     () => coordinator,
     revisedHandoff,
     "session-1",
@@ -197,7 +198,7 @@ test("update_plan derives stable scoped identities from toolCallId and commits c
     planId: "plan-update-retry",
     revision: 1,
   });
-  const tool = new UpdatePlanTool(() => coordinator, "plan-update-retry");
+  const tool = new UpdatePlanTool<ToolExecutionContext>(() => coordinator, "plan-update-retry");
   const explicitArgs = JSON.stringify({
     stepId: "step-1",
     status: "completed",

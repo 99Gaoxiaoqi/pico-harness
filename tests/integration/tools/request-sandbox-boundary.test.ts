@@ -4,8 +4,8 @@ import { buildDefaultToolRegistry } from "@pico/pico-host/default-registry";
 import {
   RequestSandboxBoundaryTool,
   type RequestSandboxBoundaryHandler,
-} from "@pico/pico-host/request-sandbox-boundary-tool";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+} from "@pico/runtime/request-sandbox-boundary";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import {
   NO_FILE_SIDE_EFFECTS,
   type ToolExecutionContext,
@@ -38,7 +38,7 @@ test("request_sandbox_boundary declares a strict, direct-only exclusive control 
   assert.equal(tool.nesting, "direct_only");
   assert.equal(tool.permissionCategory, "bounded_control");
   assert.equal(tool.readOnly, false);
-  assert.strictEqual(tool.fileSideEffects, NO_FILE_SIDE_EFFECTS);
+  assert.deepEqual(tool.fileSideEffects, NO_FILE_SIDE_EFFECTS);
   assert.deepEqual(tool.accesses(), ToolAccesses.all());
   assert.equal(registry.getExecutionSemantics(tool.name()), "exclusive_step");
   assert.equal(registry.getNesting(tool.name()), "direct_only");
@@ -84,7 +84,7 @@ test("request_sandbox_boundary declares a strict, direct-only exclusive control 
 test("request_sandbox_boundary validates and normalizes authority before invoking its handler", async () => {
   let captured:
     | {
-        expansion: Parameters<RequestSandboxBoundaryHandler>[0];
+        expansion: Parameters<RequestSandboxBoundaryHandler<ToolExecutionContext>>[0];
         justification: string;
         context: ToolExecutionContext | undefined;
       }
@@ -160,7 +160,7 @@ test("request_sandbox_boundary returns explicit denial but fails closed when una
   );
 
   await assert.rejects(
-    new RequestSandboxBoundaryTool().execute(JSON.stringify(VALID_INPUT)),
+    new RequestSandboxBoundaryTool<ToolExecutionContext>().execute(JSON.stringify(VALID_INPUT)),
     /is unavailable/u,
   );
 
@@ -243,7 +243,9 @@ test("default registry exposes request_sandbox_boundary only with host authority
     buildDefaultToolRegistry(process.cwd()).getTool("request_sandbox_boundary"),
     undefined,
   );
-  const handler: RequestSandboxBoundaryHandler = async () => ({ status: "noop" });
+  const handler: RequestSandboxBoundaryHandler<ToolExecutionContext> = async () => ({
+    status: "noop",
+  });
   assert.ok(
     buildDefaultToolRegistry(process.cwd(), { requestSandboxBoundaryHandler: handler }).getTool(
       "request_sandbox_boundary",

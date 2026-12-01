@@ -3,7 +3,8 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { SkillLoader, SkillViewTool } from "@pico/pico-host/product-skill-catalog";
+import { SkillLoader, SkillViewTool } from "../../../packages/pico-host/src/skill-catalog.js";
+import type { HookTrustAuthority } from "../../../packages/pico-host/src/hooks/trust/store.js";
 import { detectSandboxBackend } from "../../../packages/pico-host/src/process-sandbox/index.js";
 import { buildDefaultToolRegistry } from "../../../packages/pico-host/src/default-registry.js";
 import { WorkspaceRoots } from "@pico/pico-host/workspace-roots";
@@ -22,7 +23,7 @@ test("managed skill_view reads the discovered exact source in an isolated File W
     source,
     "---\nname: example\ndescription: Example\nhooks: {PreToolUse: []}\n---\nExact worker body\n",
   );
-  const loader = new SkillLoader(workspace, {
+  const loader = new SkillLoader<HookTrustAuthority>(workspace, {
     externalSources: [
       {
         id: "test-external",
@@ -95,7 +96,7 @@ test("managed registry exposes the isolated skill reader after catalog preparati
     join(skillDirectory, "SKILL.md"),
     "---\nname: example\ndescription: Example\n---\nVisible through the worker\n",
   );
-  const loader = new SkillLoader(workspace);
+  const loader = new SkillLoader<HookTrustAuthority>(workspace);
   await loader.loadAll();
   const roots = WorkspaceRoots.createSync(workspace);
   const registry = buildDefaultToolRegistry(workspace, {

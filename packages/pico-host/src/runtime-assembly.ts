@@ -15,7 +15,7 @@ import { CostTracker, type CostTrackerOptions } from "@pico/pico-host/cost-track
 import {
   PromptCachePrewarmCoordinator,
   withPromptCachePrewarm,
-} from "./product-prompt-cache-prewarm.js";
+} from "@pico/runtime/provider/prompt-cache-prewarm";
 
 /** Runtime-owned provider factory. Network configuration stays outside this assembly boundary. */
 export type RuntimeProviderFactory = (
@@ -200,9 +200,6 @@ function activeRouteModelRouter(
     routeId,
   );
 }
-
-/** @deprecated Billing-route projection now belongs to @pico/runtime. */
-export { billingRouteForProvider } from "@pico/runtime/provider-billing-route";
 
 /** Public model metadata is frozen by the tracker alongside the admitted request. */
 export function requestContextForProvider(

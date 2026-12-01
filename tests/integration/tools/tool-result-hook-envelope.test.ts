@@ -18,7 +18,7 @@ import type { LLMProvider } from "@pico/core";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import type { BaseTool } from "@pico/pico-host/tool-registry-contract";
 import { NO_FILE_SIDE_EFFECTS } from "@pico/pico-host/tool-registry-contract";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 test("HookService 包入口与旧入口共享 class identity", () => {
   assert.equal(HostHookService, HookService);

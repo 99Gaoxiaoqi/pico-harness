@@ -5,10 +5,13 @@ import {
   AGENT_OUTPUT_MAX_REFS,
   AGENT_OUTPUT_MAX_REF_BYTES,
   createAgentOutputTool,
-  type AgentOutputCommitPort,
-  type CommitAgentOutputInput,
-  type GraphOperatorActivationContext,
-} from "@pico/pico-host/agent-output-tool";
+} from "@pico/runtime/agent-output-tool";
+import type {
+  AgentOutputCommitPort,
+  CommitAgentOutputInput,
+  GraphOperatorActivationContext,
+} from "@pico/core/agent-output-contracts";
+import type { ToolExecutionContext } from "@pico/pico-host/tool-registry-contract";
 
 const ACTIVATION: GraphOperatorActivationContext = {
   kind: "graph_operator_activation",
@@ -35,7 +38,10 @@ function fixture(context: GraphOperatorActivationContext | null = ACTIVATION) {
   };
   return {
     commits,
-    tool: createAgentOutputTool({ getActivationContext: () => context ?? undefined, port }),
+    tool: createAgentOutputTool<ToolExecutionContext>({
+      getActivationContext: () => context ?? undefined,
+      port,
+    }),
   };
 }
 

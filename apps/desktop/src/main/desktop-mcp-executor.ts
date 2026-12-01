@@ -4,7 +4,8 @@ import {
   McpConnectionManager,
   type McpConnectionManagerOptions,
 } from "@pico/pico-host/mcp-connection-manager";
-import type { McpToolResult, McpServerConfig } from "@pico/pico-host/mcp-client-types";
+import type { McpToolResult } from "@pico/runtime-host/mcp-protocol";
+import type { McpServerConfig } from "@pico/pico-host";
 import type { UserMcpConfigStore } from "@pico/pico-host/user-mcp-config-store";
 import { isWithinRoot, type SandboxPolicy } from "@pico/pico-host/process-sandbox";
 

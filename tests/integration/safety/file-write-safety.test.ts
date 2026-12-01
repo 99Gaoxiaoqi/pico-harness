@@ -21,7 +21,8 @@ import {
   captureAtomicFilePrecondition,
   writeAtomicWorkspaceFile,
 } from "@pico/pico-host/atomic-workspace-file";
-import { EditFileTool, WriteFileTool } from "@pico/pico-host/product-tool-registry";
+import { EditFileTool } from "@pico/pico-host/edit-file-tool";
+import { WriteFileTool } from "@pico/pico-host/write-file-tool";
 
 const EDIT_FILE_MAX_BYTES = 16 * 1024 * 1024;
 const TEMPORARY_FILE_PREFIX = ".pico-write-";

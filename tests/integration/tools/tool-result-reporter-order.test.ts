@@ -30,7 +30,7 @@ import {
   type Registry,
   type ToolExecutionContext,
 } from "@pico/pico-host/tool-registry-contract";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 type PostToolHookEvent = "PostToolUse" | "PostToolUseFailure" | "PostToolBatch";
 

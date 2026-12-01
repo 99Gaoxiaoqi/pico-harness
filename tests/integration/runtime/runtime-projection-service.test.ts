@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import test from "node:test";
-import { computeCheckpointSourceDigest } from "@pico/runtime/runtime-compaction-checkpoint";
+import { computeCheckpointSourceDigest } from "@pico/core";
 import { RuntimeProjectionService } from "@pico/runtime/runtime-projection-service";
 import { SESSION_RUNTIME_STATE_VERSION } from "@pico/core/session-runtime-state";
 import {

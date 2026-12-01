@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { estimateCost, type BillingRoute, type CostStatus } from "@pico/runtime/pricing";
 import { LLMStatusError } from "@pico/core";
-import type { ProviderKind } from "@pico/pico-host/provider/factory";
+import type { ProviderKind } from "@pico/core";
 import type { LLMProvider, LLMProviderRequestOptions } from "@pico/core";
 import { toCanonicalUsage, type Message, type ToolDefinition } from "@pico/core";
 

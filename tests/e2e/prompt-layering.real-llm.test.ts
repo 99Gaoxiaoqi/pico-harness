@@ -11,7 +11,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { TodoStore } from "@pico/pico-host/product-todo-store";
+import { WorkspaceTodoStore as TodoStore } from "@pico/pico-host";
 
 test("real llm: TodoTool returns full snapshot after operation", async (context) => {
   const root = await mkdtemp(join(tmpdir(), "pico-layering-snapshot-"));

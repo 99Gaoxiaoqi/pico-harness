@@ -16,10 +16,8 @@ import {
   OPENCODE_FREE_PROVIDER,
   OPENCODE_FREE_ROUTE_ID,
 } from "../../fixtures/anonymous-provider.js";
-import {
-  credentialRefForProvider,
-  type CredentialVault,
-} from "@pico/pico-host/provider/credential-vault";
+import type { CredentialVault } from "@pico/pico-host/provider/credential-vault";
+import { credentialRefForProvider } from "@pico/core/provider-identity";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { CronService } from "@pico/runtime/cron-service";
 import { globalSessionManager } from "@pico/pico-host/session";

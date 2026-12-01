@@ -1,9 +1,6 @@
 import { AgentGraphWorkspaceResourceAuthority } from "@pico/pico-host/agent-graph-workspace-resource-authority";
 import { SqliteAgentGraphOutputLedger, agentOutputRuntimeEventId } from "@pico/runtime/agent-graph";
-import {
-  agentOutputFingerprint,
-  agentOutputIdempotencyKey,
-} from "@pico/pico-host/agent-output-tool";
+import { agentOutputFingerprint, agentOutputIdempotencyKey } from "@pico/runtime/agent-output-tool";
 import { SqliteAgentGraphControlStore } from "@pico/storage/sqlite/agent-graph-control-store";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import type { AgentGraphProfileSnapshot } from "@pico/core/agent-graph-contracts";

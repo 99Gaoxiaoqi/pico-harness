@@ -4,12 +4,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { createProvider, type ProviderKind } from "@pico/pico-host/provider/factory";
+import { createProvider } from "@pico/pico-host/provider/factory";
+import type { ProviderKind } from "@pico/core";
 import { resolveModelRouteCapabilities } from "@pico/runtime";
 import { ContextOverflowError, LLMStatusError, ModelCommunicationError } from "@pico/core";
 import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { Session } from "@pico/pico-host/session";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import type { Message } from "@pico/core";
 
 const usage = {

@@ -12,7 +12,7 @@ import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-ada
 import { RuntimeEventBoundaryInspector } from "../helpers/runtime-event-boundary-inspector.js";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { ToolCommitBoundaryError } from "@pico/pico-host/tool-registry-contract";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { WriteFileTool } from "@pico/pico-host/write-file-tool";
 
 async function scene(t: test.TestContext) {

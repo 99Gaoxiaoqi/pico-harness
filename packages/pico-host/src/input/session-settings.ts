@@ -1,4 +1,4 @@
-import type { ProviderKind } from "../provider/factory.js";
+import type { ProviderKind } from "@pico/core";
 import type { ModelRoute, ModelRouter } from "../provider/model-router.js";
 import { isValidThinkingEffort, type ThinkingEffort } from "@pico/runtime/provider/thinking";
 import { coordinateReasoningLevel } from "@pico/runtime";

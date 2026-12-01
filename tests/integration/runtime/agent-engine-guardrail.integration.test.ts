@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { Message } from "@pico/core";
 import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { Session } from "@pico/pico-host/session";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 test("AgentEngine 的护栏自身拒绝不重复记账且不派发", async (t) => {
   const session = new Session("guardrail-self-rejection", process.cwd(), {

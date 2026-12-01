@@ -7,7 +7,7 @@ import { wrapFullCompactionSummary } from "@pico/pico-host/product-full-compacto
 import { Session } from "@pico/pico-host/session";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { FULL_COMPACTION_SUMMARY_MARKER } from "@pico/core";
-import { computeCheckpointSourceDigest } from "@pico/runtime/runtime-compaction-checkpoint";
+import { computeCheckpointSourceDigest } from "@pico/core";
 
 const TEST_ROOT = process.env.PICO_TEST_TMPDIR ?? tmpdir();
 async function mkTestDir(prefix: string): Promise<string> {

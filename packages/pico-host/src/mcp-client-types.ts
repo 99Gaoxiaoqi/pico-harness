@@ -11,11 +11,6 @@ import type {
 import type { SandboxPolicy } from "./process-sandbox/index.js";
 import type { ToolExecutionContext } from "./tool-registry-contract.js";
 
-/** @deprecated MCP wire protocol types now live in @pico/runtime-host. */
-export * from "@pico/runtime-host/mcp-protocol";
-/** @deprecated MCP configuration types now live in @pico/pico-host. */
-export type { McpConfig, McpServerConfig } from "./mcp-config.js";
-
 /** Outer adapter options that bind generic MCP transport to Pico sandbox authority. */
 export interface McpClientOptions {
   elicitationHandler?: McpElicitationHandler;

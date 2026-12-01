@@ -2,10 +2,9 @@ import type { Message, ToolDefinition } from "@pico/core";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createProvider } from "@pico/pico-host/provider/factory";
-import {
-  createAgentOutputTool,
-  type CommitAgentOutputInput,
-} from "@pico/pico-host/agent-output-tool";
+import { createAgentOutputTool } from "@pico/runtime/agent-output-tool";
+import type { ToolExecutionContext } from "@pico/pico-host/tool-registry-contract";
+import type { CommitAgentOutputInput } from "@pico/core/agent-output-contracts";
 import { configuredUserDefaultRealModel } from "./real-llm-user-model.js";
 
 const realModelTest = process.env.RUN_LLM_E2E === "1" ? test : test.skip;
@@ -17,7 +16,7 @@ realModelTest(
     const model = await configuredUserDefaultRealModel();
     const provider = createProvider(model.provider, model.config);
     const commits: CommitAgentOutputInput[] = [];
-    const tool = createAgentOutputTool({
+    const tool = createAgentOutputTool<ToolExecutionContext>({
       getActivationContext: () => ({
         kind: "graph_operator_activation",
         graphId: "graph-test",

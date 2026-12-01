@@ -16,9 +16,6 @@ import { StorageOperationJournal } from "./operation-journal.js";
 export type CliSessionMode = "new" | "continue" | "resume" | "fork";
 export type { CliSessionSummary, CliSessionHistorySource } from "./session-summary.js";
 
-/** @deprecated Use the UI-neutral RuntimeSessionSelection from @pico/core. */
-export type CliSessionSelection = RuntimeSessionSelection;
-
 export interface ListCliSessionSummariesOptions {
   picoHome?: string;
 }
@@ -33,7 +30,7 @@ export interface ResolveCliSessionOptions {
 
 export async function resolveCliSession(
   options: ResolveCliSessionOptions,
-): Promise<CliSessionSelection> {
+): Promise<RuntimeSessionSelection> {
   assertSingleSessionMode(options);
 
   if (options.resumeSession) {

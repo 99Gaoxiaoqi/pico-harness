@@ -7,7 +7,7 @@ import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { Session } from "@pico/pico-host/session";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { NO_FILE_SIDE_EFFECTS, type BaseTool } from "@pico/pico-host/tool-registry-contract";
 import { type RuntimeCompactionCheckpointRun } from "@pico/runtime/runtime-compaction-checkpoint";
 import { SilentReporter } from "@pico/runtime/silent-reporter";

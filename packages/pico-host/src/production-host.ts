@@ -68,13 +68,15 @@ import { resolveTrustedEffectiveMcpSources } from "./effective-mcp-config.js";
 import { redactSensitiveText } from "@pico/runtime/sensitive-data-redaction";
 import { UserMcpConfigStore } from "./user-mcp-config-store.js";
 import {
-  assertCredentialRefMatchesProvider,
-  credentialRefForProvider,
   createPlatformCredentialVault,
-  normalizeProviderEndpoint,
-  parseProviderCredentialRef,
   type CredentialVault,
 } from "./provider/credential-vault.js";
+import {
+  assertCredentialRefMatchesProvider,
+  credentialRefForProvider,
+  normalizeProviderEndpoint,
+  parseProviderCredentialRef,
+} from "@pico/core/provider-identity";
 import { resolveModelRouteCapabilities } from "@pico/runtime";
 import { loadEffectiveModelRuntime } from "./provider/effective-model-runtime.js";
 import { logger } from "./logger.js";
@@ -143,7 +145,8 @@ import {
 import { ProviderAtomicMemoryModel } from "./atomic-memory-runtime.js";
 import { createProvider } from "./provider/factory.js";
 import { CostTracker } from "./cost-tracker.js";
-import { billingRouteForProvider, requestContextForProvider } from "./runtime-assembly.js";
+import { billingRouteForProvider } from "@pico/runtime/provider-billing-route";
+import { requestContextForProvider } from "./runtime-assembly.js";
 import { SqliteRuntimeControlStore } from "@pico/storage/sqlite/sqlite-runtime-control-store";
 
 export interface ProductionLocalDaemonHostOptions {

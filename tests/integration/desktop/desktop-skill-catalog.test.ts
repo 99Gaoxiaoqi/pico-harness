@@ -8,7 +8,7 @@ import {
   listDesktopUserSkills,
 } from "@pico/pico-host/desktop-resource-catalog";
 import type { PluginRuntimeSnapshot } from "@pico/pico-host/plugins/plugin-runtime-snapshot";
-import { SkillLoader } from "@pico/pico-host/product-skill-catalog";
+import { SkillLoader } from "@pico/pico-host/skill-catalog";
 import type { ExternalResourceCatalogSource } from "@pico/core/resource-catalog";
 import type { HookTrustAuthority } from "@pico/pico-host/hooks/trust/store";
 import { loadPicoProjectConfig } from "@pico/pico-host/input/pico-config";
@@ -577,7 +577,7 @@ function externalSkillSource(
 function externalSkillLoader(
   workspace: string,
   source: ExternalResourceCatalogSource<HookTrustAuthority>,
-): SkillLoader {
+): SkillLoader<HookTrustAuthority> {
   return new SkillLoader(workspace, {
     includeUserResources: false,
     includeClaudeProjectResources: false,

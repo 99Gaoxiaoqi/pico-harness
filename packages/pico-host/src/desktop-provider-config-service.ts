@@ -22,16 +22,18 @@ import {
   type UserConfigSnapshot,
 } from "./input/user-config-store.js";
 import {
-  assertCredentialRefMatchesProvider,
   createPlatformCredentialVault,
   CredentialNotFoundError,
-  credentialRefForProvider,
   importProviderCredential,
+  type CredentialVault,
+} from "./provider/credential-vault.js";
+import {
+  assertCredentialRefMatchesProvider,
+  credentialRefForProvider,
   normalizeProviderEndpoint,
   parseProviderCredentialRef,
   type CredentialRef,
-  type CredentialVault,
-} from "./provider/credential-vault.js";
+} from "@pico/core/provider-identity";
 import { resolveModelProtocol, type ModelProviderConfig } from "./provider/model-router.js";
 import { loadEffectiveModelRuntime } from "./provider/effective-model-runtime.js";
 import { createProvider } from "./provider/factory.js";

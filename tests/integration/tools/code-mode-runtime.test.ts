@@ -8,7 +8,7 @@ import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-ada
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { createCodeModeTool } from "@pico/pico-host/code-mode-tool";
 import type { CodeModeExecutionResult } from "@pico/pico-host/code-mode";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { ToolCommitBoundaryError, type BaseTool } from "@pico/pico-host/tool-registry-contract";
 import { ToolAccesses } from "@pico/runtime/tool-access";
 

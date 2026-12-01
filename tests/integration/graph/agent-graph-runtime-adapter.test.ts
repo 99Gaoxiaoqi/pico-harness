@@ -25,7 +25,7 @@ import type {
   AgentGraphRecordRefRecord,
   PutAgentGraphRecordRefInput,
 } from "@pico/core/agent-graph-store-contracts";
-import type { CommitAgentOutputInput } from "@pico/pico-host/agent-output-tool";
+import type { CommitAgentOutputInput } from "@pico/core/agent-output-contracts";
 import type { SessionManager } from "@pico/pico-host/session-manager";
 import type { AgentGraphResourceAuthorityPort } from "@pico/core/agent-graph-resource-contracts";
 

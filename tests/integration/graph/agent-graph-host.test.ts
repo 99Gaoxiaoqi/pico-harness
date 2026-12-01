@@ -19,12 +19,11 @@ import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { formatAgentGraphArtifactRef } from "@pico/runtime/agent-graph";
 import { WorkspaceTaskRuntime } from "@pico/pico-host/workspace-task-runtime";
 import { RUNTIME_EVENT_SCHEMA_VERSION } from "@pico/core";
-import {
-  agentOutputFingerprint,
-  agentOutputIdempotencyKey,
-  type CommitAgentOutputInput,
-  type GraphOperatorActivationContext,
-} from "@pico/pico-host/agent-output-tool";
+import { agentOutputFingerprint, agentOutputIdempotencyKey } from "@pico/runtime/agent-output-tool";
+import type {
+  CommitAgentOutputInput,
+  GraphOperatorActivationContext,
+} from "@pico/core/agent-output-contracts";
 import { SqliteSessionWorkbarRepository } from "@pico/storage";
 import { SqliteAgentGraphControlStore } from "@pico/storage/sqlite/agent-graph-control-store";
 import { withWorkspaceSqliteLease } from "@pico/storage";

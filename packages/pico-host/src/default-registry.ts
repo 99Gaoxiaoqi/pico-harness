@@ -2,12 +2,14 @@ import { DocumentTool } from "./document-tool.js";
 import { ViewImageTool } from "./view-image-tool.js";
 import { ArchiveReadTool } from "./archive-read-tool.js";
 import type { BoundToolResultArchiveReader } from "@pico/runtime/tool-result-archive";
-import { SkillLoader, SkillViewTool, type Skill } from "@pico/pico-host/product-skill-catalog";
-import { TodoStore } from "@pico/pico-host/product-todo-store";
+import { SkillLoader, SkillViewTool, type Skill } from "./skill-catalog.js";
+import { WorkspaceTodoStore } from "./workspace-todo-store.js";
+import type { HookTrustAuthority } from "@pico/pico-host/hooks/trust/store";
 import type { PlanHandoffController } from "@pico/runtime/plan-handoff";
 import { GoalManager } from "@pico/runtime/goal-manager";
 import { BackgroundManager } from "@pico/pico-host/background-manager";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry, type ToolRegistryDiagnostics } from "@pico/pico-host/tool-registry";
+import { sharedToolResourceAuthority } from "@pico/runtime/tool-resource-authority";
 import { TaskListTool, TaskOutputTool, TaskStopTool } from "@pico/runtime/background-task-tools";
 import { BashTool } from "@pico/pico-host/bash-tool";
 import { ReadFileTool } from "@pico/pico-host/read-file-tool";
@@ -22,7 +24,7 @@ import {
   SubmitPlanTool,
   UpdatePlanTool,
   type PlanCoordinatorFactory,
-} from "@pico/pico-host/plan-tools";
+} from "@pico/runtime/plan-tools";
 import { TodoTool } from "@pico/runtime/todo-tool";
 import {
   CreateGoalTool,
@@ -30,7 +32,7 @@ import {
   PauseGoalTool,
   ResumeGoalTool,
   ClearGoalTool,
-} from "@pico/pico-host/goal-tools";
+} from "@pico/runtime/goal-tools";
 import { FetchURLTool, WebSearchTool } from "@pico/pico-host/web-tools";
 import { ToolDisclosure } from "@pico/runtime/tool-disclosure";
 import { LoadToolsTool, SearchToolsTool } from "@pico/runtime/tool-discovery-tools";
@@ -44,15 +46,26 @@ import type { SandboxProfile } from "@pico/pico-host/process-sandbox";
 import { ExploreRepoTool } from "@pico/pico-host/explore-repo-tool";
 import { FileWorkerTool } from "./file-worker-tool.js";
 import { guardManagedHostRead } from "./managed-host-read-guard.js";
-import type { BaseTool } from "./tool-registry-contract.js";
+import type { BaseTool, ToolExecutionContext } from "./tool-registry-contract.js";
 import {
   createSessionTaskTools,
   type BoundSessionTaskAuthority,
-} from "@pico/pico-host/session-task-tools";
+} from "@pico/runtime/session-task-tools";
 import {
   RequestSandboxBoundaryTool,
   type RequestSandboxBoundaryHandler,
-} from "@pico/pico-host/request-sandbox-boundary-tool";
+} from "@pico/runtime/request-sandbox-boundary";
+
+const toolRegistryDiagnostics: ToolRegistryDiagnostics = {
+  info(contextOrMessage, message) {
+    if (typeof contextOrMessage === "string") logger.info(contextOrMessage);
+    else logger.info(contextOrMessage, message);
+  },
+  warn(contextOrMessage, message) {
+    if (typeof contextOrMessage === "string") logger.warn(contextOrMessage);
+    else logger.warn(contextOrMessage, message);
+  },
+};
 
 export interface DefaultProcessSandboxDescriptor {
   readonly profile: SandboxProfile;
@@ -103,7 +116,7 @@ export interface DefaultToolRegistryOptions {
    * 对标 GoalManager 注入范式,根治历史上 TodoTool/Composer 各 new 各的跨实例不可见 bug。
    * 未提供则内部 new(向后兼容,单实例场景仍可用)。
    */
-  todoStore?: TodoStore;
+  todoStore?: WorkspaceTodoStore;
   /**
    * 工具渐进披露状态机(ROADMAP 5.4)。
    * 注入后:额外注册 load_tools + search_tools 元工具。
@@ -122,7 +135,7 @@ export interface DefaultToolRegistryOptions {
   /** 仅在宿主提供结构化交互 UI 时注册 ask_user，避免无 UI 的运行永久等待。 */
   askUserHandler?: AskUserHandler;
   /** 只有宿主持有完整边界审批与应用事务时才暴露请求工具。 */
-  requestSandboxBoundaryHandler?: RequestSandboxBoundaryHandler;
+  requestSandboxBoundaryHandler?: RequestSandboxBoundaryHandler<ToolExecutionContext>;
   /** Plan/只读子代理可动态隐藏凭据文件；`full-access` 主会话保持完整读权。 */
   excludeSensitiveGrepFiles?: boolean | ((path: string | undefined) => boolean);
   /** 宿主启动后注入的 LSP / Repo Map 统一服务。 */
@@ -130,9 +143,9 @@ export interface DefaultToolRegistryOptions {
   /** Proves the session's read-only code worker matches the current managed boundary. */
   canRunManagedCodeIntelligence?: (generation: number) => boolean;
   /** Skill frontmatter hooks 只在当前 Agent run 激活。 */
-  activateSkillHooks?: (skill: Skill) => void | Promise<void>;
+  activateSkillHooks?: (skill: Skill<HookTrustAuthority>) => void | Promise<void>;
   /** 宿主冻结的统一 Skill Catalog（含受信 Plugin 来源）。 */
-  skillLoader?: SkillLoader;
+  skillLoader?: SkillLoader<HookTrustAuthority>;
   /** Plan 模式的 durable coordinator 与 run-scoped handoff latch。 */
   plan?: {
     coordinator: PlanCoordinatorFactory;
@@ -176,7 +189,7 @@ export function buildDefaultToolRegistry(
     onToolGroupLoaded,
   } = options;
   const roots = workspaceRoots ?? WorkspaceRoots.createSync(workDir);
-  const registry = new ToolRegistry();
+  const registry = new ToolRegistry(sharedToolResourceAuthority, toolRegistryDiagnostics);
   const fileTool = (tool: BaseTool): BaseTool =>
     processSandbox
       ? new FileWorkerTool(tool, {
@@ -276,11 +289,23 @@ export function buildDefaultToolRegistry(
   registry.register(new TaskOutputTool(backgroundManager));
   registry.register(new TaskStopTool(backgroundManager));
   if (sessionTasks) {
-    for (const tool of createSessionTaskTools(sessionTasks)) registry.register(tool);
+    for (const tool of createSessionTaskTools({
+      ...sessionTasks,
+      onObserverError:
+        sessionTasks.onObserverError ??
+        (({ sessionId, revision, error }) => {
+          logger.warn(
+            { sessionId, revision, error: String(error) },
+            "[SessionTasks] resource_changed 通知失败",
+          );
+        }),
+    })) {
+      registry.register(tool);
+    }
   }
   registry.register(
     new SkillViewTool(
-      skillLoader ?? new SkillLoader(workDir),
+      skillLoader ?? new SkillLoader<HookTrustAuthority>(workDir, { logger }),
       activateSkillHooks,
       processSandbox
         ? {
@@ -339,15 +364,20 @@ export function buildDefaultToolRegistry(
   );
   // TodoTool 持有 host 注入的 TodoStore 单例,与 PromptComposer 共享同一实例。
   // 未注入时降级为内部 new,保持向后兼容(单实例场景不受跨实例 bug 影响)。
-  registry.register(new TodoTool(todoStore ?? new TodoStore(workDir)));
+  registry.register(new TodoTool(todoStore ?? new WorkspaceTodoStore(workDir, {}, logger)));
   if (plan) {
     if (plan.mode === "planning") {
       registry.register(
-        new SubmitPlanTool(plan.coordinator, plan.handoff, plan.sessionId, plan.runId),
+        new SubmitPlanTool<ToolExecutionContext>(
+          plan.coordinator,
+          plan.handoff,
+          plan.sessionId,
+          plan.runId,
+        ),
       );
     } else {
       if (!plan.planId) throw new Error("Execution plan registry requires planId");
-      registry.register(new UpdatePlanTool(plan.coordinator, plan.planId));
+      registry.register(new UpdatePlanTool<ToolExecutionContext>(plan.coordinator, plan.planId));
       registry.register(new CancelPlanTool(plan.coordinator, plan.planId));
     }
   }
@@ -364,7 +394,9 @@ export function buildDefaultToolRegistry(
   }
   if (askUserHandler) registerAskUserTool(registry, askUserHandler);
   if (requestSandboxBoundaryHandler) {
-    registry.register(new RequestSandboxBoundaryTool(requestSandboxBoundaryHandler));
+    registry.register(
+      new RequestSandboxBoundaryTool<ToolExecutionContext>(requestSandboxBoundaryHandler),
+    );
   }
   registry.register(new FetchURLTool());
   registry.register(new WebSearchTool(env));

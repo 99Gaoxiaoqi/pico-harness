@@ -3,7 +3,7 @@ import { after, test } from "node:test";
 import { CodeCellAdmission, codeCellAdmissionFor } from "@pico/runtime/code-cell-admission";
 import { createCodeModeTool } from "@pico/pico-host/code-mode-tool";
 import type { CodeModeExecutionResult } from "@pico/pico-host/code-mode";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import type { ToolExecutionContext } from "@pico/pico-host/tool-registry-contract";
 import { ToolAccesses } from "@pico/runtime/tool-access";
 import { experimental_setMaxWorkers } from "@ai-sdk/code-mode";

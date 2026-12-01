@@ -37,7 +37,7 @@ import { createIsolatedPicoConfig } from "@pico/pico-host/input/pico-config";
 import { McpConnectionManager } from "@pico/pico-host/mcp-connection-manager";
 import type { McpClient } from "@pico/pico-host/mcp-client-types";
 import { BashTool } from "@pico/pico-host/bash-tool";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { WorkspaceRoots } from "@pico/pico-host/workspace-roots";
 
 test("process sandbox 包入口与旧入口共享运行时身份", () => {

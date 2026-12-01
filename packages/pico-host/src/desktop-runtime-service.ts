@@ -66,14 +66,19 @@ import {
 } from "./input/session-settings.js";
 import { loadPicoProjectConfig } from "./input/pico-config.js";
 import type { EffectiveConfigResolver } from "./input/effective-config.js";
-import type { UserConfigStore } from "./input/user-config-store.js";
+import type { PicoUserConfig, UserConfigStore } from "./input/user-config-store.js";
+import {
+  UserConfigLockTimeoutError,
+  UserConfigRevisionConflictError,
+} from "./input/user-config-store.js";
 import { renderAgentDispatchPrompt } from "./input/agent-activation.js";
 import { renderSkillActivation } from "./input/skill-activation.js";
 import { initializeProjectEntrypoints } from "./input/project-initializer.js";
 import { CostTracker } from "./cost-tracker.js";
 import { logger } from "./logger.js";
 import { summarizeCacheEffectiveness } from "@pico/runtime/cache-effectiveness";
-import { createProvider, type ProviderKind } from "./provider/factory.js";
+import { createProvider } from "./provider/factory.js";
+import type { ProviderKind } from "@pico/core";
 import { type ModelRoute, type ModelRouter } from "./provider/model-router.js";
 import {
   loadEffectiveModelRuntime,
@@ -166,7 +171,7 @@ import {
   createConfiguredSubagentCatalog,
   type ConfiguredSubagentCatalog,
 } from "./configured-subagent-catalog.js";
-import { DesktopSubagentSettingsService } from "./product-desktop-subagent-settings-service.js";
+import { DesktopSubagentSettingsService } from "./desktop-subagent-settings-service.js";
 import { listSubagentConnections } from "./subagent-connections.js";
 import { createDesktopCatalogRequestHandlers } from "./desktop-catalog-request-handlers.js";
 import { createDesktopAutomationRequestHandlers } from "./product-desktop-automation-request-handlers.js";
@@ -353,7 +358,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   private readonly providerFactory: typeof createProvider;
   private readonly userMcpConfigStore: UserMcpConfigStore;
   private readonly providerConfig: DesktopProviderConfigService;
-  private readonly subagentSettings: DesktopSubagentSettingsService;
+  private readonly subagentSettings: DesktopSubagentSettingsService<PicoUserConfig>;
   private readonly configuredSubagentCatalog: ConfiguredSubagentCatalog;
   private readonly createSessionId: () => string;
   private readonly now: () => number;
@@ -512,10 +517,14 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       getConnections: getSubagentConnections,
     });
     this.subagentSettings = new DesktopSubagentSettingsService({
-      userConfigStore: this.providerConfig.userConfigStore,
+      configStore: this.providerConfig.userConfigStore,
       revisionTokenKey: this.userConfigRevisionTokenKey,
       getConnections: getSubagentConnections,
       onUpdated: (revision) => this.publishCapabilityConfigUpdated("subagents", revision),
+      isRevisionConflictError: (error) => error instanceof UserConfigRevisionConflictError,
+      isWriteLockedError: (error) => error instanceof UserConfigLockTimeoutError,
+      onNotificationError: (error) =>
+        logger.warn({ err: error }, "Subagent presets committed but refresh notification failed"),
     });
     this.goalCoordinator = new GoalContinuationCoordinator({
       withSession: (workspace, sessionId, work) => this.withGoalSession(workspace, sessionId, work),

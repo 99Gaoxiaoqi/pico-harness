@@ -10,10 +10,7 @@ import {
   UserConfigStore,
   type PicoUserConfig,
 } from "@pico/pico-host/input/user-config-store";
-import {
-  credentialRefForProvider,
-  parseProviderCredentialRef,
-} from "@pico/pico-host/provider/credential-vault";
+import { credentialRefForProvider, parseProviderCredentialRef } from "@pico/core/provider-identity";
 import {
   ProviderOperationLockTimeoutError,
   ProviderOperationJournal,

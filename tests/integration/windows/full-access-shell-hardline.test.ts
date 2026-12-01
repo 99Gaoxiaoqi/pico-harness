@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { classifyHardlineCommand } from "@pico/pico-host/global-approval-manager";
+import { classifyHardlineCommand } from "@pico/runtime/approval-policy";
 import { classifyPowerShellCommand } from "@pico/runtime/powershell-safety";
 import {
   hasSupportedHostShell,

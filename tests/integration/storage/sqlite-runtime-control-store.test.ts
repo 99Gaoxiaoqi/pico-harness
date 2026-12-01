@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { credentialRefForProvider } from "@pico/pico-host/provider/credential-vault";
+import { credentialRefForProvider } from "@pico/core/provider-identity";
 import { operationalDatabasePath, openOperationalDatabaseReadOnly } from "@pico/storage";
 import {
   RuntimeConflictError,

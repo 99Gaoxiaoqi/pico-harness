@@ -9,7 +9,7 @@ import { AgentEngine as CompatibilityAgentEngine } from "@pico/pico-host/agent-e
 import { AgentEngine as RuntimeAgentEngine } from "@pico/runtime/agent-engine";
 import { Session } from "@pico/pico-host/session";
 import type { LLMProvider } from "@pico/core";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 test("AgentEngine still rejects a live same-Session re-entrant run", async () => {
   assert.equal(CompatibilityAgentEngine, AgentEngine);

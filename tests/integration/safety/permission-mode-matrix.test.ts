@@ -6,7 +6,7 @@ import { buildPermissionMiddleware } from "@pico/pico-host/agent-runtime";
 import type { ToolCall } from "@pico/core";
 import { BashTool } from "@pico/pico-host/bash-tool";
 import { EditFileTool } from "@pico/pico-host/edit-file-tool";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import type { ToolPermissionCategory } from "@pico/pico-host/tool-registry-contract";
 import { WebSearchTool } from "@pico/pico-host/web-tools";
 import { WriteFileTool } from "@pico/pico-host/write-file-tool";

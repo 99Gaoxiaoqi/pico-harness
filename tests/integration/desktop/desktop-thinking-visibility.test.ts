@@ -13,7 +13,7 @@ import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { Session } from "@pico/pico-host/session";
 import { createCanonicalTranscriptToolStart } from "@pico/core/transcript-tool-start";
 import { createToolResultEnvelope } from "@pico/core";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 test("Desktop run announces model inference before a provider without reasoning content", async (context) => {
   const events: Array<{

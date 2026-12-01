@@ -13,7 +13,7 @@ import type { SessionRuntime } from "@pico/pico-host/session-runtime";
 import { RuntimeRunExecutor } from "@pico/pico-host/product-runtime-run-executor";
 import { currentRuntimeRun, RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { createCodeModeTool } from "@pico/pico-host/code-mode-tool";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import {
   NO_FILE_SIDE_EFFECTS,
   ToolCommitBoundaryError,

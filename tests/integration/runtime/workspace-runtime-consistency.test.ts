@@ -9,7 +9,7 @@ import { resolveWorkspaceTopLevel, resolveGitBranch } from "@pico/pico-host/work
 import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registration";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import type { WorkspaceTaskRuntime } from "@pico/pico-host/workspace-task-runtime";
-import { credentialRefForProvider } from "@pico/pico-host/provider/credential-vault";
+import { credentialRefForProvider } from "@pico/core/provider-identity";
 import { SqliteRuntimeControlStore } from "@pico/storage/sqlite/sqlite-runtime-control-store";
 import { openOperationalDatabaseForBindingRepairSync } from "@pico/storage";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";

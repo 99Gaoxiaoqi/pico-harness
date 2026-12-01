@@ -16,7 +16,7 @@ import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-ada
 import { HookService } from "@pico/pico-host/hooks/service";
 import { FullCompactor } from "@pico/pico-host/product-full-compactor";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { Session } from "@pico/pico-host/session";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
 

@@ -3,10 +3,9 @@ import type { PicoUserConfig, UserModelProviderConfig } from "../input/user-conf
 import {
   createPlatformCredentialVault,
   CredentialNotFoundError,
-  credentialRefForProvider,
-  normalizeProviderEndpoint,
   type CredentialVault,
 } from "./credential-vault.js";
+import { credentialRefForProvider, normalizeProviderEndpoint } from "@pico/core/provider-identity";
 import {
   loadModelRouter,
   type ModelProviderConfig,

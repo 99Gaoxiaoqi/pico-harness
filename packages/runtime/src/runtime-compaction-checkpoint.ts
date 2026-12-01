@@ -10,12 +10,7 @@ import {
   type CompactionEvidenceResolver,
 } from "./compaction-handoff-evidence.js";
 import { randomUUID } from "node:crypto";
-import {
-  CONTENT_DIGEST_V1_PREFIX,
-  computeCheckpointSourceDigest,
-  type CheckpointDigestEntry,
-  type RuntimeMemoryExtractionBoundary,
-} from "@pico/core";
+import { computeCheckpointSourceDigest, type RuntimeMemoryExtractionBoundary } from "@pico/core";
 import type {
   FullCompactionPreview,
   FullCompactionRequest,
@@ -28,10 +23,6 @@ import type {
   RuntimeHistoryEntry,
   RuntimeLastCompactionCheckpoint,
 } from "./runtime-port-contract.js";
-
-/** @deprecated checkpoint 内容摘要契约已移至 @pico/core。 */
-export { CONTENT_DIGEST_V1_PREFIX, computeCheckpointSourceDigest };
-export type { CheckpointDigestEntry };
 
 /** Host-provided observability; Runtime does not depend on a logging implementation. */
 export interface RuntimeCompactionCheckpointLogger {

@@ -22,7 +22,7 @@ import {
 } from "@pico/protocol";
 import type { PluginRuntimeSnapshotRegistry } from "./plugins/plugin-runtime-snapshot-registry.js";
 import type { WorkspaceTrustStore } from "./workspace-trust.js";
-import type { McpServerConfig } from "./mcp-client-types.js";
+import type { McpServerConfig } from "./mcp-config.js";
 import {
   resolveTrustedEffectiveMcpSources,
   userMcpDefinitions,

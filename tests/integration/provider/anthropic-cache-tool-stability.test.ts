@@ -10,7 +10,7 @@ import { Session } from "@pico/pico-host/session";
 import { AiSdkProvider } from "@pico/pico-host/provider/ai-sdk-provider";
 import type { BaseTool } from "@pico/pico-host/tool-registry-contract";
 import { ToolDisclosure } from "@pico/runtime/tool-disclosure";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 interface CacheMarked {
   cache_control?: { type: string };

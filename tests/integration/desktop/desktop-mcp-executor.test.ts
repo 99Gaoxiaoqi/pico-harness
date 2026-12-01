@@ -8,7 +8,8 @@ import {
   type DesktopMcpExecutorOptions,
 } from "../../../apps/desktop/src/main/desktop-mcp-executor.js";
 import { DesktopMcpCallTool } from "../../../packages/pico-host/src/desktop-mcp-call-tool.js";
-import type { McpClient, McpServerConfig } from "@pico/pico-host/mcp-client-types";
+import type { McpClient } from "@pico/pico-host/mcp-client-types";
+import type { McpServerConfig } from "@pico/pico-host";
 import { createSandboxPolicy } from "@pico/pico-host/process-sandbox";
 
 const echoTool = { name: "echo", description: "echo", inputSchema: { type: "object" } };

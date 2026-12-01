@@ -7,12 +7,13 @@ import type { LLMProvider, Message, PersistedGoalManagerSnapshot } from "@pico/c
 import { createRuntimeRequest } from "@pico/protocol";
 import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { CostTracker } from "@pico/pico-host/cost-tracker";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import { BashTool } from "@pico/pico-host/bash-tool";
 import { WriteFileTool } from "@pico/pico-host/write-file-tool";
 import type { GoalEvidenceContext } from "@pico/runtime/goal-evaluator";
-import { CreateGoalTool } from "@pico/pico-host/goal-tools";
-import { SubmitPlanTool } from "@pico/pico-host/plan-tools";
+import { CreateGoalTool } from "@pico/runtime/goal-tools";
+import { SubmitPlanTool } from "@pico/runtime/plan-tools";
+import type { ToolExecutionContext } from "@pico/pico-host/tool-registry-contract";
 import { PlanHandoffController } from "@pico/runtime/plan-handoff";
 import { PlanCoordinator } from "@pico/runtime/plan-coordinator";
 import { currentRuntimeRun } from "@pico/runtime/runtime-run";
@@ -124,7 +125,12 @@ async function fixture(
         };
         if (options.plan)
           registry.register(
-            new SubmitPlanTool(coordinator, handoff, session.id, () => currentRuntimeRun()!.runId),
+            new SubmitPlanTool<ToolExecutionContext>(
+              coordinator,
+              handoff,
+              session.id,
+              () => currentRuntimeRun()!.runId,
+            ),
           );
         const provider = new CostTracker(
           {

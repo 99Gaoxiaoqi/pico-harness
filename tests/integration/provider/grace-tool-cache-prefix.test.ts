@@ -13,7 +13,7 @@ import { createRawProvider } from "@pico/pico-host/provider/factory";
 import type { LLMProvider, LLMProviderRequestOptions } from "@pico/core";
 import { resolveModelRouteCapabilities } from "@pico/runtime";
 import type { Message, ToolDefinition } from "@pico/core";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 
 interface CacheMarked {
   cache_control?: { type: string };

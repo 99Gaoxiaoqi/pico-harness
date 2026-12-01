@@ -11,7 +11,7 @@ import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-ada
 import { currentRuntimeRun, RuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { createCodeModeTool } from "@pico/pico-host/code-mode-tool";
 import { ToolCommitBoundaryError } from "@pico/pico-host/tool-registry-contract";
-import { ToolRegistry } from "@pico/pico-host/product-tool-registry";
+import { ToolRegistry } from "@pico/pico-host/tool-registry";
 import {
   buildToolArgumentAudit,
   MAX_TOOL_ARGUMENT_AUDIT_BYTES,

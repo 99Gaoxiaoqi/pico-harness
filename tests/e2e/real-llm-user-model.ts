@@ -6,7 +6,7 @@ import {
   type EffectiveModelRuntime,
 } from "@pico/pico-host/provider/effective-model-runtime";
 import type { ProviderConfig } from "@pico/runtime/provider-config";
-import type { ProviderKind } from "@pico/pico-host/provider/factory";
+import type { ProviderKind } from "@pico/core";
 import type { ModelRoute } from "@pico/pico-host/provider/model-router";
 
 export interface RealModel {
