@@ -430,6 +430,11 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### GOV-22 Renderer store phase C：记忆/经验/用量
 
+- **状态**：✅ 已完成（`gov/w3-store-phase-c`）。`runtime.ts` 3,074→2,242 行；记忆
+  列表/分页/冲突/设置加载移入 `useMemoryActions.ts`，任务经验查询/审核/反馈与经验使用
+  记录移入 `useExperienceActions.ts`，用量查询移入 `useUsageActions.ts`；纯合并/版本
+  选择器收敛到 `memory-selectors.ts`。`RuntimeActions` 通过 domain 接口组合，对外字段
+  不变；新增选择器测试与行数预算下降（≤2,300）。
 - **涉及**：`runtime.ts`、`useTaskExperience.ts`、`useExperienceLedger.ts`、`memory-scope.ts`、`usage/`、`TaskExperiencePanel.tsx`、`MemoryPage.tsx`。
 - **原则**：P5、P3。
 - **现状**：记忆/经验/用量加载、revision、反馈、分页与错误处理在 store 内；面板组件另持本地状态；近期经验采集治理已改变后台续跑语义，UI 仍需跟随。

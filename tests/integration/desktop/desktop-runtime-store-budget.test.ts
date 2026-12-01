@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-/** GOV-21 phase B baseline: shrink only as later phases extract more domains. */
-const RUNTIME_STORE_LINE_BUDGET = 3_150;
+/** GOV-22 phase C baseline: shrink only as later phases extract more domains. */
+const RUNTIME_STORE_LINE_BUDGET = 2_300;
 
 async function rendererSource(fileName: string): Promise<string> {
   return readFile(
@@ -25,6 +25,9 @@ test("runtime store stays a composition layer within its line budget", async () 
   assert.match(source, /useSessionCatalog\(/u);
   assert.match(source, /useRuntimeConnection\(/u);
   assert.match(source, /useConversationStream\(/u);
+  assert.match(source, /useMemoryActions\(/u);
+  assert.match(source, /useExperienceActions\(/u);
+  assert.match(source, /useUsageActions\(/u);
   // Domain actions must not be re-inlined into the store composition layer.
   for (const inlined of [
     "async sendMessage(",
@@ -38,6 +41,15 @@ test("runtime store stays a composition layer within its line budget", async () 
     "const loadConversation = useCallback",
     "const loadWorkspaceIndex = useCallback",
     "const bootstrap = useCallback",
+    "async queryUsage(",
+    "async queryMemoryScope(",
+    "async updateMemoryItem(",
+    "async deleteMemoryItem(",
+    "async updateUserMemorySettings(",
+    "async queryTaskExperiences(",
+    "async reviewTaskExperience(",
+    "async queryExperienceUses(",
+    "const loadMemory = useCallback",
   ])
     assert.ok(!source.includes(inlined), `${inlined.slice(0, -1)} 应留在域 hook 中`);
 });

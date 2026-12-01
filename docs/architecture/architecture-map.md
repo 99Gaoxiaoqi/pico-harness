@@ -320,11 +320,13 @@ TUI 不装配 Agent 内核；`architecture-invariants.test.ts` 的 D14 锁定这
    Transcript 类型等；详见 [`duplication-inventory.md`](./duplication-inventory.md)。
 4. **门禁存在覆盖缺口**：cycle 检查只解析相对 import，`@pico/<同包>` 自引用边不可见；
    当前因此隐藏 2 个真实值循环；apps 未纳入包层门禁。
-5. **桌面 Renderer 由单 store 走向域组合（GOV-20/21）**：`runtime.ts` 3,074 行，仅保留
+5. **桌面 Renderer 由单 store 走向域组合（GOV-20/21/22）**：`runtime.ts` 2,242 行，仅保留
    连接相位消费、数据/错误与域编排；pending-send/文件（`usePendingSendActions.ts`）、
    Provider/config（`useProviderActions.ts`）、工作区/会话加载（`useSessionCatalog.ts`）、
-   连接引导（`useRuntimeConnection.ts`）与事件订阅（`useConversationStream.ts`，fold 在
-   `runtime-notification.ts`）已移出；44 个 hooks 与 17 个消费模块的对外字段保持不变。
+   连接引导（`useRuntimeConnection.ts`）、事件订阅（`useConversationStream.ts`，fold 在
+   `runtime-notification.ts`）与记忆/经验/用量（`useMemoryActions.ts`、
+   `useExperienceActions.ts`、`useUsageActions.ts`，选择器在 `memory-selectors.ts`）已移出；
+   44 个 hooks 与 17 个消费模块的对外字段保持不变。
    `ConversationPage.tsx` 2,134 行；设计系统原语集中在 `ui/primitives.tsx`
    （Button/IconButton/TextField/TextArea/Select/Switch/Checkbox），产品组合仍按域放置
    （`components.tsx` 的 CapabilityList/WorkspaceMode\*）。
