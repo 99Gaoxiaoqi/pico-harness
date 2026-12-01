@@ -1,4 +1,4 @@
-import { Button } from "../components.js";
+import { Button } from "../ui/primitives.js";
 import { CircleAlert, Link, TerminalSquare } from "lucide-react";
 import { TerminalOutputView } from "./TerminalOutputView.js";
 

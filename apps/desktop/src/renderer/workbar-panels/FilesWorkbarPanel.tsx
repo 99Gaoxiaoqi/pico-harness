@@ -1,6 +1,6 @@
 import { formatBytes } from "@pico/core/text";
 import { DropdownMenu, DropdownMenuItem } from "@astryxdesign/core/DropdownMenu";
-import { IconButton, Button } from "../components.js";
+import { Button, IconButton } from "../ui/primitives.js";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,

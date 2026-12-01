@@ -1,5 +1,5 @@
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
-import { TextField, SelectField } from "../ui-controls.js";
+import { TextField, SelectField } from "../ui/primitives.js";
 import { isTerminalRunStatus } from "@pico/protocol";
 import { FileCode2, FileDiff, History, RefreshCw, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -9,7 +9,8 @@ import {
   type PersistedReviewOperation,
 } from "../review-operation-storage.js";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Button, EmptyState, InlineNotice } from "../components.js";
+import { Button } from "../ui/primitives.js";
+import { EmptyState, InlineNotice } from "../components.js";
 import type { ConversationItemView } from "../conversation/types.js";
 import type { ChangeView } from "../model.js";
 import { useRuntime } from "../runtime-context.js";

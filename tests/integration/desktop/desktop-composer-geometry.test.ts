@@ -107,7 +107,7 @@ import './apps/desktop/src/renderer/conversation/conversation.css';
 import './apps/desktop/src/renderer/conversation/astryx-chat.css';
 import { ConversationComposer } from './apps/desktop/src/renderer/conversation/ConversationComposer.tsx';
 import { ConversationSurface } from './apps/desktop/src/renderer/conversation/ConversationSurface.tsx';
-import { SelectField } from './apps/desktop/src/renderer/ui-controls.tsx';
+import { SelectField } from './apps/desktop/src/renderer/ui/primitives.tsx';
 import { PicoTheme } from './apps/desktop/src/renderer/astryx-provider.tsx';
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const check=(value,message)=>{if(!value)throw new Error(message)};

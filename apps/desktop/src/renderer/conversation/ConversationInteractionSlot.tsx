@@ -1,5 +1,5 @@
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
-import { TextAreaField } from "../ui-controls.js";
+import { TextAreaField } from "../ui/primitives.js";
 import { GitBranch, ShieldAlert, Square } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ApprovalDetails, approvalActionTitle, approvalScopeLabel } from "../ApprovalDetails.js";

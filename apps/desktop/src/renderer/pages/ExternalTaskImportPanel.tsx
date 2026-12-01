@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import type { RuntimeParams } from "@pico/protocol";
-import { Button, EmptyState, InlineNotice } from "../components.js";
-import { SelectField, TextField } from "../ui-controls.js";
+import { EmptyState, InlineNotice } from "../components.js";
+import { Button, SelectField, TextField } from "../ui/primitives.js";
 import { formatRelative } from "../view-format.js";
 import { useRuntime } from "../runtime-context.js";
 

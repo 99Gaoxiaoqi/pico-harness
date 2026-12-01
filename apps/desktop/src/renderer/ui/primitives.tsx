@@ -1,10 +1,24 @@
-import { TextInput, type TextInputProps } from "@astryxdesign/core/TextInput";
-import { TextArea } from "@astryxdesign/core/TextArea";
+import { Button as AstryxButton } from "@astryxdesign/core/Button";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { Selector, type SelectorOptionType } from "@astryxdesign/core/Selector";
 import { Switch } from "@astryxdesign/core/Switch";
-import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
-import type { ComponentProps, CSSProperties } from "react";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput, type TextInputProps } from "@astryxdesign/core/TextInput";
+import {
+  Children,
+  isValidElement,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
+/**
+ * Design-system primitives: the only place that adapts Astryx controls to the
+ * product's prop shape. Pages and product components render these, never the
+ * raw `@astryxdesign/core` inputs, so token and size decisions stay in one file.
+ */
+
+type AstryxButtonProps = ComponentProps<typeof AstryxButton>;
 type TextAreaProps = ComponentProps<typeof TextArea>;
 type SelectorProps = {
   readonly className?: string | undefined;
@@ -19,6 +33,65 @@ type CheckboxInputProps = ComponentProps<typeof CheckboxInput>;
 /** Astryx props are exact-optional; drop absent native props instead of forwarding undefined. */
 const withoutUndefined = <T,>(props: object): T =>
   Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as T;
+
+export function IconButton({
+  label,
+  children,
+  disabled,
+  className = "icon-button",
+  ...props
+}: ComponentProps<"button"> & { readonly label: string }) {
+  return (
+    <AstryxButton
+      {...withoutUndefined<AstryxButtonProps>(props)}
+      type={props.type ?? "button"}
+      label={label}
+      className={className}
+      variant="ghost"
+      isIconOnly
+      icon={children}
+      isDisabled={disabled ?? false}
+      tooltip={label}
+    />
+  );
+}
+
+export function Button({
+  variant = "secondary",
+  className = "",
+  children,
+  disabled,
+  ...props
+}: ComponentProps<"button"> & {
+  readonly variant?: "primary" | "secondary" | "quiet" | "danger";
+}) {
+  return (
+    <AstryxButton
+      {...withoutUndefined<AstryxButtonProps>(props)}
+      type={props.type ?? "button"}
+      label={props["aria-label"] ?? nodeLabel(children) ?? props.title ?? "操作"}
+      variant={variant === "quiet" ? "ghost" : variant === "danger" ? "destructive" : variant}
+      isDisabled={disabled ?? false}
+      size="lg"
+      className={`button button--${variant} ${className}`.trim()}
+    >
+      {children}
+    </AstryxButton>
+  );
+}
+
+function nodeLabel(children: ReactNode): string | undefined {
+  const text = Children.toArray(children)
+    .map((child) => {
+      if (typeof child === "string" || typeof child === "number") return String(child);
+      return isValidElement<{ children?: ReactNode }>(child)
+        ? (nodeLabel(child.props.children) ?? "")
+        : "";
+    })
+    .join("")
+    .trim();
+  return text || undefined;
+}
 
 interface FieldBase {
   readonly label: string;

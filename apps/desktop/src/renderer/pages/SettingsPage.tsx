@@ -1,8 +1,9 @@
-import { SelectField, SwitchField } from "../ui-controls.js";
+import { SelectField, SwitchField } from "../ui/primitives.js";
 import { AlertTriangle, CheckCircle2, Folder, FolderGit2, Plus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Button, InlineNotice, StatusPill, WorkspaceModeBadge } from "../components.js";
+import { Button } from "../ui/primitives.js";
+import { InlineNotice, StatusPill, WorkspaceModeBadge } from "../components.js";
 import { requestConfirm } from "../confirm-dialog.js";
 import { useRuntime } from "../runtime-context.js";
 import type { DesktopDiagnosticReport } from "../runtime.js";

@@ -30,8 +30,8 @@
 | DEV-19 | 配置   | 104 处直接 `process.env`，约 45 个键，无 schema/allowlist                                                                                  | 中     | GOV-28                      |
 | DEV-20 | 配置   | 8 个版本化 JSON Store 各自实现版本/锁/原子写                                                                                               | 中     | GOV-11                      |
 | DEV-21 | 工具链 | 已治理：统一根 `tsconfig.base.json`，严格开关禁止子配置重复                                                                                | 中     | GOV-04                      |
-| DEV-22 | UI     | 622 个硬编码颜色、16 个 `!important`、35 个 CSS 文件；无 token 门禁                                                                        | 中     | GOV-23                      |
-| DEV-23 | UI     | `components.tsx`（入度 35）与 `ui-controls.tsx`（24）是 UI 抓包模块                                                                        | 中     | GOV-23                      |
+| DEV-22 | UI     | 已治理（GOV-23）：手写十六进制 353→188（其中 90 为基线）；`!important` 16→15 且全部注明 Astryx 覆盖；`check-renderer-styles` 门禁          | 中     | GOV-23                      |
+| DEV-23 | UI     | 已治理（GOV-23）：表单/按钮原语迁至 `ui/primitives.tsx`，`ui-controls.tsx` 删除；Astryx 直连只减不增                                       | 中     | GOV-23                      |
 | DEV-24 | 生成物 | 14k 行生成价格/能力表无 freshness 门禁；生成 CSS 与其他生成物策略不一                                                                      | 低     | GOV-31                      |
 | DEV-25 | 文档   | 边界图仍画 `src/*` 兼容层；至少 12 个架构/决策文档引用旧路径                                                                               | 中     | GOV-32                      |
 | DEV-26 | 状态   | 已治理：17 处进程级状态标注分类，`settingsBySession` 定为 durable 派生缓存（ADR-0013）                                                     | 中     | GOV-33                      |
@@ -284,6 +284,18 @@ SQLite schema 保持 storage 单一所有者。
 不得在子配置重复声明。
 
 ### DEV-22 / DEV-23 设计系统未门禁化（中，P1/P7）
+
+**已治理（2026-12-01，GOV-23）**：通用原语迁到
+`apps/desktop/src/renderer/ui/primitives.tsx`，产品组合留在 `components.tsx`；
+`ui-controls.tsx` 已删除。`styles.css` 的 token 层成为调色板唯一来源，
+`ToolPanels.css` 的 139 个 `var(--token, #hex)` 回退值与 `styles.css` 的 38 处规则内色值
+全部改为 token 引用；剩余手写十六进制从 353 降到 188（门禁 baseline 记录 90 处违规色值），
+`!important` 从 16 降到 15 且每条都在 16 行内注明跨 Astryx 覆盖原因。
+`scripts/check-renderer-styles.mjs`（接入 `npm run lint`）拦截新增裸色值/裸 px 字号/未说明
+`!important`/绕过原语的 Astryx 控件导入；`tests/integration/engineering/renderer-style-gate.test.ts`
+保证基线只能下降。
+
+历史背景（治理前）：
 
 - 35 个 CSS 文件、14,841 行；622 个十六进制颜色；16 个 `!important`
   （`styles.css` 13、`InspectorPanel.css` 1、`motion.css` 1、`commands.css` 1）。

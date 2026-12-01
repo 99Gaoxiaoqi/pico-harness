@@ -13,10 +13,11 @@ import type {
   RemotePending,
   RemoteWorkspace,
 } from "../../preload/remote-management-contract.js";
-import { Button, InlineNotice } from "../components.js";
+import { Button } from "../ui/primitives.js";
+import { InlineNotice } from "../components.js";
 import { requestConfirm } from "../confirm-dialog.js";
 import { MobileRecoveryNotice } from "../MobileRecoveryNotice.js";
-import { SwitchField, TextField } from "../ui-controls.js";
+import { SwitchField, TextField } from "../ui/primitives.js";
 import { RemoteSupervisionStatus } from "../RemoteSupervisionStatus.js";
 import { useRuntime } from "../runtime-context.js";
 import "./mobile-connection-settings.css";

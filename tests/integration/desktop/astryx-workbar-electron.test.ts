@@ -40,8 +40,11 @@ test(
       join(root, "index.html"),
       '<!doctype html><html><head><link rel="stylesheet" href="renderer.css"><style>html,body,#root{margin:0;width:100%;height:100%;overflow:hidden}button{font:inherit}</style></head><body><div id="root"></div><script src="renderer.js"></script></body></html>',
     );
+    // Windows 上空字符串仍被 Electron 视为已设置（会退化为纯 Node），必须真正删除。
+    const environment = { ...process.env };
+    delete environment.ELECTRON_RUN_AS_NODE;
     const child = spawn(process.env.PICO_TEST_ELECTRON!, [join(root, "main.mjs"), root], {
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: "" },
+      env: environment,
       stdio: ["ignore", "pipe", "pipe"],
     });
     t.after(() => stopTestChildProcess(child));

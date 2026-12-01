@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { TabList, Tab } from "@astryxdesign/core/TabList";
 import { BookOpen, RefreshCw } from "lucide-react";
-import { Button, EmptyState, InlineNotice } from "./components.js";
-import { TextField } from "./ui-controls.js";
+import { Button, TextField } from "./ui/primitives.js";
+import { EmptyState, InlineNotice } from "./components.js";
 import type { RuntimeStore } from "./runtime.js";
 import type { MemoryScopePage, MemoryScopeTab } from "./memory-scope.js";
 import {

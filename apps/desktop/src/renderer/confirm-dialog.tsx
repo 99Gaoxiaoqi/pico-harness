@@ -1,8 +1,7 @@
 import { Dialog } from "@astryxdesign/core/Dialog";
 import { AlertTriangle } from "lucide-react";
 import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Button } from "./components.js";
-import { TextField } from "./ui-controls.js";
+import { Button, TextField } from "./ui/primitives.js";
 
 export interface ConfirmDialogOptions {
   /** Question shown as the dialog heading. */

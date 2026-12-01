@@ -1,10 +1,11 @@
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
-import { TextField } from "../ui-controls.js";
+import { TextField } from "../ui/primitives.js";
 import { Archive, Code2, Folder, Plus, Search } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useArchiveUndo } from "../archive-undo.js";
-import { Button, EmptyState, StatusPill } from "../components.js";
+import { Button } from "../ui/primitives.js";
+import { EmptyState, StatusPill } from "../components.js";
 import type { SessionView } from "../model.js";
 import { useRuntime } from "../runtime-context.js";
 import { formatRelative, isTerminalRun } from "../view-format.js";

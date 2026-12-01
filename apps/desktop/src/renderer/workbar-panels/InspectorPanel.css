@@ -80,6 +80,10 @@
   overflow-anchor: none;
 }
 
+/*
+ * Astryx 组件用 hidden 属性控制显隐，Inspector 容器自带的 display 会覆盖它，
+ * 只有 !important 能保证隐藏语义生效。
+ */
 .tool-panel--inspector [hidden] {
   display: none !important;
 }

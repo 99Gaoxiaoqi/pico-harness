@@ -1,9 +1,10 @@
-import { TextField, TextAreaField, SwitchField } from "../ui-controls.js";
+import { TextField, TextAreaField, SwitchField } from "../ui/primitives.js";
 import { Clock3, Plus, Workflow } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { RuntimeRun } from "@pico/protocol";
-import { Button, EmptyState, InlineNotice, StatusPill } from "../components.js";
+import { Button } from "../ui/primitives.js";
+import { EmptyState, InlineNotice, StatusPill } from "../components.js";
 import { requestConfirm } from "../confirm-dialog.js";
 import { useRuntime } from "../runtime-context.js";
 import { formatRelative } from "../view-format.js";

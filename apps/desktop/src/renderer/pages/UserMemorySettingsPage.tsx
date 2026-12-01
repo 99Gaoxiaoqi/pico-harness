@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import { MemoryPage } from "../MemoryPage.js";
 import { useRuntime } from "../runtime-context.js";
-import { SelectField } from "../ui-controls.js";
+import { SelectField } from "../ui/primitives.js";
 import { InlineNotice } from "../components.js";
 import { WorkspaceRoute } from "../workspace-access.js";
 import { workspaceDisplayName, workspacePathFromSearch } from "../workspace-session.js";

@@ -1,4 +1,4 @@
-import { IconButton, Button } from "../components.js";
+import { Button, IconButton } from "../ui/primitives.js";
 import { memo, useId, useState, type KeyboardEvent } from "react";
 import type {
   RuntimeExecutionPage,
