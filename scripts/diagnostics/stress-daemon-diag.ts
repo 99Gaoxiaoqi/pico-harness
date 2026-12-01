@@ -27,7 +27,7 @@ import {
   RUNTIME_HOST_PROTOCOL_VERSION,
 } from "@pico/runtime-host";
 import { LocalRuntimeClient } from "@pico/pico-host/local-runtime-client";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import { ClientSessionRuntime } from "@pico/cli/tui/client-session-runtime";
 import { TuiReporter } from "@pico/cli/tui/tui-reporter";
 

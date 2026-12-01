@@ -2,7 +2,7 @@
   "description": "导出面预算基线（GOV-14）。新增导出必须在 allowlist 中给出理由并同步 budget；删除导出时同步删除对应 keys 项。",
   "packages": {
     "@pico/pico-host": {
-      "budget": 140,
+      "budget": 142,
       "keys": [
         "./execution-learning-worker",
         "./daemon-main",
@@ -19,7 +19,9 @@
         "./product-agent-graph-host",
         "./product-runtime-event-store",
         "./provider/*",
-        "./input/*",
+        "./config/*",
+        "./documents/*",
+        "./prompt/*",
         "./session",
         "./session-manager",
         "./session-fork-service",
@@ -72,7 +74,7 @@
         "./bash-tool",
         "./code-intelligence/repo-map",
         "./glob-tool",
-        "./hooks/types",
+        "./hooks/hook-types",
         "./hooks/service",
         "./hooks/config",
         "./hooks/config/command-shell",
@@ -147,7 +149,9 @@
       ],
       "allowlist": {
         "./provider/*": "Provider 实现按模块名动态引用，CLI/desktop/tests 按子路径消费；GOV-14 确认后保留通配。",
-        "./input/*": "输入装配入口按模块名直接引用，外部消费者分布于 CLI/desktop/tests；GOV-14 确认后保留通配。",
+        "./config/*": "配置装配入口按模块名直接引用，外部消费者分布于 CLI/desktop/tests；拆分 input 后保留通配。",
+        "./documents/*": "文档解析入口按模块名直接引用，外部消费者为 runtime 集成测试与 Desktop worker 构建；保留通配。",
+        "./prompt/*": "Prompt 装配入口按模块名直接引用，外部消费者分布于 CLI/desktop/tests；保留通配。",
         "./plugins/*": "插件子系统按插件子路径独立消费，插件测试与运行时快照依赖通配；GOV-14 确认后保留通配。",
         "./glob-tool": "包内 default-registry 经包说明符消费；保留 dist 类型身份以避免 src/dist 名义类型混用。",
         "./runtime-web-search": "包内 agent-runtime 经包说明符消费；保留 dist 类型身份以避免 src/dist 名义类型混用。"

@@ -16,11 +16,11 @@ import type {
 import {
   forgetSessionSettings,
   resolveRestoredSessionModelRoute,
-} from "@pico/pico-host/input/session-settings";
+} from "@pico/pico-host/config/session-settings";
 import {
   EMPTY_USER_CONFIG_REVISION,
   UserConfigStore,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { ModelRoute } from "@pico/pico-host/provider/model-router";
 import type { ToolCall } from "@pico/core";

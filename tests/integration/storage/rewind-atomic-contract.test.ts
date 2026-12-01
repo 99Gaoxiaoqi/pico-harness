@@ -38,7 +38,7 @@ import { createSessionForkRuntimePort } from "@pico/pico-host/session-fork-runti
 import {
   getOrCreateSessionSettings,
   setSessionPermissionMode,
-} from "@pico/pico-host/input/session-settings";
+} from "@pico/pico-host/config/session-settings";
 import {
   fileHistoryApplyDurableRewindPlan,
   fileHistoryChanges,

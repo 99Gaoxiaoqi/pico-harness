@@ -1,12 +1,12 @@
 import { spawn } from "node:child_process";
 import { buildManagedSpawnPlan } from "./backend.js";
-import { SandboxViolationError } from "./types.js";
+import { SandboxViolationError } from "./sandbox-types.js";
 import type {
   ManagedLaunchOptions,
   ManagedProcess,
   ManagedSpawnRequest,
   SandboxLease,
-} from "./types.js";
+} from "./sandbox-types.js";
 
 export class ManagedProcessLauncher {
   private readonly activeWindowsNetwork = new Map<ChildProcessSandboxLease, string>();

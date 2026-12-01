@@ -7,8 +7,8 @@ import test from "node:test";
 import { build } from "esbuild";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { copyDocumentAttachmentWorker } from "../../../apps/desktop/desktop-runtime-resources.js";
-import type { queryDocumentAttachment } from "../../../packages/pico-host/src/input/document-attachment.js";
-import type { DocumentQuery } from "../../../packages/pico-host/src/input/document-query-contract.js";
+import type { queryDocumentAttachment } from "../../../packages/pico-host/src/documents/document-attachment.js";
+import type { DocumentQuery } from "../../../packages/pico-host/src/documents/document-query-contract.js";
 import { documentPdf, documentWord } from "../../fixtures/document-attachments.js";
 
 function pagedPdf(pages: readonly string[], width = 200, height = 100): Buffer {
@@ -91,7 +91,7 @@ test(
     const repo = fileURLToPath(new URL("../../../", import.meta.url));
     copyDocumentAttachmentWorker(join(repo, "apps/desktop"), root);
     await build({
-      entryPoints: [join(repo, "packages/pico-host/src/input/document-attachment.ts")],
+      entryPoints: [join(repo, "packages/pico-host/src/documents/document-attachment.ts")],
       outfile: join(root, "parser.cjs"),
       bundle: true,
       platform: "node",

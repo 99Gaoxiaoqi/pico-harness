@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { build } from "esbuild";
 import { copyDocumentAttachmentWorker } from "../../../apps/desktop/desktop-runtime-resources.js";
-import type { extractDocumentAttachment } from "../../../packages/pico-host/src/input/document-attachment.js";
+import type { extractDocumentAttachment } from "../../../packages/pico-host/src/documents/document-attachment.js";
 import {
   documentExcel,
   documentPdf,
@@ -23,7 +23,7 @@ test(
     const repo = fileURLToPath(new URL("../../../", import.meta.url));
     copyDocumentAttachmentWorker(join(repo, "apps/desktop"), root);
     await build({
-      entryPoints: [join(repo, "packages/pico-host/src/input/document-attachment.ts")],
+      entryPoints: [join(repo, "packages/pico-host/src/documents/document-attachment.ts")],
       outfile: join(root, "parser.cjs"),
       bundle: true,
       platform: "node",

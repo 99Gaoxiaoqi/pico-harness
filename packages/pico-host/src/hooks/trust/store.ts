@@ -10,7 +10,7 @@ import {
   type HookShell,
   type ResolvedCommandHookInvocation,
 } from "../config/command-shell.js";
-import type { HookHandler, HookSource, ResolvedHookHandler } from "../types.js";
+import type { HookHandler, HookSource, ResolvedHookHandler } from "../hook-types.js";
 
 const STORE_VERSION = 2;
 const HOOK_SOURCE_KINDS: ReadonlySet<string> = new Set([

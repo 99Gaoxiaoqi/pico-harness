@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { EffectiveConfigResolver } from "@pico/pico-host/input/effective-config";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { EffectiveConfigResolver } from "@pico/pico-host/config/effective-config";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import { loadEffectiveModelRuntime } from "@pico/pico-host/provider/effective-model-runtime";
 
 test("single-route reads bypass discovery only for an exact valid configured model", async (t) => {

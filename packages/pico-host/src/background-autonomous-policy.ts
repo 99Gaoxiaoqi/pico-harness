@@ -13,7 +13,7 @@ import type {
   HookMatcherGroup,
   HooksConfig,
   HookSource,
-} from "@pico/pico-host/hooks/types";
+} from "@pico/pico-host/hooks/hook-types";
 export interface BackgroundPolicyDiagnostics {
   warn(bindings: Record<string, unknown>, message: string): void;
 }

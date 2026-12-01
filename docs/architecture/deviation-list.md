@@ -21,9 +21,9 @@
 | DEV-10 | 边界   | 已收敛：storage 不再依赖 `marked`，解析归 runtime 纯函数、发布归 host                                                                      | 中     | GOV-18                      |
 | DEV-11 | 契约   | `finishReason` 在 core 是自由字符串，runtime 比较 SDK 字面量                                                                               | 中     | GOV-27                      |
 | DEV-12 | 内聚   | pico-host 混放 25 个 `desktop-*` 服务（14.9k 行）与通用 host 能力                                                                          | 中     | GOV-25                      |
-| DEV-13 | 命名   | `input/` 同时表示用户配置与文档输入                                                                                                        | 低     | GOV-30                      |
-| DEV-14 | 命名   | 通用 `types.ts` 4 处、`values.ts` 3 处                                                                                                     | 低     | GOV-30                      |
-| DEV-15 | 命名   | 包名 `pico-host` 与其余名词包不一致                                                                                                        | 低     | GOV-30                      |
+| DEV-13 | 命名   | 已治理（GOV-30）：`input/` 拆为 `config/`、`documents/`、`prompt/`                                                                         | 低     | GOV-30                      |
+| DEV-14 | 命名   | 已治理（GOV-30）：裸 `types.ts`/`values.ts` 按域改名，命名门禁禁止新增                                                                     | 低     | GOV-30                      |
+| DEV-15 | 命名   | 已记录：`pico-host` 前缀为历史例外，不重命名；命名门禁禁止新增 `pico-*` 包                                                                 | 低     | GOV-30                      |
 | DEV-16 | 错误   | 2,957 处 `throw new Error` vs 99 个自定义 Error 类；3 处空 catch                                                                           | 中     | GOV-27                      |
 | DEV-17 | 错误   | RPC/Provider/Gateway/Relay 错误码各自维护，无统一 wire 映射                                                                                | 中     | GOV-27                      |
 | DEV-18 | 日志   | 已治理：core Logger 端口；host pino 实现；Desktop/relay/gateway console adapter；console 门禁                                              | 中     | GOV-29                      |
@@ -196,6 +196,10 @@ Provider adapter 负责归一化，runtime 只消费归一化值。
 “input”既指用户输入又指附件输入。**目标**：命名规则先定（GOV-30），只重命名高混淆项；
 不做整目录搬迁。
 
+**交付记录（2026-12-02）**：已按稳定边界拆为 `config/`（配置/会话设置/项目初始化）、
+`documents/`（文档/表格解析）、`prompt/`（Mention/附件/Prompt 激活）；`input/` 目录删除，
+所有调用方与 `@pico/pico-host` 子路径已迁移，命名门禁禁止恢复该杂物目录。
+
 ### DEV-14 通用 `types.ts` / `values.ts`（低，P5）
 
 `types.ts`：`cli/tui/commands`、`pico-host/code-intelligence`、`pico-host/hooks`、
@@ -203,10 +207,18 @@ Provider adapter 负责归一化，runtime 只消费归一化值。
 `workbar-panels`、`timeline.ts` 内联。通用名导致 IDE 跳转与所有权不清。
 **目标**：新文件禁止裸 `types.ts`/`values.ts`；存量按域改名。
 
+**交付记录（2026-12-02）**：`hooks/hook-types.ts`、`process-sandbox/sandbox-types.ts`、
+`code-intelligence/code-intelligence-types.ts`、`conversation/conversation-types.ts`、
+`workbar/workbar-types.ts`、`runtime-projections/projection-values.ts`；旧导出子路径
+`./hooks/types` 同步改为 `./hooks/hook-types`，无 re-export。
+
 ### DEV-15 包名不一致（低，P5）
 
 `@pico/pico-host` 是唯一带产品前缀的包；其余为 `core/storage/runtime/...`。
 改名影响所有 import 与发行包，收益低。**目标**：记录命名约定，不重命名。
+
+**交付记录（2026-12-02）**：规则写入 `docs/architecture/naming.md`；门禁仅允许
+`@pico/pico-host` 一个历史 `pico-` 前缀包，禁止新增。
 
 ## 3. 错误处理与日志
 

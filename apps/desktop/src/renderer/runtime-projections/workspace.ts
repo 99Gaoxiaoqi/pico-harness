@@ -10,7 +10,7 @@ import {
   type WorkspaceCapabilities,
   type WorkspaceMode,
 } from "../model.js";
-import { booleanValue, numberValue, recordArray, stringValue } from "./values.js";
+import { booleanValue, numberValue, recordArray, stringValue } from "./projection-values.js";
 import { isRecord } from "@pico/core/json";
 
 export function parseSessionSettings(value: unknown): SessionSettingsView | undefined {

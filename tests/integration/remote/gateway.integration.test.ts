@@ -25,7 +25,7 @@ import {
   parseRuntimeResult,
 } from "@pico/protocol";
 import type { RuntimeMediaReference } from "@pico/protocol/mobile";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import type {
   RuntimeMethod,
   RuntimeParams,

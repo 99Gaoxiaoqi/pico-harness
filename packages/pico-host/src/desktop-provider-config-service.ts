@@ -5,12 +5,12 @@ import { unwatchFile, watchFile } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
-import { EffectiveConfigResolver, type ConfigSource } from "./input/effective-config.js";
+import { EffectiveConfigResolver, type ConfigSource } from "./config/effective-config.js";
 import {
   loadPicoProjectConfig,
   parseModelProviderConfigs,
   type PicoProjectConfig,
-} from "./input/pico-config.js";
+} from "./config/pico-config.js";
 import {
   parseUserConfig,
   parseUserWebSearch,
@@ -20,7 +20,7 @@ import {
   type PicoUserConfig,
   type PicoUserConfigDefaults,
   type UserConfigSnapshot,
-} from "./input/user-config-store.js";
+} from "./config/user-config-store.js";
 import {
   createPlatformCredentialVault,
   CredentialNotFoundError,

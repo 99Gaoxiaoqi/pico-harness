@@ -15,7 +15,7 @@ import {
 } from "react";
 
 import { WORKBAR_MAX_WIDTH, WORKBAR_MIN_WIDTH, clampWorkbarWidth } from "./state.js";
-import type { WorkbarAction, WorkbarState, WorkbarTabKind, WorkbarTab } from "./types.js";
+import type { WorkbarAction, WorkbarState, WorkbarTabKind, WorkbarTab } from "./workbar-types.js";
 
 const KEYBOARD_RESIZE_STEP = 16;
 const WORKBAR_DRAG_TYPE = "application/x-pico-workbar-tab";

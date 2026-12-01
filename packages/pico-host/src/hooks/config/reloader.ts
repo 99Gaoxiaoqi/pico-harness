@@ -8,7 +8,7 @@ import {
   type LoadHookSnapshotOptions,
   type LoadHookSnapshotResult,
 } from "../config.js";
-import type { HookOutput, HookSnapshot, HookSource } from "../types.js";
+import type { HookOutput, HookSnapshot, HookSource } from "../hook-types.js";
 import { raceWithDeadline, scheduleDeadline, type ScheduledDeadline } from "@pico/core/async";
 
 const DEFAULT_STOP_DRAIN_TIMEOUT_MS = 1_000;

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { ModelCommunicationError } from "@pico/core";
 import type { AgentEngine } from "@pico/pico-host/agent-engine";
 import { Session } from "@pico/pico-host/session";
-import type { HookOutput } from "@pico/pico-host/hooks/types";
+import type { HookOutput } from "@pico/pico-host/hooks/hook-types";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import type { RuntimeLifecycleEvent, RuntimeRunOptions } from "@pico/runtime/runtime-contract";
 import {

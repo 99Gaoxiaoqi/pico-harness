@@ -16,7 +16,7 @@ import { LocalRuntimeClient } from "@pico/pico-host/local-runtime-client";
 import {
   EMPTY_USER_CONFIG_REVISION,
   UserConfigStore,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 import { resolvePicoHome } from "@pico/storage/pico-paths";
 import {
   ClientSessionRuntime,

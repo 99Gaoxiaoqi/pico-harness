@@ -13,7 +13,7 @@ import type {
   CodeSymbol,
   PositionQuery,
   SymbolQuery,
-} from "./types.js";
+} from "./code-intelligence-types.js";
 
 export const IGNORED_DIRECTORIES = new Set([
   ".git",

@@ -13,7 +13,7 @@ import {
 } from "./items.js";
 import { pendingToolApprovalFromTranscript } from "./runtime-projection.js";
 import { timelineItemToConversationItem } from "./timeline-view.js";
-import type { ConversationItemView } from "./types.js";
+import type { ConversationItemView } from "./conversation-types.js";
 
 /**
  * Live Runs arrive as `TimelineItem` rows while persisted transcript entries already use

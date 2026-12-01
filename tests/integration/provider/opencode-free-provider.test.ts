@@ -7,12 +7,12 @@ import test from "node:test";
 import { createRuntimeRequest, type RuntimeResult } from "@pico/protocol";
 import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
-import { EffectiveConfigResolver } from "@pico/pico-host/input/effective-config";
+import { EffectiveConfigResolver } from "@pico/pico-host/config/effective-config";
 import {
   OPENCODE_FREE_PROVIDER,
   OPENCODE_FREE_ROUTE_ID,
 } from "../../fixtures/anonymous-provider.js";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import { loadEffectiveModelRuntime } from "@pico/pico-host/provider/effective-model-runtime";
 import { createProvider } from "@pico/pico-host/provider/factory";
 import { loadModelRouter } from "@pico/pico-host/provider/model-router";

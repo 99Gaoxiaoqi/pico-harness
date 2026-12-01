@@ -7,8 +7,8 @@ import type {
   SandboxNetworkPolicy,
   SandboxPolicy,
   SandboxProfile,
-} from "./types.js";
-import { DEFAULT_SANDBOX_CONFIG } from "./types.js";
+} from "./sandbox-types.js";
+import { DEFAULT_SANDBOX_CONFIG } from "./sandbox-types.js";
 
 export interface CreateSandboxPolicyOptions {
   profile: SandboxProfile;

@@ -11,7 +11,7 @@ import { globalSessionManager } from "@pico/pico-host/session";
 import {
   UserConfigStore,
   EMPTY_USER_CONFIG_REVISION,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import {

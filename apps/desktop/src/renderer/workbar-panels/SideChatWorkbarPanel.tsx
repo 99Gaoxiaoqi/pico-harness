@@ -19,7 +19,7 @@ import {
   ConversationTranscript,
   type ConversationTranscriptProps,
 } from "../conversation/ConversationTranscript.js";
-import type { ConversationItemView } from "../conversation/types.js";
+import type { ConversationItemView } from "../conversation/conversation-types.js";
 
 export type SideChatChildState = "idle" | "creating" | "live" | "cleanup" | "failed";
 

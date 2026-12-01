@@ -12,7 +12,7 @@ import type { Registry } from "./tool-registry-contract.js";
 import type { Session } from "./session.js";
 import type { EngineRuntimePort } from "./engine-runtime-port.js";
 import type { HookService } from "./hooks/service.js";
-import type { HookEventPayloadMap } from "./hooks/types.js";
+import type { HookEventPayloadMap } from "./hooks/hook-types.js";
 import { PromptComposer } from "./product-prompt-composer.js";
 import type { WorkspaceTodoStore as TodoStore } from "./workspace-todo-store.js";
 import { logger } from "./logger.js";

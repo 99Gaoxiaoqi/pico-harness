@@ -12,7 +12,7 @@ import type {
   ConversationItemView,
   SubagentItemView,
   ToolItemView,
-} from "../../../apps/desktop/src/renderer/conversation/types.js";
+} from "../../../apps/desktop/src/renderer/conversation/conversation-types.js";
 
 Object.assign(globalThis, { React });
 

@@ -61,9 +61,9 @@ import type {
   WorkspaceTaskRuntime,
 } from "./workspace-task-runtime.js";
 import { SilentReporter } from "@pico/runtime";
-import { loadPicoProjectConfig } from "./input/pico-config.js";
-import { EffectiveConfigResolver } from "./input/effective-config.js";
-import { UserConfigStore } from "./input/user-config-store.js";
+import { loadPicoProjectConfig } from "./config/pico-config.js";
+import { EffectiveConfigResolver } from "./config/effective-config.js";
+import { UserConfigStore } from "./config/user-config-store.js";
 import { resolveTrustedEffectiveMcpSources } from "./effective-mcp-config.js";
 import { redactSensitiveText } from "@pico/runtime/sensitive-data-redaction";
 import { UserMcpConfigStore } from "./user-mcp-config-store.js";

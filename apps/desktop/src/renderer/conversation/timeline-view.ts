@@ -1,7 +1,7 @@
 import type { TimelineItem } from "../model.js";
 import { modelCommunicationDiagnostic, providerStatusDiagnostic } from "../provider-retry.js";
 import { subagentMetadata } from "./subagent-navigation.js";
-import type { ConversationItemView } from "./types.js";
+import type { ConversationItemView } from "./conversation-types.js";
 
 /** Project one live Runtime timeline item into the durable conversation view model. */
 export function timelineItemToConversationItem(item: TimelineItem): ConversationItemView {

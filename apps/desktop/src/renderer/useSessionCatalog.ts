@@ -31,7 +31,7 @@ import {
   numberValue,
   recordArray,
   stringValue,
-} from "./runtime-projections/values.js";
+} from "./runtime-projections/projection-values.js";
 import {
   compareSessions,
   mergeRunViews,

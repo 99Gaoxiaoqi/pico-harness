@@ -22,7 +22,7 @@ import { taskExperienceRecallTargets } from "../../../packages/pico-host/src/tas
 import {
   createDefaultSessionSettings,
   snapshotSessionSettings,
-} from "../../../packages/pico-host/src/input/session-settings.js";
+} from "../../../packages/pico-host/src/config/session-settings.js";
 
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 const source = (eventId: string, runId = "run") => ({

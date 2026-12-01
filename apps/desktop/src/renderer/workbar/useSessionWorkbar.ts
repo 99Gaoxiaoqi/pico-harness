@@ -1,7 +1,7 @@
 import { useCallback, useReducer, useState } from "react";
 import { loadWorkbarState } from "./persistence.js";
 import { createWorkbarState, reduceWorkbarState } from "./state.js";
-import type { WorkbarAction, WorkbarState } from "./types.js";
+import type { WorkbarAction, WorkbarState } from "./workbar-types.js";
 
 /** Keep transient panel IDs with their session, including late close results. */
 export function useSessionWorkbar(sessionKey: string) {

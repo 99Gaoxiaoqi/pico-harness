@@ -29,7 +29,7 @@ import type {
   HookEventPayloadMap,
   HookExecutionContext,
   HookOutput,
-} from "@pico/pico-host/hooks/types";
+} from "@pico/pico-host/hooks/hook-types";
 import { resolvePicoHome } from "@pico/storage/pico-paths";
 import {
   createSandboxPolicy,

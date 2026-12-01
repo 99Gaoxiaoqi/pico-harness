@@ -7,7 +7,7 @@ import {
   type RuntimeInputAttachment,
 } from "@pico/protocol";
 import { MAX_ARTIFACT_CHUNK_BYTES, type SqliteSessionWorkbarRepository } from "@pico/storage";
-import { queryDocumentAttachment } from "./input/document-attachment.js";
+import { queryDocumentAttachment } from "./documents/document-attachment.js";
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 40 * 1024 * 1024;

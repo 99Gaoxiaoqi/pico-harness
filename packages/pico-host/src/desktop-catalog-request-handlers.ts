@@ -8,7 +8,7 @@ import {
   listDesktopSkills,
   listDesktopUserSkills,
 } from "./desktop-resource-catalog.js";
-import { loadPicoProjectConfig } from "./input/pico-config.js";
+import { loadPicoProjectConfig } from "./config/pico-config.js";
 import { logger } from "./logger.js";
 import type { DesktopRequestHandlers } from "./desktop-request-router.js";
 import {

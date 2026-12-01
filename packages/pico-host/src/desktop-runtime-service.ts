@@ -63,17 +63,17 @@ import {
   setSessionTitle,
   addSessionAdditionalDirectory,
   type SessionSettings,
-} from "./input/session-settings.js";
-import { loadPicoProjectConfig } from "./input/pico-config.js";
-import type { EffectiveConfigResolver } from "./input/effective-config.js";
-import type { PicoUserConfig, UserConfigStore } from "./input/user-config-store.js";
+} from "./config/session-settings.js";
+import { loadPicoProjectConfig } from "./config/pico-config.js";
+import type { EffectiveConfigResolver } from "./config/effective-config.js";
+import type { PicoUserConfig, UserConfigStore } from "./config/user-config-store.js";
 import {
   UserConfigLockTimeoutError,
   UserConfigRevisionConflictError,
-} from "./input/user-config-store.js";
-import { renderAgentDispatchPrompt } from "./input/agent-activation.js";
-import { renderSkillActivation } from "./input/skill-activation.js";
-import { initializeProjectEntrypoints } from "./input/project-initializer.js";
+} from "./config/user-config-store.js";
+import { renderAgentDispatchPrompt } from "./prompt/agent-activation.js";
+import { renderSkillActivation } from "./prompt/skill-activation.js";
+import { initializeProjectEntrypoints } from "./config/project-initializer.js";
 import { CostTracker } from "./cost-tracker.js";
 import { logger } from "./logger.js";
 import { summarizeCacheEffectiveness } from "@pico/runtime/cache-effectiveness";

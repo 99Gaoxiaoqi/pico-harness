@@ -3,9 +3,9 @@ import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { preparePromptForMessage } from "@pico/pico-host/input/prepare-prompt";
-import { initializeProjectEntrypoints } from "@pico/pico-host/input/project-initializer";
-import { renderSkillActivation } from "@pico/pico-host/input/skill-activation";
+import { preparePromptForMessage } from "@pico/pico-host/prompt/prepare-prompt";
+import { initializeProjectEntrypoints } from "@pico/pico-host/config/project-initializer";
+import { renderSkillActivation } from "@pico/pico-host/prompt/skill-activation";
 
 test("Host initializes once and prepares file, skill, agent and image input together", async (context) => {
   const workspace = await mkdtemp(join(tmpdir(), "pico-host-input-"));

@@ -47,7 +47,7 @@ test("remote-gateway 保留敏感包装，但底层发布走 canonical commit", 
 });
 
 test("user-config 保留 revision/CAS 与 Windows 重试，但不再自写 rename", () => {
-  const userConfig = source("packages/pico-host/src/input/user-config-store.ts");
+  const userConfig = source("packages/pico-host/src/config/user-config-store.ts");
   assert.equal(count(userConfig, /\brename\s*\(/gu), 0);
   assert.match(userConfig, /renameWithTransientRetry/u);
   assert.match(userConfig, /syncDirectory/u);

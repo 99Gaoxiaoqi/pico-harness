@@ -23,7 +23,7 @@ import type {
   CodeSymbol,
   PositionQuery,
   SymbolQuery,
-} from "./types.js";
+} from "./code-intelligence-types.js";
 import type {
   CodeIntelligenceWorkerCall,
   CodeIntelligenceWorkerResponse,

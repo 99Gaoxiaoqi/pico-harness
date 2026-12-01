@@ -9,7 +9,7 @@ import {
   parseUserConfig,
   UserConfigStore,
   type PicoUserConfig,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 import { credentialRefForProvider, parseProviderCredentialRef } from "@pico/core/provider-identity";
 import {
   ProviderOperationLockTimeoutError,

@@ -6,7 +6,7 @@ import {
   type PersistedWorkbarTabKind,
   type WorkbarState,
   type WorkbarTab,
-} from "./types.js";
+} from "./workbar-types.js";
 
 export const WORKBAR_PERSISTENCE_VERSION = 3;
 export const WORKBAR_STORAGE_KEY = "pico.desktop.workbar";

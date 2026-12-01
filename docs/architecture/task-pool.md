@@ -583,6 +583,10 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：engineering 命名测试（禁止新增裸 `types.ts`/`values.ts`；包名前缀规则）。
 - **风险/规模**：大面积 import 改动；S。无产品决策。
 - **依赖/并行**：最后做；naming 组，避免与其他大改并行。
+- **状态**：✅ 已完成（2026-12-02，分支 `gov/w3-naming`）。规则见
+  `docs/architecture/naming.md`；`pico-host/src/input/` 按稳定边界拆为
+  `config/`、`documents/`、`prompt/`，裸 `types.ts`/`values.ts` 按域改名并删除旧
+  import；`tests/integration/engineering/naming-contract.test.ts` 锁定目录、文件名与包前缀规则。
 
 ### GOV-31 生成物 freshness 门禁
 
@@ -617,7 +621,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 
 ### GOV-33 进程级状态标记与评审
 
-- **涉及**：`dependency-graph.md §5` 列出的 17 处；重点 `pico-host/input/session-settings.ts`、`client-capability-grants.ts`、`atomic-memory-runtime.ts`、`execution-learning-*`。
+- **涉及**：`dependency-graph.md §5` 列出的 17 处；重点 `pico-host/config/session-settings.ts`、`client-capability-grants.ts`、`atomic-memory-runtime.ts`、`execution-learning-*`。
 - **原则**：P2、P4。
 - **现状**：无 `@process-local-cache` 标记；`settingsBySession` 与 durable settings 的关系未说明；全局授权单例无所有权说明。
 - **理想态**：每处标注：`@process-local-cache`（可丢失，重建路径）、`@process-local-lock`（只做串行化）、或“事实权威”（必须持久化）。`settingsBySession` 要么改为 durable 派生缓存，要么删除。

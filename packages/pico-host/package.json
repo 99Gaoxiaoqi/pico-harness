@@ -67,9 +67,17 @@
       "types": "./dist/provider/*.d.ts",
       "import": "./dist/provider/*.js"
     },
-    "./input/*": {
-      "types": "./dist/input/*.d.ts",
-      "import": "./dist/input/*.js"
+    "./config/*": {
+      "types": "./dist/config/*.d.ts",
+      "import": "./dist/config/*.js"
+    },
+    "./documents/*": {
+      "types": "./dist/documents/*.d.ts",
+      "import": "./dist/documents/*.js"
+    },
+    "./prompt/*": {
+      "types": "./dist/prompt/*.d.ts",
+      "import": "./dist/prompt/*.js"
     },
     "./session": {
       "types": "./dist/session.d.ts",
@@ -279,9 +287,9 @@
       "types": "./dist/glob-tool.d.ts",
       "import": "./dist/glob-tool.js"
     },
-    "./hooks/types": {
-      "types": "./dist/hooks/types.d.ts",
-      "import": "./dist/hooks/types.js"
+    "./hooks/hook-types": {
+      "types": "./dist/hooks/hook-types.d.ts",
+      "import": "./dist/hooks/hook-types.js"
     },
     "./hooks/service": {
       "types": "./dist/hooks/service.d.ts",

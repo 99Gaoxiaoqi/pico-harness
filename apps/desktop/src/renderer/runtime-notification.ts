@@ -4,7 +4,7 @@ import type { AppData } from "./model.js";
 import { workspaceSessionKey } from "./workspace-session.js";
 import { parseDesktopToolApproval } from "./runtime-projections/approval.js";
 import { resolveApprovalState, resolvePromptState } from "./conversation/runtime-projection.js";
-import { stringValue, numberValue } from "./runtime-projections/values.js";
+import { stringValue, numberValue } from "./runtime-projections/projection-values.js";
 import { applyProviderRetryNotification } from "./provider-retry.js";
 import { applyTimelineNotification } from "./timeline.js";
 

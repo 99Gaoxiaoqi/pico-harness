@@ -22,7 +22,7 @@ import { executeAgentRuntime } from "@pico/pico-host/agent-runtime";
 import { createProvider } from "@pico/pico-host/provider/factory";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
-import { getOrCreateSessionSettings } from "@pico/pico-host/input/session-settings";
+import { getOrCreateSessionSettings } from "@pico/pico-host/config/session-settings";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { closeExecutionLearningWorker } from "@pico/pico-host/execution-learning-worker";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";

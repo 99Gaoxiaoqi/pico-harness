@@ -1,5 +1,8 @@
 import path from "node:path";
-import type { CodeIntelligenceService, PositionQuery } from "./code-intelligence/types.js";
+import type {
+  CodeIntelligenceService,
+  PositionQuery,
+} from "./code-intelligence/code-intelligence-types.js";
 import {
   REPO_MAP_MAX_FILES,
   RepoMapService,

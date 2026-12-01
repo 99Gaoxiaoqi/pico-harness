@@ -234,7 +234,13 @@ function sourceArea(path, repositoryRoot) {
   if (normalized.startsWith("packages/core/src/")) return "core";
   if (normalized.startsWith("packages/storage/src/")) return "storage";
   if (normalized.startsWith("packages/runtime/src/")) return "runtime";
-  if (normalized.startsWith("packages/pico-host/src/input/")) return "input";
+  if (
+    normalized.startsWith("packages/pico-host/src/config/") ||
+    normalized.startsWith("packages/pico-host/src/documents/") ||
+    normalized.startsWith("packages/pico-host/src/prompt/")
+  ) {
+    return "input";
+  }
   if (normalized.startsWith("packages/pico-host/src/provider/")) return "provider";
   if (normalized.startsWith("packages/pico-host/src/")) return "daemon";
   if (normalized.startsWith("apps/desktop/src/renderer/")) return "desktop-renderer";

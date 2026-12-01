@@ -4,7 +4,7 @@ import test, { after } from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { conversationItemsFromReplica } from "../../../apps/desktop/src/renderer/conversation/runtime-projection.js";
-import type { ComposerStatus } from "../../../apps/desktop/src/renderer/conversation/types.js";
+import type { ComposerStatus } from "../../../apps/desktop/src/renderer/conversation/conversation-types.js";
 import { installRendererSsr } from "./renderer-ssr-fixture.js";
 
 after(installRendererSsr());

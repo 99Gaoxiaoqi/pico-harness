@@ -13,7 +13,7 @@ import {
 } from "@pico/pico-host/hooks/executors/executor";
 import { HookService, emptyHookSnapshot } from "@pico/pico-host/hooks/service";
 import { createSandboxPolicy } from "@pico/pico-host/process-sandbox";
-import type { HookEvent, ResolvedHookHandler } from "@pico/pico-host/hooks/types";
+import type { HookEvent, ResolvedHookHandler } from "@pico/pico-host/hooks/hook-types";
 
 type TerminationMode = "success" | "nonzero_exit" | "timeout";
 type ExecutorModule = typeof import("@pico/pico-host/hooks/executors/executor");

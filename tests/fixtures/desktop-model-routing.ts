@@ -1,4 +1,4 @@
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 
 export const DESKTOP_TEST_MODEL_ENV = "PICO_TEST_TOKEN";
 

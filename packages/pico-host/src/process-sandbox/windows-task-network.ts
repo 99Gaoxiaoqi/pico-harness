@@ -5,7 +5,7 @@ import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/p
 import { isAbsolute, join } from "node:path";
 import { scheduleDeadline } from "@pico/core/async";
 import { isVerifiedBundledExecutable, resolveBundledSandboxExecutable } from "./backend.js";
-import { SandboxViolationError } from "./types.js";
+import { SandboxViolationError } from "./sandbox-types.js";
 
 interface NetworkState {
   schema: 1;

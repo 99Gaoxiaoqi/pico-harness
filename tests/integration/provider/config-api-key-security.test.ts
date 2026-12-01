@@ -13,13 +13,13 @@ import {
 import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registration";
-import { EffectiveConfigResolver } from "@pico/pico-host/input/effective-config";
-import { loadPicoProjectConfig } from "@pico/pico-host/input/pico-config";
+import { EffectiveConfigResolver } from "@pico/pico-host/config/effective-config";
+import { loadPicoProjectConfig } from "@pico/pico-host/config/pico-config";
 import {
   EMPTY_USER_CONFIG_REVISION,
   UserConfigStore,
   type PicoUserConfig,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 import {
   CredentialNotFoundError,
   type CredentialVault,

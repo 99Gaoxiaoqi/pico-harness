@@ -1,8 +1,8 @@
 import type {
   EffectiveConfigSnapshot,
   ResolveEffectiveConfigOptions,
-} from "../input/effective-config.js";
-import type { PicoUserConfig, UserConfigSnapshot } from "../input/user-config-store.js";
+} from "../config/effective-config.js";
+import type { PicoUserConfig, UserConfigSnapshot } from "../config/user-config-store.js";
 
 /**
  * Narrow configuration boundary consumed by provider runtime assembly.

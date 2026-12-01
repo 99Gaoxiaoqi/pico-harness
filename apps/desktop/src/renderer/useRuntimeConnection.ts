@@ -6,7 +6,7 @@ import { WORKSPACE_MEMORY_CAPABILITY } from "./runtime-capabilities.js";
 import { friendlyErrorMessage } from "./runtime-errors.js";
 import { invoke } from "./runtime-request.js";
 import type { RuntimePorts } from "./runtime-ports.js";
-import { stringValue } from "./runtime-projections/values.js";
+import { stringValue } from "./runtime-projections/projection-values.js";
 
 export interface RuntimeConnectionPorts extends RuntimePorts {
   readonly getBridge: () => DesktopBridge | undefined;

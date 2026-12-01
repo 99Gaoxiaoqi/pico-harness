@@ -18,7 +18,7 @@ import type {
   DiagnosticSeverity,
   PositionQuery,
   SymbolQuery,
-} from "./types.js";
+} from "./code-intelligence-types.js";
 
 type UnknownRecord = Record<string, unknown>;
 

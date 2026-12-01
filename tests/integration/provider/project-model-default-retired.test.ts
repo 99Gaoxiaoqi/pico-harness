@@ -8,9 +8,9 @@ import {
   isRuntimeMethod,
   RUNTIME_METHODS,
 } from "../../../packages/protocol/src/index.js";
-import { EffectiveConfigResolver } from "@pico/pico-host/input/effective-config";
-import { loadPicoProjectConfig } from "@pico/pico-host/input/pico-config";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { EffectiveConfigResolver } from "@pico/pico-host/config/effective-config";
+import { loadPicoProjectConfig } from "@pico/pico-host/config/pico-config";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 
 test("current project config loads while model routes remain user-scoped", async (context) => {
   const root = await mkdtemp(join(tmpdir(), "pico-project-model-retired-"));

@@ -1,4 +1,9 @@
-import type { WorkbarAction, WorkbarState, WorkbarStateOptions, WorkbarTab } from "./types.js";
+import type {
+  WorkbarAction,
+  WorkbarState,
+  WorkbarStateOptions,
+  WorkbarTab,
+} from "./workbar-types.js";
 
 export const WORKBAR_MIN_WIDTH = 320;
 export const WORKBAR_MAX_WIDTH = 960;

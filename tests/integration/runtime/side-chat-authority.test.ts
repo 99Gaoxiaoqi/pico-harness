@@ -17,7 +17,7 @@ import { SessionForkService } from "@pico/pico-host/session-fork-service";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { createSessionForkRuntimePort } from "@pico/pico-host/session-fork-runtime-port-adapter";
 import { RuntimeRun } from "@pico/pico-host/product-runtime-run";
-import { getOrCreateSessionSettings } from "@pico/pico-host/input/session-settings";
+import { getOrCreateSessionSettings } from "@pico/pico-host/config/session-settings";
 import { ingestDesktopRuntimeNotification } from "@pico/pico-host/desktop-transcript-persistence";
 import { projectTranscriptEvents } from "@pico/transcript-replica/transcript-event-store";
 import { createRuntimeNotification } from "@pico/protocol";

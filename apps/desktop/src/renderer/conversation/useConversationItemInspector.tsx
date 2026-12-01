@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { WorkspaceSessionRef } from "../workspace-session.js";
-import type { ConversationInspectorView, ConversationItemView } from "./types.js";
+import type { ConversationInspectorView, ConversationItemView } from "./conversation-types.js";
 import { subagentSessionHref } from "./subagent-navigation.js";
 
 export interface ConversationItemInspector {

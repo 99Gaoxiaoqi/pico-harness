@@ -1,7 +1,7 @@
 import { sessionScopeKey } from "@pico/pico-host";
 import { SessionPermissionGrants as RuntimeSessionPermissionGrants } from "@pico/runtime/session-permission-policy";
 import type { PermissionSessionScope as RuntimePermissionSessionScope } from "@pico/runtime/session-permission-policy";
-import type { PermissionMode } from "@pico/pico-host/input/session-settings";
+import type { PermissionMode } from "@pico/pico-host/config/session-settings";
 
 export {
   bypassImmuneSafetyPath,

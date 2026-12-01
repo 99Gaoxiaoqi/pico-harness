@@ -9,7 +9,7 @@ import { LocalRuntimeClient } from "@pico/pico-host/local-runtime-client";
 import {
   UserConfigStore,
   EMPTY_USER_CONFIG_REVISION,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 import { launchDetachedRuntimeHostCandidate } from "../../packages/runtime-host/src/client/launcher.js";
 import type {
   RuntimeNotification,

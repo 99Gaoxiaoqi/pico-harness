@@ -86,7 +86,7 @@ export function copyDocumentAttachmentWorker(
   mkdirSync(buildRoot, { recursive: true });
   buildSync({
     entryPoints: [
-      resolve(desktopRoot, "../../packages/pico-host/src/input/document-attachment-worker.ts"),
+      resolve(desktopRoot, "../../packages/pico-host/src/documents/document-attachment-worker.ts"),
     ],
     outfile: resolve(buildRoot, "document-attachment-worker.cjs"),
     bundle: true,

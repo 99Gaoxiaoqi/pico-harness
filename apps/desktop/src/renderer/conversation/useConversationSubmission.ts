@@ -14,7 +14,7 @@ import { writePersistentDraft } from "./usePersistentDraft.js";
 import type { FileDraftState } from "./useFileDraft.js";
 import type { ComposerResources } from "./CommandSuggestions.js";
 import type { ConversationComposerHandle } from "./ConversationComposer.js";
-import type { ComposerBehavior, ConversationItemView } from "./types.js";
+import type { ComposerBehavior, ConversationItemView } from "./conversation-types.js";
 import type { ConversationPageModel } from "./useConversationPageModel.js";
 import type { RefObject } from "react";
 

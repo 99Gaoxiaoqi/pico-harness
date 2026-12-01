@@ -4,7 +4,7 @@ import type {
   HookSource,
   HookSnapshot,
   ResolvedHookHandler,
-} from "../types.js";
+} from "../hook-types.js";
 import { HookTrustStore, type HookTrustFingerprint, type HookTrustStatus } from "../trust/store.js";
 import { HookLocalStateStore } from "./state.js";
 

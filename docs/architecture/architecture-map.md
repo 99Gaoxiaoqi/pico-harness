@@ -52,8 +52,8 @@ CSS：**35 文件，14,841 行**。测试：**623 个 test 文件**（`tests/int
 | `apps/desktop`             |    213 |  51,725 |                    — | Electron Main/Preload/Renderer                                            |
 | `apps/mobile`              |     51 |  12,810 |                    — | Expo 手机客户端                                                           |
 
-`pico-host` 子域文件数：顶层 230、`code-intelligence/` 11、`hooks/` 14、`input/` 17、
-`internal/` 4、`plugins/` 14、`process-sandbox/` 9、`provider/` 14。
+`pico-host` 子域文件数：顶层 230、`code-intelligence/` 11、`hooks/` 14、`config/` 5、
+`documents/` 7、`prompt/` 5、`internal/` 4、`plugins/` 14、`process-sandbox/` 9、`provider/` 14。
 
 任务简报中列出的 `packages/file-worker`、`packages/code-intelligence-worker` **当前不存在**：
 两者已收敛为 `pico-host` 内源码（`file-worker-main.ts`、`code-intelligence/worker-main.ts`），

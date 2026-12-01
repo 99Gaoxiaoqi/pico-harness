@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
 import type { RuntimeArtifactInputAttachment, RuntimeUserDefaults } from "@pico/protocol";
 import type { DesktopBridge } from "../preload/contract.js";
-import type { ComposerBehavior } from "./conversation/types.js";
+import type { ComposerBehavior } from "./conversation/conversation-types.js";
 import { captureFileDraftClear } from "./conversation/useFileDraft.js";
 import { clearPersistentDraftIfUnchanged } from "./conversation/usePersistentDraft.js";
 import { FileSendPreparation, FileUploadError } from "./file-upload.js";
@@ -12,7 +12,7 @@ import {
   type PendingSendEntry,
 } from "./pending-send.js";
 import { friendlyErrorMessage } from "./runtime-errors.js";
-import { stringValue } from "./runtime-projections/values.js";
+import { stringValue } from "./runtime-projections/projection-values.js";
 import type { RuntimePerform, RuntimePorts } from "./runtime-ports.js";
 import { parseSwarmCommand } from "./swarm-command.js";
 import { workspaceSessionKey } from "./workspace-session.js";

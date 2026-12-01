@@ -5,7 +5,7 @@ import {
   getOrCreateSessionSettings,
   normalizePermissionMode,
   setSessionPermissionMode,
-} from "@pico/pico-host/input/session-settings";
+} from "@pico/pico-host/config/session-settings";
 import {
   createEmptyUsageSnapshot,
   SESSION_RUNTIME_STATE_VERSION,

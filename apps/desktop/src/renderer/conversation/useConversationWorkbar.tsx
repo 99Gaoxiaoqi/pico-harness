@@ -26,7 +26,7 @@ import {
   type WorkbarToolKind,
 } from "../workbar/index.js";
 import { useSessionWorkbar } from "../workbar/useSessionWorkbar.js";
-import type { ConversationInspectorView } from "./types.js";
+import type { ConversationInspectorView } from "./conversation-types.js";
 
 export interface SideChatQuoteRequest {
   readonly panelId: string;

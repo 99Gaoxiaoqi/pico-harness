@@ -18,14 +18,14 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
-import type { EffectiveConfigSnapshot } from "../input/effective-config.js";
-import type { SessionSettings } from "../input/session-settings.js";
+import type { EffectiveConfigSnapshot } from "../config/effective-config.js";
+import type { SessionSettings } from "../config/session-settings.js";
 import {
   EMPTY_USER_CONFIG_REVISION,
   UserConfigStore,
   type UserConfigSnapshot,
   type UserModelProviderConfig,
-} from "../input/user-config-store.js";
+} from "../config/user-config-store.js";
 import { resolvePicoHome, resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { CredentialVault } from "../provider/credential-vault.js";
 import { loadEffectiveModelRuntime } from "../provider/effective-model-runtime.js";

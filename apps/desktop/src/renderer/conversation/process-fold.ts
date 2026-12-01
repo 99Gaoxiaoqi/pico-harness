@@ -1,5 +1,5 @@
 import { conversationItemKey } from "./items.js";
-import type { ConversationItemView, RunBoundaryItemView } from "./types.js";
+import type { ConversationItemView, RunBoundaryItemView } from "./conversation-types.js";
 
 export interface TranscriptActiveRun {
   readonly id: string;

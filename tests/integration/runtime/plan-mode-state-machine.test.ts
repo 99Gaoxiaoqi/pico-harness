@@ -16,7 +16,7 @@ import {
   setSessionCollaborationMode,
   setSessionPermissionMode,
   snapshotSessionSettings,
-} from "@pico/pico-host/input/session-settings";
+} from "@pico/pico-host/config/session-settings";
 import { RUNTIME_EVENT_SCHEMA_VERSION } from "@pico/core";
 import {
   RuntimeEventStoreHighWaterConflictError,

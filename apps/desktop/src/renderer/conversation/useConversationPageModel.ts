@@ -26,7 +26,7 @@ import {
   type WorkspaceSessionRef,
 } from "../workspace-session.js";
 import { subagentParent } from "./subagent-navigation.js";
-import type { ConversationItemView } from "./types.js";
+import type { ConversationItemView } from "./conversation-types.js";
 import {
   buildConversationItems,
   pendingToolApprovalView,
