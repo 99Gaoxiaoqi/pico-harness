@@ -161,8 +161,12 @@ MCP 工具调用失败 → 封装成 isError ToolResult（不抛异常，保持 
 
 ### Logger (`logger.ts`)
 
-- pino 结构化日志 + pino-pretty 彩色格式化
-- 走 stderr（destination=2），stdout 留给 ink TUI
+- `@pico/core/logging` 定义 `Logger` 端口（debug/info/warn/error + 结构化 context）与
+  `silentLogger`；端口不引用全局 console，也不读取环境变量
+- pico-host 的 `logger.ts` 用 pino 实现端口，保留现有 33 处结构化调用点
+- Desktop main、remote relay/gateway 用 `createConsoleLogger`（前缀/JSON 选项）写 stderr；
+  CLI 的 `TerminalReporter` 是显式产品输出，不走 logger
+- pino 走 stderr（destination=2），stdout 留给 ink TUI
 - **限制**：transport 在 worker thread，运行时改 level 无效（TUI 用 preload-env.ts 预加载）
 
 ### CostTracker (`tracker.ts`)
