@@ -56,13 +56,9 @@ test("settings replaces the task sidebar while extensions keep their dedicated r
 });
 
 test("invalid workspace query falls back to an interactive new task", async () => {
-  const source = await rendererSource("pages/ConversationPage.tsx");
-  const newTaskPage = source.slice(
-    source.indexOf("function NewTaskPage"),
-    source.indexOf("export function ConversationPage"),
-  );
+  const source = await rendererSource("pages/NewTaskPage.tsx");
   assert.match(
-    newTaskPage,
+    source,
     /if \(workspacePath && !workspace\) \{\s+return <Navigate replace to="\/task\/new" \/>;\s+\}/u,
   );
 });
