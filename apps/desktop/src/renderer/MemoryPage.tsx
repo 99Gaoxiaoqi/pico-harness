@@ -1,5 +1,5 @@
 import { TabList, Tab } from "@astryxdesign/core/TabList";
-import { SelectField, TextAreaField, TextField } from "./ui-controls.js";
+import { SelectField, TextAreaField, TextField } from "./ui/primitives.js";
 import {
   Archive,
   ArchiveRestore,
@@ -17,7 +17,8 @@ import type {
   RuntimeMemoryListItem,
   RuntimeResult,
 } from "@pico/protocol";
-import { Button, EmptyState, IconButton, InlineNotice } from "./components.js";
+import { Button, IconButton } from "./ui/primitives.js";
+import { EmptyState, InlineNotice } from "./components.js";
 import {
   experienceIsSaved,
   experienceNeedsReview,

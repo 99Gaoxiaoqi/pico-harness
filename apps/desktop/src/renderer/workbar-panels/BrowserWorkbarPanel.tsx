@@ -1,5 +1,4 @@
-import { TextField } from "../ui-controls.js";
-import { IconButton } from "../components.js";
+import { IconButton, TextField } from "../ui/primitives.js";
 import { ArrowLeft, ArrowRight, Globe2, LoaderCircle, RefreshCw, X } from "lucide-react";
 import type { JsonObject, RuntimeBrowserAgentCommand } from "@pico/protocol";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";

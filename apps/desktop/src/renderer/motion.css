@@ -81,8 +81,11 @@
     }
   }
 
+  /* Astryx 组件的动画延迟在减弱动效模式下必须清零：全局时长下限保不住 delay。 */
   @media (prefers-reduced-motion: reduce) {
-    /* Belt and braces on top of the global duration floor: never delay content. */
+    /*
+     * Belt and braces on top of the global duration floor: never delay content.
+     */
     *,
     *::before,
     *::after,

@@ -439,6 +439,18 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：CSS 检查脚本（十六进制颜色/`!important`/裸 px 字体字号上限，生成主题与现有 baseline 例外）；原语导入边界（页面不得直接 import Astryx Button）。
 - **风险/规模**：视觉回归；M。无产品决策（不新增深色模式）。
 - **依赖/并行**：无前置；renderer-ui 组，可与 GOV-20 并行（不同文件），与 GOV-24 串行（页面依赖原语）。
+- **状态**：✅ 已完成（2026-12-01，分支 `gov/w2-design-system`）。原语集中到
+  `renderer/ui/primitives.tsx`（Button/IconButton/TextField/TextAreaField/SelectField/
+  SwitchField/CheckboxField），`ui-controls.tsx` 删除，`components.tsx` 只保留产品组合；
+  59 个消费文件改导入。`styles.css` token 层新增 40 个语义 token，`ToolPanels.css`
+  139 处回退色值与 `styles.css` 38 处规则内色值全部 token 化；手写十六进制 353→188，
+  `!important` 16→15（`provider-discovery-toggle` 改回非 `!important` 的选择器，
+  其余 15 条均在 16 行内注明跨 Astryx 覆盖原因）。新增
+  `scripts/check-renderer-styles.mjs`（接入 `npm run lint`）+ baseline
+  `scripts/renderer-style-baseline.json`（裸色值 90、裸 px 字号、Astryx 直连 20 个文件，
+  只允许下降）+ `tests/integration/engineering/renderer-style-gate.test.ts`。
+  另修 Windows 上 `ELECTRON_RUN_AS_NODE=""` 导致 Electron 退化为 Node 的测试环境问题
+  （两个 Astryx 基线测试）。
 
 ### GOV-24 ConversationPage 拆分
 

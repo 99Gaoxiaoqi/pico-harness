@@ -5,7 +5,7 @@ import type { LocalCommandResult } from "@pico/commands/command-contracts";
 import type { DesktopCommandSuggestion } from "../../shared/command-policy.js";
 import type { RuntimeResult, RuntimeRewindMode } from "@pico/protocol";
 import type { DesktopCommandContext } from "../../preload/command-contract.js";
-import { SelectField, TextField } from "../ui-controls.js";
+import { SelectField, TextField } from "../ui/primitives.js";
 import { isRecord } from "@pico/core/json";
 
 export function CommandDialog({

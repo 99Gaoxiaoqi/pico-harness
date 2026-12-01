@@ -1,5 +1,5 @@
 import { MediaPreview } from "../conversation/MediaPreview.js";
-import { Button } from "../components.js";
+import { Button } from "../ui/primitives.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MarkdownText } from "../conversation/MarkdownText.js";
 import type { WorkbarArtifact, WorkbarArtifactContent } from "./FilesWorkbarPanel.js";

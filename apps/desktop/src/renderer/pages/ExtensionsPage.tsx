@@ -1,9 +1,10 @@
-import { TextField, SelectField, TextAreaField, CheckboxField } from "../ui-controls.js";
+import { TextField, SelectField, TextAreaField, CheckboxField } from "../ui/primitives.js";
 import { TabList, Tab } from "@astryxdesign/core/TabList";
 import { Network, Plus, WandSparkles } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ComponentProps } from "react";
 import { Link, Navigate, useParams, useNavigate } from "react-router-dom";
-import { Button, CapabilityList, InlineNotice } from "../components.js";
+import { Button } from "../ui/primitives.js";
+import { CapabilityList, InlineNotice } from "../components.js";
 import { requestConfirm } from "../confirm-dialog.js";
 import type { CapabilityView, McpServerDraft } from "../model.js";
 import { useRuntime } from "../runtime-context.js";

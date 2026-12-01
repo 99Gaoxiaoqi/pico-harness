@@ -1,4 +1,4 @@
-import { IconButton, Button } from "../components.js";
+import { Button, IconButton } from "../ui/primitives.js";
 import { Activity, CircleAlert, GitFork, RefreshCw } from "lucide-react";
 
 export interface WorkbarGraphSummary {

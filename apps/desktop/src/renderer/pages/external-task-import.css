@@ -2,9 +2,9 @@
   display: grid;
   gap: 16px;
   padding: 20px;
-  border: 1px solid var(--line, #dedcd5);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--surface-raised, #fff);
+  background: var(--surface-raised);
 }
 
 .external-task-import__header,
@@ -24,7 +24,7 @@
 
 .external-task-import__selection-count {
   margin-left: auto;
-  color: var(--ink-secondary, #66645f);
+  color: var(--ink-secondary);
   font-size: 12px;
 }
 
@@ -38,7 +38,7 @@
 .external-task-import__row small,
 .external-task-import__footer span,
 .external-task-import__status {
-  color: var(--ink-secondary, #66645f);
+  color: var(--ink-secondary);
 }
 
 .external-task-import__header p {
@@ -62,7 +62,7 @@
   display: grid;
   max-height: min(46vh, 520px);
   overflow: auto;
-  border-top: 1px solid var(--line, #dedcd5);
+  border-top: 1px solid var(--line);
 }
 
 .external-task-import__row {
@@ -71,7 +71,7 @@
   align-items: center;
   gap: 14px;
   padding: 12px 4px;
-  border-bottom: 1px solid var(--line, #dedcd5);
+  border-bottom: 1px solid var(--line);
 }
 
 .external-task-import__row > div {
@@ -105,7 +105,7 @@
   border: 0;
   border-radius: 999px;
   background: #f0f0f0;
-  color: var(--ink, #242424);
+  color: var(--ink);
   font-weight: 650;
   white-space: nowrap;
   transition:
@@ -116,7 +116,7 @@
 .external-task-import .external-task-import__action:hover:not(:disabled) {
   border: 0;
   background: #e6e6e6;
-  color: var(--ink, #242424);
+  color: var(--ink);
 }
 
 .external-task-import .external-task-import__action:disabled {

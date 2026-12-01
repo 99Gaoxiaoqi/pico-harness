@@ -1,4 +1,4 @@
-import { TextField, SelectField, CheckboxField, TextAreaField } from "./ui-controls.js";
+import { TextField, SelectField, CheckboxField, TextAreaField } from "./ui/primitives.js";
 import {
   ArrowLeft,
   ChevronDown,
@@ -10,7 +10,8 @@ import {
   Server,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Button, IconButton, InlineNotice } from "./components.js";
+import { Button, IconButton } from "./ui/primitives.js";
+import { InlineNotice } from "./components.js";
 import {
   nextProviderId,
   providerPresets,

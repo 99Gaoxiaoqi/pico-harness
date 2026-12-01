@@ -95,6 +95,47 @@
     --radius-md: 11px;
     --radius-lg: 16px;
     /*
+     * Extended palette. These are the values panels, notices and the sidebar
+     * previously wrote as raw hex per rule; the sheets now reference the token
+     * so the palette has one owner (`check-renderer-styles` blocks new literals).
+     */
+    --surface-inverse: #1f1f1c;
+    --ink-inverse: #ffffff;
+    --ink-muted: var(--ink-tertiary);
+    --surface-soft: var(--surface-muted);
+    --accent-warm: #cf9e45;
+    --accent-warm-soft: #f5eedf;
+    --accent-warm-border: #d9c8a5;
+    --accent-warm-ink: #775a24;
+    --warning-subtle: #fffbeb;
+    --warning-border: #e5d0ac;
+    --warning-border-strong: #dfc38e;
+    --warning-ink: #74501b;
+    --warning-ink-strong: #795b28;
+    --warning-foreground: #92400e;
+    --danger-subtle: #fef2f2;
+    --danger-border: #e4bdb5;
+    --danger-border-strong: #fecaca;
+    --danger-ink: #7d3329;
+    --danger-strong: #b13f38;
+    --danger-foreground: #b91c1c;
+    --success-border: #bcd5c7;
+    --success-surface: #f3f7f4;
+    --success-foreground: #15803d;
+    --code-surface: #0f172a;
+    --code-foreground: #e2e8f0;
+    --diff-surface: #292925;
+    --diff-ink: #e8e5dc;
+    --sidebar-active: #e8e8e8;
+    --sidebar-caption: #86868e;
+    --sidebar-ink-soft: #8c8b86;
+    --sidebar-control-ink: #777670;
+    --sidebar-pending: #d97706;
+    --dot-idle: #aaa9a4;
+    --scroll-thumb: #cececa;
+    --ink-faint: #939393;
+    --wordmark-ink: #77a4ee;
+    /*
      * Motion language (see docs/motion-audit.md).
      * fast: press/tick/hover feedback that must never lag the pointer.
      * base: popovers, menus, content swaps, page transitions.
@@ -209,7 +250,7 @@
   .button--primary {
     border-color: var(--accent);
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-contrast);
   }
   .button--primary:hover:not(:disabled) {
     border-color: var(--accent-strong);
@@ -226,7 +267,7 @@
     color: var(--danger);
   }
   .button--danger:hover:not(:disabled) {
-    border-color: #dfbdb6;
+    border-color: var(--danger-border);
     background: var(--danger-soft);
   }
   .button-row {
@@ -254,8 +295,8 @@
     z-index: 80;
     padding: 6px 8px;
     border-radius: 6px;
-    background: #1f1f1c;
-    color: #fff;
+    background: var(--surface-inverse);
+    color: var(--ink-inverse);
     font-size: 12px;
     box-shadow: var(--shadow-sm);
   }
@@ -314,17 +355,17 @@
     margin-top: 1px;
   }
   .inline-notice--warning {
-    border-color: #e5d0ac;
+    border-color: var(--warning-border);
     background: var(--warning-soft);
-    color: #74501b;
+    color: var(--warning-ink);
   }
   .inline-notice--error {
-    border-color: #e4bdb5;
+    border-color: var(--danger-border);
     background: var(--danger-soft);
-    color: #7d3329;
+    color: var(--danger-ink);
   }
   .inline-notice--success {
-    border-color: #bcd5c7;
+    border-color: var(--success-border);
     background: var(--success-soft);
     color: var(--success);
   }
@@ -333,10 +374,10 @@
     align-items: center;
     gap: 5px;
     padding: 4px 8px;
-    border: 1px solid #d9c8a5;
+    border: 1px solid var(--accent-warm-border);
     border-radius: 999px;
-    background: #f5eedf;
-    color: #775a24;
+    background: var(--accent-warm-soft);
+    color: var(--accent-warm-ink);
     font-size: 11px;
     font-weight: 720;
     letter-spacing: 0.02em;
@@ -596,8 +637,8 @@
     justify-content: center;
     padding: 0 5px;
     border-radius: 999px;
-    background: #d97706;
-    color: #fff;
+    background: var(--sidebar-pending);
+    color: var(--ink-inverse);
     font-size: 11px;
     font-weight: 700;
   }
@@ -634,14 +675,14 @@
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #cececa transparent;
+    scrollbar-color: var(--scroll-thumb) transparent;
   }
   .preview-dot {
     width: 7px;
     height: 7px;
     margin-left: auto;
     border-radius: 50%;
-    background: #cf9e45;
+    background: var(--accent-warm);
     box-shadow: 0 0 0 3px rgb(207 158 69 / 0.14);
   }
   .sidebar-nav {
@@ -650,7 +691,7 @@
   }
   .sidebar-nav__caption {
     margin: 9px 9px 5px;
-    color: #86868e;
+    color: var(--sidebar-caption);
     font-size: 10px;
     font-weight: 720;
     letter-spacing: 0.1em;
@@ -668,7 +709,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 0 9px;
-    color: #86868e;
+    color: var(--sidebar-caption);
     font-size: 10px;
     font-weight: 720;
     letter-spacing: 0.08em;
@@ -784,7 +825,7 @@
     color: var(--sidebar-ink);
   }
   .sidebar-task-link.is-active {
-    background: #e8e8e8;
+    background: var(--sidebar-active);
     color: var(--sidebar-ink);
   }
   .sidebar-task-link.is-pinned {
@@ -795,7 +836,7 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: #aaa9a4;
+    background: var(--dot-idle);
     transition:
       background-color var(--motion-fast) var(--motion-ease),
       box-shadow var(--motion-fast) var(--motion-ease);
@@ -805,7 +846,7 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
   }
   .sidebar-task-link time {
-    color: #8c8b86;
+    color: var(--sidebar-ink-soft);
     font-size: 9px;
   }
   .sidebar-task-actions {
@@ -823,7 +864,7 @@
     transition: opacity var(--motion-fast) var(--motion-ease);
   }
   .sidebar-session-row:has(.sidebar-task-link.is-active) .sidebar-task-actions {
-    background: #e8e8e8;
+    background: var(--sidebar-active);
   }
   .sidebar-session-row:hover .sidebar-task-actions,
   .sidebar-session-row:focus-within .sidebar-task-actions {
@@ -842,7 +883,7 @@
     border: 0;
     border-radius: 5px;
     background: transparent;
-    color: #777670;
+    color: var(--sidebar-control-ink);
   }
   .sidebar-task-actions button:hover:not(:disabled),
   .sidebar-task-actions button.is-active {
@@ -882,7 +923,7 @@
     color: var(--sidebar-ink);
   }
   .nav-link.is-active {
-    background: #e8e8e8;
+    background: var(--sidebar-active);
     color: var(--sidebar-ink);
   }
   .nav-link:focus-visible {
@@ -939,7 +980,7 @@
   }
   .settings-nav-group > span {
     padding: 0 9px 4px;
-    color: #86868e;
+    color: var(--sidebar-caption);
     font-size: 10px;
     font-weight: 720;
     letter-spacing: 0.08em;
@@ -1277,7 +1318,7 @@
   .setup-steps li.is-current span {
     border-color: var(--accent);
     background: var(--accent);
-    color: #fff;
+    color: var(--ink-inverse);
   }
   .setup-card__body {
     display: grid;
@@ -1678,7 +1719,7 @@
     justify-content: space-between;
     gap: 16px;
     padding: 14px 16px;
-    border: 1px solid #dfc38e;
+    border: 1px solid var(--warning-border-strong);
     border-radius: 11px;
     background: var(--warning-soft);
   }
@@ -1695,7 +1736,7 @@
     display: block;
   }
   .attention-banner span {
-    color: #795b28;
+    color: var(--warning-ink-strong);
     font-size: 11px;
   }
   .plan-steps {
@@ -1751,7 +1792,7 @@
     color: var(--accent);
   }
   .plan-step.is-active {
-    background: #f3f7f4;
+    background: var(--success-surface);
   }
   .timeline {
     display: grid;
@@ -2010,7 +2051,7 @@
     justify-content: space-between;
     gap: 12px;
     padding: 12px 14px;
-    border-bottom: 1px solid #e1c694;
+    border-bottom: 1px solid var(--warning-border-strong);
     background: var(--warning-soft);
   }
   .rewind-panel > div {
@@ -2025,15 +2066,15 @@
     display: grid;
   }
   .rewind-panel small {
-    color: #74501b;
+    color: var(--warning-ink);
   }
   .diff-view {
     grid-row: 3;
     min-height: 0;
     padding: 18px;
     overflow: auto;
-    background: #292925;
-    color: #e8e5dc;
+    background: var(--diff-surface);
+    color: var(--diff-ink);
     font-size: 12px;
     line-height: 1.65;
     white-space: pre-wrap;
@@ -2793,14 +2834,6 @@
   .provider-form__wide {
     grid-column: 1 / -1;
   }
-  .provider-discovery-toggle {
-    display: flex !important;
-    min-height: 39px;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    align-self: end;
-    padding: 0 2px;
-  }
   .provider-discovery-toggle input {
     width: 16px;
     min-height: auto;
@@ -3213,6 +3246,10 @@
 }
 
 @layer utilities {
+  /*
+   * Astryx 语义容器会设置自己的定位/尺寸；视觉隐藏必须压过组件样式，
+   * 所以这一组 !important 只用于跨 Astryx 组件的可访问性工具类。
+   */
   .sr-only,
   .sr-only-focusable:not(:focus) {
     position: absolute !important;
@@ -3603,6 +3640,7 @@
       grid-template-columns: 1fr;
     }
   }
+  /* Astryx 组件的动画在减弱动效模式下必须让位，故用 !important 跨组件统一压扁。 */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -3619,7 +3657,7 @@
 @layer pages {
   .sidebar-shortcut {
     margin-left: auto;
-    color: #939393;
+    color: var(--ink-faint);
     font-size: 11px;
     font-weight: 400;
   }
@@ -3901,7 +3939,7 @@
   }
 }
 .conversation-wordmark {
-  color: #77a4ee;
+  color: var(--wordmark-ink);
 }
 .conversation-empty-state--new {
   padding-bottom: 3vh;
@@ -4274,10 +4312,10 @@
   overflow-wrap: anywhere;
 }
 .approval-details__diff .is-added {
-  color: #287342;
+  color: var(--success);
 }
 .approval-details__diff .is-removed {
-  color: #b13f38;
+  color: var(--danger-strong);
 }
 
 /* Approval uses the same neutral surfaces as the surrounding conversation. */
