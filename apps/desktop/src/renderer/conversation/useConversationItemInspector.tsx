@@ -1,24 +1,35 @@
-import { useCallback } from "react";
-import type { Dispatch, SetStateAction } from "react";
-import type { NavigateFunction } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { WorkspaceSessionRef } from "../workspace-session.js";
-import { subagentSessionHref } from "./subagent-navigation.js";
 import type { ConversationInspectorView, ConversationItemView } from "./types.js";
+import { subagentSessionHref } from "./subagent-navigation.js";
 
-export interface ConversationItemNavigationOptions {
-  readonly sessionId: string | undefined;
-  readonly workspacePath: string;
-  readonly sessionRef: WorkspaceSessionRef | undefined;
-  readonly navigate: NavigateFunction;
-  readonly setInspector: Dispatch<SetStateAction<ConversationInspectorView | undefined>>;
+export interface ConversationItemInspector {
+  readonly inspector: ConversationInspectorView | undefined;
+  readonly inspectorTab: "timeline" | "overview";
+  readonly setInspectorTab: (tab: "timeline" | "overview") => void;
+  readonly openItem: (item: ConversationItemView) => void;
 }
 
-/** 会话条目点击：审批/提示定位、变更页、发现与工具详情、子代理会话跳转。 */
-export function useConversationItemNavigation(
-  options: ConversationItemNavigationOptions,
-): (item: ConversationItemView) => void {
-  const { sessionId, workspacePath, sessionRef, navigate, setInspector } = options;
-  return useCallback(
+/** Transcript item drill-downs (tool output, discovery, subagents). */
+export function useConversationItemInspector({
+  workspacePath,
+  sessionId,
+  sessionRef,
+}: {
+  readonly workspacePath: string;
+  readonly sessionId: string | undefined;
+  readonly sessionRef: WorkspaceSessionRef | undefined;
+}): ConversationItemInspector {
+  const navigate = useNavigate();
+  const [inspector, setInspector] = useState<ConversationInspectorView>();
+  const [inspectorTab, setInspectorTab] = useState<"timeline" | "overview">("timeline");
+  useEffect(() => {
+    setInspector(undefined);
+    setInspectorTab("timeline");
+  }, [workspacePath, sessionId]);
+
+  const openItem = useCallback(
     (item: ConversationItemView) => {
       if (item.kind === "approval") {
         document.querySelector(".conversation-interaction-slot")?.scrollIntoView({ block: "end" });
@@ -80,6 +91,8 @@ export function useConversationItemNavigation(
         if (href) navigate(href);
       }
     },
-    [navigate, sessionId, sessionRef, setInspector, workspacePath],
+    [navigate, sessionId, sessionRef, workspacePath],
   );
+
+  return { inspector, inspectorTab, setInspectorTab, openItem };
 }

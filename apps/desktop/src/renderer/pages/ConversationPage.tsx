@@ -1,1573 +1,246 @@
-import { uploadMimeType } from "../file-upload.js";
-import { PendingSendNotice } from "../PendingSendNotice.js";
-import { useTaskExperience } from "../useTaskExperience.js";
-import { ExperienceDrawerTrigger } from "../ExperienceDrawer.js";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useRuntime } from "../runtime-context.js";
+import { newSessionHref } from "../workspace-session.js";
 import {
-  TaskExperiencePanel,
-  isExperienceSuggestion,
-  experienceNeedsReview,
-} from "../TaskExperiencePanel.js";
-import { useExperienceLedger } from "../useExperienceLedger.js";
-import { ExperienceDiagnostics, ExperienceUsagePanel } from "../ExperienceUsagePanel.js";
-import { useFileDraft } from "../conversation/useFileDraft.js";
-import { getComposerResources, parseComposerDraft } from "../conversation/composer-references.js";
-import { useDesktopCommands, isDesktopCommandInput } from "../conversation/useDesktopCommands.js";
-import { useConversationModeActions } from "../conversation/useConversationModeActions.js";
-import { useConversationProjectSwitch } from "../conversation/useConversationProjectSwitch.js";
-import { useConversationGoal } from "../conversation/ConversationGoalControls.js";
-import { useConversationWorkbar } from "../conversation/useConversationWorkbar.js";
-import { useConversationItemNavigation } from "../conversation/useConversationItemNavigation.js";
-import { useConversationQuoting } from "../conversation/useConversationQuoting.js";
-import { useConversationSubmit } from "../conversation/useConversationSubmit.js";
-import { useConversationMessageEditing } from "../conversation/useConversationMessageEditing.js";
-import { ComposerContextGauge } from "../conversation/ComposerContextGauge.js";
-import { DeepResearchPanel } from "../conversation/DeepResearchPanel.js";
-import { ConversationActionsMenu } from "../conversation/ConversationActionsMenu.js";
-import { subagentParent } from "../conversation/subagent-navigation.js";
-import type { RuntimeUserDefaults } from "@pico/protocol";
-import {
-  AlertTriangle,
-  Folder,
-  FolderGit2,
-  GitFork,
-  PanelRightClose,
-  PanelRightOpen,
-  Pencil,
-  Sparkles,
-} from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { parseModelRoutes } from "../runtime-projections/configuration.js";
-import { isRecord } from "@pico/core/json";
-import { Button, SelectField, TextField } from "../ui/primitives.js";
-import { ComposerModelPicker } from "../ComposerModelPicker.js";
-import { InlineNotice, PreviewBadge, StatusPill } from "../components.js";
-import { ConversationGraphBoard } from "../conversation/ConversationGraphBoard.js";
-import {
-  ConversationComposer,
-  ConversationInteractionSlot,
-  ConversationSurface,
-  ConversationTranscript,
-  mergeConversationItemGroups,
-  omitApprovalAuditItems,
-  removeSupersededActiveTools,
+  readPersistentDraft,
   usePersistentDraft,
   writePersistentDraft,
-  type ComposerBehavior,
-  type ConversationComposerHandle,
-  type ConversationInspectorView,
-  type ConversationItemView,
-} from "../conversation/index.js";
-import { pendingToolApprovalFromTranscript } from "../conversation/runtime-projection.js";
-import { ProviderFailureCard, ProviderRetryBanner } from "../conversation/ProviderRequestStatus.js";
-import {
-  modelCommunicationDiagnostic,
-  providerRetryKey,
-  providerStatusDiagnostic,
-} from "../provider-retry.js";
-import type { ApprovalView, ToolApprovalView } from "../model.js";
-import { useRuntime } from "../runtime-context.js";
-import { ConversationQueue } from "../conversation/ConversationQueue.js";
-import { newTaskGreeting, timelineItemToConversationItem } from "../conversation/timeline-view.js";
-import { formatCompact, isTerminalRun } from "../view-format.js";
-import { copyText } from "../clipboard.js";
-import { SessionWorkbarLayout, createWorkbarToolTab, saveWorkbarState } from "../workbar/index.js";
-import { useSessionWorkbar } from "../workbar/useSessionWorkbar.js";
-import {
-  sessionHref,
-  workspaceDisplayName,
-  workspaceName,
-  workspacePathFromSearch,
-  workspaceSessionKey,
-  type WorkspaceSessionRef,
-} from "../workspace-session.js";
-
-const CHOOSE_PROJECT_OPTION_VALUE = "__choose-project__";
-
-const REASONING_LEVEL_LABELS: Readonly<Record<string, string>> = {
-  off: "关闭",
-  minimal: "最少",
-  low: "低",
-  medium: "中",
-  high: "高",
-  xhigh: "更高",
-  max: "最高",
-};
+} from "../conversation/usePersistentDraft.js";
+import { useFileDraft } from "../conversation/useFileDraft.js";
+import { getComposerResources } from "../conversation/composer-references.js";
+import { useTaskExperience } from "../useTaskExperience.js";
+import { useExperienceLedger } from "../useExperienceLedger.js";
+import { useDesktopCommands } from "../conversation/useDesktopCommands.js";
+import { ConversationSurface } from "../conversation/ConversationSurface.js";
+import type { ConversationComposerHandle } from "../conversation/ConversationComposer.js";
+import type { ComposerBehavior } from "../conversation/types.js";
+import { SessionWorkbarLayout } from "../workbar/index.js";
+import { ConversationPageComposer } from "../conversation/ConversationPageComposer.js";
+import { ConversationPageHeader } from "../conversation/ConversationPageHeader.js";
+import { ConversationPageTranscript } from "../conversation/ConversationPageTranscript.js";
+import { useConversationApproval } from "../conversation/useConversationApproval.js";
+import { useConversationGoalController } from "../conversation/useConversationGoalController.js";
+import { useConversationItemInspector } from "../conversation/useConversationItemInspector.js";
+import { useConversationModeControls } from "../conversation/useConversationModeControls.js";
+import { useConversationPageModel } from "../conversation/useConversationPageModel.js";
+import { useConversationQuoting } from "../conversation/useConversationQuoting.js";
+import { useConversationSubmission } from "../conversation/useConversationSubmission.js";
+import { useConversationWorkbar } from "../conversation/useConversationWorkbar.js";
+import type { DesktopCommandController } from "../conversation/useDesktopCommands.js";
 
 export function ConversationPage() {
-  const { sessionId } = useParams();
   const runtime = useRuntime();
-  const { data, actions, busy, preview, message } = runtime;
-  const location = useLocation();
   const navigate = useNavigate();
-  const graphParentId = new URLSearchParams(location.search).get("graphParent");
-  const workspacePath = workspacePathFromSearch(location.search) ?? "";
-  const sessionRef = useMemo<WorkspaceSessionRef | undefined>(
-    () => (sessionId && workspacePath ? { workspacePath, sessionId } : undefined),
-    [sessionId, workspacePath],
-  );
-  const conversationKey = sessionRef ? workspaceSessionKey(sessionRef) : undefined;
-  const childParent = sessionRef
-    ? subagentParent(location.search, sessionRef, data.conversations)
-    : undefined;
-  const parentRef =
-    childParent ?? (graphParentId ? { workspacePath, sessionId: graphParentId } : undefined);
-  const parentTitle = parentRef
-    ? (data.sessions.find(
-        (candidate) =>
-          candidate.id === parentRef.sessionId &&
-          candidate.workspacePath === parentRef.workspacePath,
-      )?.title ?? "父任务")
-    : undefined;
-  const draftKey = conversationKey ?? `new:${workspacePath || "unbound"}`;
-  const fileDraft = useFileDraft(draftKey);
-  const pendingSend = runtime.pendingSends?.find(
-    (entry) => entry.scope.picoHome === data.picoHome && entry.scope.sourceKey === draftKey,
-  );
-  const researchSourceKey = `research-implement:${conversationKey ?? workspacePath}`;
-  const pendingResearchSend = runtime.pendingSends?.find(
-    (entry) =>
-      entry.scope.picoHome === data.picoHome && entry.scope.sourceKey === researchSourceKey,
-  );
+  const page = useConversationPageModel(runtime);
+  const fileDraft = useFileDraft(page.draftKey);
   const {
     value: draft,
     update: handleDraftChange,
     clear: clearDraft,
     clearIfUnchanged,
-  } = usePersistentDraft(draftKey);
+  } = usePersistentDraft(page.draftKey);
   const composerInputRef = useRef<ConversationComposerHandle>(null);
-  const [editingUserMessage, setEditingUserMessage] = useState<{
-    readonly item: Extract<ConversationItemView, { kind: "userMessage" }>;
-    readonly previousDraft: string;
-  }>();
-  const revisionRequestRef = useRef<{ readonly text: string; readonly key: string } | undefined>(
-    undefined,
-  );
-  const [behavior, setBehavior] = useState<ComposerBehavior>("steer");
-  const [inspector, setInspector] = useState<ConversationInspectorView>();
-  const [inspectorTab, setInspectorTab] = useState<"timeline" | "overview">("timeline");
-  useEffect(() => setInspectorTab("timeline"), [workspacePath, sessionId]);
-
-  const [workbar, dispatchWorkbar] = useSessionWorkbar(draftKey);
-  const [workbarError, setWorkbarError] = useState<string>();
-  const [copyPathError, setCopyPathError] = useState(false);
-  const closingTerminalTabsRef = useRef(new Set<string>());
-  const wasWorkbarCollapsedRef = useRef(workbar.collapsed);
-  useEffect(() => {
-    const collapsed = workbar.collapsed && !wasWorkbarCollapsedRef.current;
-    wasWorkbarCollapsedRef.current = workbar.collapsed;
-    if (!collapsed) return;
-    const frame = window.requestAnimationFrame(() =>
-      document.getElementById("workbar-toggle-right")?.focus(),
-    );
-    return () => window.cancelAnimationFrame(frame);
-  }, [workbar.collapsed]);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [modelOpenRequest, setModelOpenRequest] = useState(0);
-  const [referenceError, setReferenceError] = useState<string>();
-  const [sideChatQuoteRequest, setSideChatQuoteRequest] = useState<
-    { readonly panelId: string; readonly id: string; readonly text: string } | undefined
-  >();
-  const draftReferences = parseComposerDraft(draft);
-  const composerResources = getComposerResources(data, workspacePath);
-  const sendingRef = useRef(false);
-  const temporaryPathRef = useRef<string | undefined>(undefined);
-  const [preparingSend, setPreparingSend] = useState(false);
-  const sendRouteRef = useRef(draftKey);
-  sendRouteRef.current = draftKey;
-  useEffect(() => {
-    sendRouteRef.current = draftKey;
-    return () => {
-      sendRouteRef.current = "";
-    };
-  }, [draftKey]);
-  useEffect(() => {
-    temporaryPathRef.current = undefined;
-  }, [draftKey]);
-  const firstSendSourceRef = useRef<string | undefined>(undefined);
-  const firstSendBaselineRef = useRef<ReadonlySet<string>>(new Set());
-  const [awaitingFirstSession, setAwaitingFirstSession] = useState(false);
+  const [behavior, setBehavior] = useState<ComposerBehavior>("steer");
 
-  useEffect(() => {
-    if (sessionRef) void actions.loadSession(sessionRef);
-  }, [actions, sessionRef]);
-
-  useEffect(() => {
-    setInspector(undefined);
-    setEditingTitle(false);
-    setEditingUserMessage(undefined);
-    revisionRequestRef.current = undefined;
-    setReferenceError(undefined);
-    setWorkbarError(undefined);
-    setSideChatQuoteRequest(undefined);
-  }, [sessionId, workspacePath]);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") saveWorkbarState(window.localStorage, workbar);
-  }, [workbar]);
-
-  useEffect(
-    () => () => dispatchWorkbar({ type: "close", tabId: "inspector-preview" }),
-    [dispatchWorkbar],
-  );
-
-  useEffect(() => {
-    if (!inspector) {
-      dispatchWorkbar({ type: "close", tabId: "inspector-preview" });
-      return;
-    }
-    dispatchWorkbar({
-      type: "openPreview",
-      tab: { id: "inspector-preview", kind: "inspector", label: inspector.title },
-    });
-  }, [inspector]);
-
-  const session =
-    data.sessions.find((item) => item.workspacePath === workspacePath && item.id === sessionId) ??
-    (conversationKey ? data.conversations[conversationKey]?.session : undefined);
-  const workspace = data.workspaces.find((candidate) => candidate.path === workspacePath);
-  const projectWorkspaceOptions = data.workspaces.filter(
-    (candidate) => candidate.temporary !== true,
-  );
-  const workspaceLabel = workspaceDisplayName(workspacePath, workspace);
-  const projectLabel = workspace?.projectName ?? session?.projectName ?? workspaceLabel;
-  const conversation = conversationKey ? data.conversations[conversationKey] : undefined;
-  const sessionRuns = data.runs.filter(
-    (run) => run.workspacePath === workspacePath && run.sessionId === sessionId,
-  );
-  const activeRun = sessionRuns.find((run) => !isTerminalRun(run.status));
   const experience = useTaskExperience(runtime, {
-    workspacePath,
-    sessionId,
-    enabled: Boolean(sessionRef),
-    refreshKey: `${activeRun?.id ?? "idle"}:${activeRun?.status ?? "idle"}`,
+    workspacePath: page.workspacePath,
+    sessionId: page.sessionId,
+    enabled: Boolean(page.sessionRef),
+    refreshKey: `${page.activeRun?.id ?? "idle"}:${page.activeRun?.status ?? "idle"}`,
   });
   const ledger = useExperienceLedger(runtime, {
-    workspacePath,
-    sessionId,
-    enabled: Boolean(sessionRef),
-    refreshKey: `${activeRun?.id ?? "idle"}:${activeRun?.status ?? "idle"}`,
+    workspacePath: page.workspacePath,
+    sessionId: page.sessionId,
+    enabled: Boolean(page.sessionRef),
+    refreshKey: `${page.activeRun?.id ?? "idle"}:${page.activeRun?.status ?? "idle"}`,
   });
-  const retryState = activeRun
-    ? data.providerRetries[providerRetryKey(workspacePath, activeRun.id)]
-    : undefined;
-  const retryNotice = retryState?.notice?.sessionId === sessionId ? retryState?.notice : undefined;
-  const composerStatus = activeRun
-    ? activeRun.status === "paused" || activeRun.status === "pause_requested"
-      ? activeRun.status
-      : "running"
-    : "idle";
-  const [newTaskSettingOverrides, setNewTaskSettingOverrides] = useState<
-    Readonly<Record<string, RuntimeUserDefaults>>
-  >({});
-  const newTaskModelRoutes = useMemo(() => {
-    if (workspacePath && data.modelRoutes.length) return data.modelRoutes;
-    const globalRoutes = parseModelRoutes({
-      providers: data.providerConfig.providers.filter((provider) => provider.origin === "user"),
-    });
-    return globalRoutes.length ? globalRoutes : data.modelRoutes;
-  }, [workspacePath, data.modelRoutes, data.providerConfig.providers]);
-  const newTaskSettings = useMemo<RuntimeUserDefaults>(() => {
-    const defaults = data.providerConfig.userDefaults;
-    const modelRouteId =
-      defaults.modelRouteId ?? data.providerConfig.defaultModelRouteId ?? newTaskModelRoutes[0]?.id;
-    return {
-      ...(modelRouteId ? { modelRouteId } : {}),
-      collaborationMode: defaults.collaborationMode ?? "agent",
-      orchestrationMode: defaults.orchestrationMode ?? "default",
-      permissionMode: defaults.permissionMode ?? "ask",
-      // Inherited reasoning preferences are coordinated by the Host against the selected
-      // route. Sending them as an explicit override would bypass that reconciliation.
-      ...newTaskSettingOverrides[workspacePath || "unbound"],
-    };
-  }, [
-    newTaskModelRoutes,
-    data.providerConfig.defaultModelRouteId,
-    data.providerConfig.userDefaults,
-    newTaskSettingOverrides,
-    workspacePath,
-  ]);
-  const updateNewTaskSettings = useCallback(
-    (patch: RuntimeUserDefaults) => {
-      setNewTaskSettingOverrides((current) => {
-        const key = workspacePath || "unbound";
-        const next = { ...current[key], ...patch };
-        // A model change returns reasoning to the Host's model-specific default.
-        if (patch.modelRouteId !== undefined || patch.thinkingEffort === "") {
-          delete next.thinkingEffort;
-        }
-        return { ...current, [key]: next };
-      });
-    },
-    [workspacePath],
+  const inspector = useConversationItemInspector({
+    workspacePath: page.workspacePath,
+    sessionId: page.sessionId,
+    sessionRef: page.sessionRef,
+  });
+  const quoting = useConversationQuoting({ draft, composerInputRef });
+  const commandsRef = useRef<DesktopCommandController | null>(null);
+  const commandBridge = useMemo<Pick<DesktopCommandController, "pending" | "execute">>(
+    () => ({
+      get pending() {
+        return commandsRef.current?.pending ?? false;
+      },
+      execute: (text) => commandsRef.current?.execute(text) ?? Promise.resolve(false),
+    }),
+    [],
   );
-  const researchActive =
-    (sessionId ? conversation?.settings?.collaborationMode : newTaskSettings.collaborationMode) ===
-    "research";
-  const composerModelRouteId = conversation?.settings?.modelRouteId ?? newTaskSettings.modelRouteId;
-  const composerProvider = data.providerConfig.providers.find((provider) =>
-    composerModelRouteId?.startsWith(`${provider.id}/`),
-  );
-  const composerModel =
-    composerProvider && composerModelRouteId
-      ? composerModelRouteId.slice(composerProvider.id.length + 1)
-      : "";
-  const composerCapabilities = composerProvider?.resolvedModelCapabilities?.[composerModel];
-  const newTaskReasoningLevels =
-    isRecord(composerCapabilities) && Array.isArray(composerCapabilities.reasoningLevels)
-      ? composerCapabilities.reasoningLevels.filter(
-          (level): level is string => typeof level === "string",
-        )
-      : [];
-  const usingOpenCodeFree =
-    composerProvider?.auth === "none" &&
-    composerProvider.baseURL.replace(/\/+$/u, "") === "https://opencode.ai/zen/v1";
-
-  const runIds = useMemo(() => new Set(sessionRuns.map((run) => run.id)), [sessionRuns]);
-  const persistedPendingApproval = activeRun
-    ? pendingToolApprovalFromTranscript(conversation?.items ?? [], activeRun.id)
-    : undefined;
-  const persistedApprovalView: ToolApprovalView | undefined =
-    persistedPendingApproval?.toolName && persistedPendingApproval.providerCallId && activeRun
-      ? {
-          id: persistedPendingApproval.id.slice("approval:".length),
-          runId: activeRun.id,
-          sessionId,
-          title: persistedPendingApproval.title,
-          detail: persistedPendingApproval.detail,
-          risk: persistedPendingApproval.risk ?? "medium",
-          kind: "tool",
-          toolName: persistedPendingApproval.toolName,
-          providerCallId: persistedPendingApproval.providerCallId,
-          command: persistedPendingApproval.command,
-          diff: persistedPendingApproval.diff,
-          sessionScope: persistedPendingApproval.sessionScope,
-        }
-      : undefined;
-  const pendingApproval: ApprovalView | undefined =
-    data.approvals
-      .filter(
-        (item) => runIds.has(item.runId) && (item.kind === "plan" || item.runId === activeRun?.id),
-      )
-      .at(-1) ??
-    persistedApprovalView ??
-    data.approvals.findLast((item) => item.kind === "plan" && item.sessionId === sessionId);
-  const pendingPrompt = data.prompts.filter((item) => runIds.has(item.runId)).at(-1);
-  const legacyStorageBlocked = Boolean(
-    workspacePath &&
-    message?.startsWith("Legacy session-centric (JSONL) workspace storage exists:") &&
-    message.includes(`/workspaces/${workspaceName(workspacePath)}-`),
-  );
-  const legacyStoragePath = legacyStorageBlocked
-    ? message?.match(/exists: (.+?); the SQLite storage era/u)?.[1]
-    : undefined;
-  const workspaceReady = Boolean(
-    workspacePath && data.workspacePath === workspacePath && data.trusted && !legacyStorageBlocked,
-  );
-
-  const composerReady = workspaceReady || (!sessionId && !workspacePath);
-
-  useEffect(() => {
-    if (
-      !awaitingFirstSession ||
-      sessionId ||
-      !workspacePath ||
-      firstSendSourceRef.current !== draftKey
-    )
-      return;
-    const createdSession = data.sessions
-      .filter(
-        (candidate) =>
-          candidate.workspacePath === workspacePath &&
-          !firstSendBaselineRef.current.has(candidate.id),
-      )
-      .sort((left, right) => right.updatedAt - left.updatedAt)[0];
-    if (!createdSession) return;
-    setAwaitingFirstSession(false);
-    navigate(
-      sessionHref({ workspacePath: createdSession.workspacePath, sessionId: createdSession.id }),
-      { replace: true },
-    );
-  }, [awaitingFirstSession, data.sessions, draftKey, navigate, sessionId, workspacePath]);
-
-  useEffect(() => {
-    if (!editingTitle) setTitleDraft(session?.title ?? "");
-  }, [editingTitle, session?.title]);
-
-  const items = useMemo<readonly ConversationItemView[]>(() => {
-    const persisted = removeSupersededActiveTools(conversation?.items ?? []).filter(
-      (item) =>
-        Boolean(activeRun) ||
-        !((item.kind === "approval" || item.kind === "prompt") && item.state === "pending"),
-    );
-    const live = activeRun
-      ? data.timeline
-          // The process disclosure and composer already show live Run progress.
-          .filter((item) => item.runId === activeRun.id && item.eventType !== "assistant.thinking")
-          .map(timelineItemToConversationItem)
-      : [];
-    const runIds = new Set(sessionRuns.map((run) => run.id));
-    const decisions: ConversationItemView[] = [
-      ...data.approvals
-        .filter((approval) => runIds.has(approval.runId))
-        .map(
-          (approval): ConversationItemView => ({
-            id: `approval:${approval.id}`,
-            kind: "approval",
-            title: approval.title,
-            detail: approval.detail,
-            state: "pending",
-          }),
-        ),
-      ...data.prompts
-        .filter((prompt) => runIds.has(prompt.runId))
-        .map(
-          (prompt): ConversationItemView => ({
-            id: `prompt:${prompt.id}`,
-            kind: "prompt",
-            question: prompt.question,
-            state: "pending",
-          }),
-        ),
-    ];
-    const goal =
-      conversation?.goalItem && !persisted.some((item) => item.id === conversation.goalItem?.id)
-        ? [conversation.goalItem]
-        : [];
-    const discovery = conversation?.discoveryItem ? [conversation.discoveryItem] : [];
-    return omitApprovalAuditItems(
-      mergeConversationItemGroups(persisted, goal, discovery, live, decisions),
-      pendingApproval?.providerCallId,
-    );
-  }, [
-    activeRun,
-    data.approvals,
-    pendingApproval?.providerCallId,
-    conversation,
-    data.prompts,
-    data.timeline,
-    sessionId,
-    sessionRuns,
-  ]);
-
+  const submission = useConversationSubmission({
+    runtime,
+    model: page,
+    draft,
+    handleDraftChange,
+    clearIfUnchanged,
+    fileDraft,
+    composerResources: getComposerResources(runtime.data, page.workspacePath),
+    composerInputRef,
+    commands: commandBridge,
+  });
   const commands = useDesktopCommands({
     runtime,
-    workspacePath,
-    sessionId,
-    running: Boolean(activeRun),
-    initialSettings: newTaskSettings,
+    workspacePath: page.workspacePath,
+    sessionId: page.sessionId,
+    running: Boolean(page.activeRun),
+    initialSettings: page.newTaskSettings,
     draft,
     onConsumeDraft: clearDraft,
-    onInitialSettings: updateNewTaskSettings,
+    onInitialSettings: page.updateNewTaskSettings,
     onOpenGoal: () => goalControls.openDialog(),
     onGoalControl: (input) => goalControls.control(input),
     onOpenModel: () => setModelOpenRequest((value) => value + 1),
     onOpenControl: (target) => composerInputRef.current?.openControl(target) ?? false,
     onOpenResource: (kind) => composerInputRef.current?.openResources(kind),
     onDraftChange: handleDraftChange,
-    blocked: Boolean(pendingPrompt || pendingApproval),
+    blocked: Boolean(page.pendingPrompt || page.pendingApproval),
   });
-
-  const attachmentOrchestration = sessionId
-    ? conversation?.settings?.orchestrationMode
-    : newTaskSettings.orchestrationMode;
-  const imageModelNotice =
-    isRecord(composerCapabilities) &&
-    composerCapabilities.vision === false &&
-    fileDraft.files.some(({ file }) => uploadMimeType(file)?.startsWith("image/"))
-      ? "当前模型不支持图片；请切换到支持视觉的模型，或移除图片后发送。"
-      : undefined;
-  const filesDisabledReason =
-    imageModelNotice ??
-    (editingUserMessage
-      ? "编辑已发送消息时暂不支持附件；请取消编辑后发送。"
-      : preview
-        ? "预览模式不支持上传附件。"
-        : researchActive ||
-            attachmentOrchestration === "graph" ||
-            attachmentOrchestration === "swarm"
-          ? "当前模式暂不支持附件；请切换到普通对话后发送。"
-          : draftReferences.references.length || isDesktopCommandInput(draft)
-            ? "技能、Agent 与斜杠命令暂不支持附件；请使用普通消息发送。"
-            : undefined);
-
-  const { quoteIntoMainComposer, quoteIntoSideChat } = useConversationQuoting({
-    actions,
-    sessionId,
+  commandsRef.current = commands;
+  const goalControls = useConversationGoalController({
+    runtime,
+    page,
+    submission,
     draft,
-    composerInputRef,
-    setSideChatQuoteRequest,
-    dispatchWorkbar,
-  });
-
-  const { reviseUserMessage, beginEditingUserMessage, cancelEditingUserMessage } =
-    useConversationMessageEditing({
-      actions,
-      sessionRef,
-      draft,
-      editingUserMessage,
-      composerInputRef,
-      revisionRequestRef,
-      setEditingUserMessage,
-      handleDraftChange,
-      clearIfUnchanged,
-      quoteIntoMainComposer,
-      navigate,
-    });
-
-  const submit = useConversationSubmit({
-    actions,
-    commands,
-    fileDraft,
-    composerResources,
-    dataSessions: data.sessions,
-    draft,
-    draftKey,
-    sessionId,
-    sessionRef,
-    workspacePath,
-    editingUserMessage,
-    filesDisabledReason,
-    composerReady,
-    composerModelRouteId,
-    usingOpenCodeFree,
-    pendingSend: Boolean(pendingSend),
-    activeRunId: activeRun?.id,
-    newTaskSettings,
-    setReferenceError,
-    setPreparingSend,
-    setAwaitingFirstSession,
-    sendingRef,
-    sendRouteRef,
-    temporaryPathRef,
-    firstSendSourceRef,
-    firstSendBaselineRef,
-    revisionRequestRef,
-    clearIfUnchanged,
-    reviseUserMessage,
-    navigate,
-  });
-
-  const openCatalog = () => composerInputRef.current?.openResources("skill");
-
-  const { changePlanMode, changeResearchMode, implementResearch, changeGraphMode } =
-    useConversationModeActions({
-      runtime,
-      actions,
-      sessionRef,
-      workspacePath,
-      draftKey,
-      researchSourceKey,
-      researchActive,
-      pendingResearchSend: Boolean(pendingResearchSend),
-      newTaskSettings,
-      updateNewTaskSettings,
-      conversationModelRouteId: conversation?.settings?.modelRouteId,
-      sendRouteRef,
-      setReferenceError,
-      navigate,
-    });
-
-  const { changeNewTaskProject, chooseProjectFolder } = useConversationProjectSwitch({
-    actions,
-    draftKey,
-    newTaskSettings,
-    setNewTaskSettingOverrides,
     clearDraft,
-    fileDraft,
-    sendRouteRef,
-    navigate,
+  });
+  const workbar = useConversationWorkbar({
+    draftKey: page.draftKey,
+    workspacePath: page.workspacePath,
+    sessionId: page.sessionId,
+    sessionRef: page.sessionRef,
+    session: page.session,
+    runtime,
+    inspector: inspector.inspector,
+    inspectorTab: inspector.inspectorTab,
+    setInspectorTab: inspector.setInspectorTab,
+    quoteIntoMainComposer: quoting.quoteIntoMainComposer,
+    sendRouteRef: submission.sendRouteRef,
+  });
+  const modes = useConversationModeControls({
+    runtime,
+    sessionRef: page.sessionRef,
+    newTaskSettings: page.newTaskSettings,
+    updateNewTaskSettings: page.updateNewTaskSettings,
+    researchActive: page.researchActive,
+  });
+  const approval = useConversationApproval({
+    runtime,
+    pendingApproval: page.pendingApproval,
+    sessionId: page.sessionId,
   });
 
-  const openItem = useConversationItemNavigation({
-    sessionId,
-    workspacePath,
-    sessionRef,
-    navigate,
-    setInspector,
-  });
+  useEffect(() => {
+    setEditingTitle(false);
+  }, [page.sessionId, page.workspacePath]);
 
-  const respondToApproval = (
-    decision:
-      | "allow_once"
-      | "allow_session"
-      | "deny"
-      | "execute"
-      | "continue_editing"
-      | "reject_exit"
-      | "resume_execution"
-      | "cancel_execution"
-      | "replan_execution",
-    feedback?: string,
-  ) => {
-    if (!pendingApproval) return;
-    if (
-      pendingApproval.kind === "plan" &&
-      (decision === "execute" ||
-        decision === "continue_editing" ||
-        decision === "reject_exit" ||
-        decision === "resume_execution" ||
-        decision === "cancel_execution" ||
-        decision === "replan_execution")
-    ) {
-      if (!sessionId) return;
-      const planFeedback = feedback ?? pendingApproval.planFeedback;
-      void actions.respondPlan({
-        planId: pendingApproval.planId,
-        sessionId,
-        action: decision,
-        expectedRevision: pendingApproval.expectedRevision,
-        expectedSessionSequence: pendingApproval.expectedSessionSequence,
-        controlEpoch: pendingApproval.controlEpoch,
-        ...(planFeedback === undefined ? {} : { feedback: planFeedback }),
-      });
-      return;
+  useEffect(() => {
+    if (!editingTitle) setTitleDraft(page.session?.title ?? "");
+  }, [editingTitle, page.session?.title]);
+
+  const changeNewTaskProject = (path: string) => {
+    const targetDraftKey = `new:${path || "unbound"}`;
+    if (targetDraftKey === page.draftKey) return;
+    page.rememberNewTaskSettings(path || "unbound");
+    const sourceDraft = readPersistentDraft(page.draftKey);
+    if (sourceDraft) {
+      const targetDraft = readPersistentDraft(targetDraftKey);
+      writePersistentDraft(targetDraftKey, [targetDraft, sourceDraft].filter(Boolean).join("\n\n"));
+      clearDraft();
     }
-    void actions.respondApproval(
-      pendingApproval.id,
-      decision as "allow_once" | "allow_session" | "deny",
-    );
+    fileDraft.moveTo(targetDraftKey);
+    navigate(newSessionHref(path));
   };
 
-  const workbarChangeCount = conversation?.changes?.length ?? 0;
-  const { renderWorkbarPanel, handleWorkbarAction, openWorkbarTab, workbarLauncher } =
-    useConversationWorkbar({
-      workbar,
-      dispatchWorkbar,
-      sessionId,
-      sessionStatus: session?.status,
-      workspacePath,
-      sessionBound: Boolean(sessionRef),
-      runtime,
-      inspector,
-      inspectorTab,
-      setInspectorTab,
-      sideChatQuoteRequest,
-      onQuoteFallback: quoteIntoMainComposer,
-      draftKey,
-      sendRouteRef,
-      closingTerminalTabsRef,
-      setWorkbarError,
-    });
-
-  const goalControls = useConversationGoal({
-    snapshot: conversation?.goal,
-    disabled:
-      Boolean(conversation?.loadError) ||
-      session?.status === "archived" ||
-      Boolean(sessionRef && conversation?.goal === undefined),
-    busy: busy === `goal-control:${conversationKey}` || busy === "create-goal-session",
-    costCNY: conversation?.usage?.costCNY,
-    costStatus: conversation?.usage?.costStatus,
-    onArm: async (goalDraft) => {
-      let target = sessionRef;
-      if (!target) {
-        const path =
-          workspacePath || temporaryPathRef.current || (await actions.ensureTemporaryWorkspace());
-        if (!path) return false;
-        target = await actions.createGoalSession(path, newTaskSettings);
-        if (!target) return false;
-      }
-      const succeeded = await actions.controlGoal(target, {
-        action: "arm",
-        expectedRevision: sessionRef ? (conversation?.goal?.currentGoal?.revision ?? 0) : 0,
-        ...goalDraft,
-      });
-      if (!sessionRef) {
-        writePersistentDraft(workspaceSessionKey(target), draft);
-        clearDraft();
-        navigate(sessionHref(target), { replace: true });
-      }
-      return succeeded;
-    },
-    onAction: async (action, goal) =>
-      sessionRef
-        ? actions.controlGoal(sessionRef, {
-            action,
-            goalId: goal.id,
-            expectedRevision: goal.revision,
-          })
-        : false,
-  });
-
-  const copyWorkspacePath = () => {
-    void copyText(workspacePath).then(
-      () => {
-        setCopyPathError(false);
-        actions.showMessage?.("已复制当前会话的项目路径。");
-      },
-      () => setCopyPathError(true),
-    );
+  const chooseProjectFolder = async () => {
+    const sourceDraftKey = page.draftKey;
+    const path = await runtime.actions.chooseWorkspace();
+    if (path && submission.sendRouteRef.current === sourceDraftKey) {
+      changeNewTaskProject(path);
+    }
   };
 
   return (
     <SessionWorkbarLayout
-      state={workbar}
-      enabled={Boolean(sessionRef)}
+      state={workbar.workbar}
+      enabled={Boolean(page.sessionRef)}
       showRestoreButton={false}
-      launcher={workbarLauncher}
+      launcher={workbar.workbarLauncher}
       notice={
-        workbarError ? (
+        workbar.workbarError ? (
           <p className="session-workbar__notice" role="alert">
-            {workbarError}
+            {workbar.workbarError}
           </p>
         ) : undefined
       }
       presentTab={(tab) => ({
         closable: true,
-        ...(tab.kind === "review" && workbarChangeCount > 0 ? { badge: workbarChangeCount } : {}),
+        ...(tab.kind === "review" && (page.conversation?.changes?.length ?? 0) > 0
+          ? { badge: page.conversation?.changes?.length ?? 0 }
+          : {}),
       })}
-      renderPanel={renderWorkbarPanel}
-      onAction={handleWorkbarAction}
+      renderPanel={workbar.renderWorkbarPanel}
+      onAction={workbar.handleWorkbarAction}
     >
       <ConversationSurface
         className="session-conversation"
         header={
-          sessionRef ? (
-            <div className="conversation-session-header">
-              <div className="conversation-session-header__identity">
-                {workspacePath && (
-                  <div className="conversation-session-project-tools">
-                    <span className="conversation-session-project" title={workspacePath}>
-                      <Folder aria-hidden="true" /> {projectLabel}
-                    </span>
-                    <span className="conversation-session-worktree" title={workspacePath}>
-                      {workspacePath}
-                      {data.workspaceBranch ? ` · ${data.workspaceBranch}` : ""}
-                    </span>
-                  </div>
-                )}
-                {parentRef && (
-                  <Link
-                    className="conversation-graph-parent"
-                    aria-label={`返回父任务：${parentTitle}`}
-                    title={parentTitle}
-                    to={sessionHref(parentRef)}
-                  >
-                    ‹ {parentTitle}
-                  </Link>
-                )}
-                {editingTitle && sessionRef ? (
-                  <form
-                    className="conversation-title-editor"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void actions
-                        .renameSession(sessionRef, titleDraft)
-                        .then(() => setEditingTitle(false));
-                    }}
-                  >
-                    <label className="conversation-sr-only" htmlFor="conversation-title">
-                      会话标题
-                    </label>
-                    <TextField
-                      label="会话标题"
-                      id="conversation-title"
-                      name="conversation-title"
-                      autoComplete="off"
-                      value={titleDraft}
-                      autoFocus
-                      onChange={(event) => setTitleDraft(event.target.value)}
-                    />
-                    <Button
-                      type="submit"
-                      variant="quiet"
-                      disabled={!titleDraft.trim() || Boolean(busy)}
-                    >
-                      保存
-                    </Button>
-                    <Button type="button" variant="quiet" onClick={() => setEditingTitle(false)}>
-                      取消
-                    </Button>
-                  </form>
-                ) : (
-                  <h1>
-                    {childParent?.name ??
-                      session?.title ??
-                      (graphParentId ? "Graph 子任务" : sessionId ? "正在载入会话…" : "新任务")}
-                  </h1>
-                )}
-                <span className="conversation-agent-role" data-child={Boolean(parentRef)}>
-                  {parentRef ? "子智能体" : session ? "主智能体" : "智能体"}
-                </span>
-              </div>
-              {copyPathError && (
-                <p className="conversation-copy-failure" role="alert">
-                  复制失败
-                  <Button variant="quiet" onClick={copyWorkspacePath}>
-                    重试
-                  </Button>
-                </p>
-              )}
-              <div className="conversation-session-header__meta">
-                {preview && <PreviewBadge />}
-                {conversation?.usage?.totalTokens !== undefined && (
-                  <Button
-                    type="button"
-                    variant="quiet"
-                    aria-label="查看 Token 用量总览"
-                    title={`会话累计 Token：${conversation.usage.totalTokens.toLocaleString("zh-CN")}`}
-                    onClick={() => {
-                      setInspectorTab("overview");
-                      dispatchWorkbar({ type: "open", tab: createWorkbarToolTab("inspector") });
-                    }}
-                  >
-                    会话累计 Token {formatCompact(conversation.usage.totalTokens)}
-                  </Button>
-                )}
-                {activeRun && <StatusPill status={activeRun.status} />}
-                {conversation?.settings?.orchestrationMode === "graph" && (
-                  <Button
-                    variant="quiet"
-                    type="button"
-                    className="conversation-graph-status"
-                    aria-label="打开 Graph 面板"
-                    onClick={() => openWorkbarTab("graph")}
-                  >
-                    <GitFork aria-hidden="true" /> Graph
-                  </Button>
-                )}
-                {sessionRef && (
-                  <div className="conversation-session-actions" aria-label="会话操作">
-                    <ConversationActionsMenu
-                      key={conversationKey}
-                      disabledReason={busy ? "正在处理，请稍后操作" : undefined}
-                      compactDisabledReason={
-                        activeRun ? "任务运行中，停止后可压缩上下文" : undefined
-                      }
-                      onReview={() =>
-                        navigate(
-                          `/review?${new URLSearchParams({ workspace: workspacePath, sessionId: sessionRef.sessionId })}`,
-                        )
-                      }
-                      onRename={() => setEditingTitle(true)}
-                      onFork={async () => {
-                        const source = draftKey;
-                        const forked = await actions.forkSession(sessionRef);
-                        if (!forked || sendRouteRef.current !== source) return false;
-                        navigate(sessionHref(forked));
-                        return true;
-                      }}
-                      onCompact={commands.requestCompact}
-                      onOpenWorkspace={() => void actions.openWorkspace(workspacePath)}
-                      onCopyWorkspacePath={copyWorkspacePath}
-                    />
-                  </div>
-                )}
-                {sessionRef && (
-                  <Button
-                    variant="quiet"
-                    type="button"
-                    className="conversation-panel-toggle"
-                    id="workbar-toggle-right"
-                    aria-label={workbar.collapsed ? "打开任务工作栏" : "收起任务工作栏"}
-                    aria-expanded={!workbar.collapsed}
-                    onClick={() =>
-                      dispatchWorkbar({
-                        type: "setCollapsed",
-                        collapsed: !workbar.collapsed,
-                      })
-                    }
-                  >
-                    {workbar.collapsed ? (
-                      <PanelRightOpen aria-hidden="true" />
-                    ) : (
-                      <PanelRightClose aria-hidden="true" />
-                    )}
-                  </Button>
-                )}
-              </div>
-            </div>
-          ) : undefined
+          <ConversationPageHeader
+            runtime={runtime}
+            page={page}
+            workbar={workbar}
+            editingTitle={editingTitle}
+            setEditingTitle={setEditingTitle}
+            titleDraft={titleDraft}
+            setTitleDraft={setTitleDraft}
+            requestCompact={commands.requestCompact}
+            setInspectorTab={inspector.setInspectorTab}
+            sendRouteRef={submission.sendRouteRef}
+          />
         }
         composer={
-          <>
-            {researchActive && !preview && (
-              <DeepResearchPanel
-                key={conversationKey ?? workspacePath}
-                workspacePath={workspacePath}
-                {...(sessionId ? { sessionId } : {})}
-                refreshKey={`${activeRun?.id ?? "idle"}:${activeRun?.status ?? "idle"}:${conversation?.items.length ?? 0}`}
-                busy={Boolean(activeRun) || Boolean(busy) || Boolean(pendingResearchSend)}
-                onOpenArtifacts={() => openWorkbarTab("files")}
-                onImplement={implementResearch}
-                onStarter={handleDraftChange}
-              />
-            )}
-            {pendingResearchSend && (
-              <PendingSendNotice runtime={runtime} entry={pendingResearchSend} />
-            )}
-            {sessionRef && !graphParentId && !preview && (
-              <ConversationGraphBoard
-                key={conversationKey}
-                workspacePath={workspacePath}
-                sessionId={sessionRef.sessionId}
-                enabled={
-                  conversation?.settings?.orchestrationMode === "graph" ||
-                  conversation?.settings?.orchestrationMode === "swarm"
-                }
-                refreshKey={`${activeRun?.id ?? "idle"}:${activeRun?.status ?? "idle"}:${conversation?.items.length ?? 0}`}
-                onDetails={() => openWorkbarTab("graph")}
-                onOpenSession={(childSessionId) =>
-                  navigate(
-                    `${sessionHref({ workspacePath, sessionId: childSessionId })}&graphParent=${encodeURIComponent(sessionRef.sessionId)}`,
-                  )
-                }
-              />
-            )}
-            {goalControls.statusBar && (
-              <div className="conversation-composer-region conversation-goal-region">
-                {goalControls.statusBar}
-              </div>
-            )}
-            {pendingPrompt || pendingApproval ? (
-              <ConversationInteractionSlot
-                prompt={pendingPrompt}
-                approval={pendingPrompt ? undefined : pendingApproval}
-                busy={busy === "approval" || busy === "prompt"}
-                onApprovalDecision={respondToApproval}
-                onPromptAnswer={(answer) => {
-                  if (pendingPrompt) void actions.respondPrompt(pendingPrompt.id, answer);
-                }}
-                onStop={activeRun ? () => void actions.stopRun(activeRun.id) : undefined}
-              />
-            ) : graphParentId ? (
-              <div className="conversation-composer-region conversation-graph-child-notice">
-                子任务由主任务调度。
-                <Link to={sessionHref({ workspacePath, sessionId: graphParentId })}>
-                  返回主任务继续对话
-                </Link>
-              </div>
-            ) : (
-              <div className="conversation-composer-region">
-                {sessionRef && conversation?.queuedInputs?.length ? (
-                  <ConversationQueue
-                    actions={actions}
-                    disabled={Boolean(busy) || session?.status === "archived"}
-                    items={conversation.queuedInputs}
-                    sessionRef={sessionRef}
-                    runId={activeRun?.status === "cancelling" ? undefined : activeRun?.id}
-                    steerSupported={Boolean(runtime.queueSteerSupported)}
-                  />
-                ) : null}
-                {!composerModelRouteId && (
-                  <p className="conversation-model-notice">
-                    请先配置模型连接。<Link to="/settings/models">添加连接</Link>
-                  </p>
-                )}
-                {usingOpenCodeFree && (
-                  <p className="conversation-model-notice">
-                    此 OpenCode 免费模型仅限 OpenCode 客户端使用，Pico 无法发送请求。
-                    <Link to="/settings/models">先添加连接，再返回会话切换模型</Link>
-                  </p>
-                )}
-                {commands.feedback}
-                {pendingSend && <PendingSendNotice runtime={runtime} entry={pendingSend} />}
-                {referenceError && (
-                  <p role="alert" className="conversation-model-notice">
-                    {referenceError}
-                  </p>
-                )}
-                {editingUserMessage && (
-                  <div className="conversation-editing-banner" role="status">
-                    <span className="conversation-editing-banner__label">
-                      <Pencil aria-hidden="true" />
-                      正在修改已发送消息 · 发送后创建新版本
-                    </span>
-                    <Button
-                      variant="quiet"
-                      disabled={preparingSend}
-                      onClick={cancelEditingUserMessage}
-                    >
-                      取消
-                    </Button>
-                  </div>
-                )}
-                <ConversationComposer
-                  commands={commands.suggestions}
-                  resources={composerResources}
-                  inputRef={composerInputRef}
-                  value={draft}
-                  overlay={
-                    ledger.diagnostics.length > 0 ? (
-                      <ExperienceDiagnostics diagnostics={ledger.diagnostics} />
-                    ) : undefined
-                  }
-                  files={fileDraft.files}
-                  fileValidationErrors={fileDraft.validationErrors}
-                  onFilesAdd={fileDraft.add}
-                  onFileRemove={fileDraft.remove}
-                  filesDisabledReason={filesDisabledReason}
-                  onValueChange={handleDraftChange}
-                  onSubmit={(value) => void submit(value.text, value.behavior)}
-                  status={composerStatus}
-                  startedAt={activeRun?.startedAt}
-                  behavior={behavior}
-                  onBehaviorChange={setBehavior}
-                  busy={preparingSend || commands.pending || busy === "send-message"}
-                  disabled={Boolean(conversation?.loadError)}
-                  submitDisabled={
-                    editingUserMessage
-                      ? Boolean(pendingSend) || !sessionRef
-                      : !draftReferences.references.length && isDesktopCommandInput(draft)
-                        ? false
-                        : Boolean(pendingSend) ||
-                          !composerReady ||
-                          !composerModelRouteId ||
-                          usingOpenCodeFree
-                  }
-                  placeholder={
-                    sessionId
-                      ? "继续对话，或在运行中调整方向…"
-                      : !workspacePath
-                        ? "向 Pico 发送消息…"
-                        : legacyStorageBlocked
-                          ? "这个项目需要先迁移旧版会话数据，请按下方提示处理"
-                          : !workspaceReady
-                            ? "正在准备项目…"
-                            : "向 Pico 发送消息…"
-                  }
-                  statusText={
-                    conversation?.queuedCount
-                      ? `${conversation.queuedCount} 条消息正在排队`
-                      : undefined
-                  }
-                  onPause={activeRun ? () => void actions.pauseRun(activeRun.id) : undefined}
-                  onResume={activeRun ? () => void actions.resumeRun(activeRun.id) : undefined}
-                  onStop={activeRun ? () => void actions.stopRun(activeRun.id) : undefined}
-                  onSetGoal={goalControls.openDialog}
-                  goalDisabled={!goalControls.canSetGoal}
-                  onAttach={!researchActive ? openCatalog : undefined}
-                  modes={
-                    composerReady && (!sessionRef || conversation?.settings)
-                      ? {
-                          researchActive,
-                          onResearchChange: changeResearchMode,
-                          planActive:
-                            (sessionRef
-                              ? conversation?.settings?.collaborationMode
-                              : newTaskSettings.collaborationMode) === "plan",
-                          graphActive:
-                            (sessionRef
-                              ? conversation?.settings?.orchestrationMode
-                              : newTaskSettings.orchestrationMode) === "graph",
-                          disabled: Boolean(activeRun) || Boolean(busy),
-                          onPlanChange: changePlanMode,
-                          onGraphChange: changeGraphMode,
-                          swarmActive:
-                            (sessionRef
-                              ? conversation?.settings?.orchestrationMode
-                              : newTaskSettings.orchestrationMode) === "swarm",
-                          onSwarmChange: (active) => changeGraphMode(active, "swarm"),
-                        }
-                      : undefined
-                  }
-                  leadingAccessory={
-                    <>
-                      {!sessionRef ? (
-                        <>
-                          <div className="conversation-context-option conversation-project-option">
-                            <span className="conversation-sr-only">项目</span>
-                            <Folder aria-hidden="true" />
-                            <SelectField
-                              name="workspace"
-                              label="项目"
-                              placeholder="无项目"
-                              value={workspace?.temporary ? "" : workspacePath || ""}
-                              onValueChange={(nextWorkspacePath) => {
-                                if (nextWorkspacePath === CHOOSE_PROJECT_OPTION_VALUE) {
-                                  void chooseProjectFolder();
-                                  return;
-                                }
-                                changeNewTaskProject(nextWorkspacePath);
-                              }}
-                              options={[
-                                ...projectWorkspaceOptions.map((workspace) => ({
-                                  value: workspace.path,
-                                  label: workspaceDisplayName(workspace.path, workspace),
-                                })),
-                                ...(projectWorkspaceOptions.length > 0
-                                  ? [{ type: "divider" as const }]
-                                  : []),
-                                { value: CHOOSE_PROJECT_OPTION_VALUE, label: "添加项目…" },
-                              ]}
-                            />
-                          </div>
-                          {composerReady && (
-                            <>
-                              <ComposerModelPicker
-                                openRequest={modelOpenRequest}
-                                routes={newTaskModelRoutes}
-                                providers={data.providerConfig.providers}
-                                value={newTaskSettings.modelRouteId}
-                                onChange={(modelRouteId) => updateNewTaskSettings({ modelRouteId })}
-                                onConfigure={() => navigate("/settings/models")}
-                              />
-
-                              <div className="conversation-context-option">
-                                <span className="conversation-sr-only">权限模式</span>
-                                <SelectField
-                                  name="initial-permission-mode"
-                                  label="权限模式"
-                                  value={newTaskSettings.permissionMode ?? "ask"}
-                                  onValueChange={(value) =>
-                                    updateNewTaskSettings({
-                                      permissionMode: value as "ask" | "auto" | "full-access",
-                                    })
-                                  }
-                                  options={[
-                                    { value: "ask", label: "请求批准" },
-                                    { value: "auto", label: "帮我批准" },
-                                    { value: "full-access", label: "完全访问" },
-                                  ]}
-                                />
-                              </div>
-                              {newTaskReasoningLevels.length > 0 && (
-                                <div className="conversation-context-option">
-                                  <SelectField
-                                    name="initial-thinking-effort"
-                                    label="思考强度"
-                                    value={newTaskSettings.thinkingEffort ?? ""}
-                                    disabled={Boolean(busy) || preparingSend}
-                                    onValueChange={(thinkingEffort) =>
-                                      updateNewTaskSettings({ thinkingEffort })
-                                    }
-                                    options={[
-                                      { value: "", label: "默认" },
-                                      ...newTaskReasoningLevels.map((level) => ({
-                                        value: level,
-                                        label: REASONING_LEVEL_LABELS[level] ?? level,
-                                      })),
-                                    ]}
-                                  />
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </>
-                      ) : (
-                        <span className="conversation-context-label">
-                          {data.workspaceMode === "git" ? (
-                            <FolderGit2 aria-hidden="true" />
-                          ) : (
-                            <Folder aria-hidden="true" />
-                          )}
-                          <span title={workspacePath}>{workspaceLabel}</span>
-                        </span>
-                      )}
-                      {sessionRef && conversation?.settings && (
-                        <>
-                          <ComposerModelPicker
-                            openRequest={modelOpenRequest}
-                            routes={data.modelRoutes}
-                            providers={data.providerConfig.providers}
-                            value={conversation.settings.modelRouteId}
-                            currentLabel={conversation.settings.model}
-                            disabled={busy === "send-message" || busy === "session-settings"}
-                            readOnly={Boolean(activeRun)}
-                            disabledReason={
-                              activeRun ? "任务执行中，结束后可切换模型" : "正在更新会话…"
-                            }
-                            hasHistory={conversation.items.length > 0}
-                            onChange={(modelRouteId) =>
-                              actions.updateSessionSettings(sessionRef, { modelRouteId })
-                            }
-                            onConfigure={() => navigate("/settings/models")}
-                          />
-
-                          {composerProvider && (
-                            <ComposerContextGauge
-                              target={{
-                                workspacePath,
-                                sessionId: sessionRef.sessionId,
-                                routeId: conversation.settings.modelRouteId,
-                                providerId:
-                                  composerProvider.modelProtocols?.[conversation.settings.model] ??
-                                  composerProvider.protocol,
-                                modelId: conversation.settings.model,
-                                connectionId: composerProvider.id,
-                                configurationRevision: composerProvider.fingerprint,
-                              }}
-                            />
-                          )}
-
-                          <div className="conversation-context-option">
-                            <span className="conversation-sr-only">权限模式</span>
-                            <SelectField
-                              name="permission-mode"
-                              label="权限模式"
-                              value={conversation.settings.permissionMode}
-                              disabled={Boolean(activeRun) || Boolean(busy)}
-                              onValueChange={(value) =>
-                                void actions.updateSessionSettings(sessionRef, {
-                                  permissionMode: value as "ask" | "auto" | "full-access",
-                                })
-                              }
-                              options={[
-                                { value: "ask", label: "请求批准" },
-                                { value: "auto", label: "帮我批准" },
-                                { value: "full-access", label: "完全访问" },
-                              ]}
-                            />
-                          </div>
-
-                          {conversation.settings.reasoningLevels.length > 0 && (
-                            <div className="conversation-context-option">
-                              <span className="conversation-sr-only">思考强度</span>
-                              <SelectField
-                                name="thinking-effort"
-                                label="思考强度"
-                                value={conversation.settings.thinkingEffort}
-                                disabled={Boolean(activeRun) || Boolean(busy)}
-                                onValueChange={(value) =>
-                                  void actions.updateSessionSettings(sessionRef, {
-                                    thinkingEffort: value,
-                                  })
-                                }
-                                options={conversation.settings.reasoningLevels.map((level) => ({
-                                  value: level,
-                                  label: REASONING_LEVEL_LABELS[level] ?? level,
-                                }))}
-                              />
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </>
-                  }
-                />
-              </div>
-            )}
-          </>
+          <ConversationPageComposer
+            runtime={runtime}
+            page={page}
+            submission={submission}
+            workbar={workbar}
+            modes={modes}
+            goalControls={goalControls}
+            commands={commands}
+            fileDraft={fileDraft}
+            draft={draft}
+            handleDraftChange={handleDraftChange}
+            behavior={behavior}
+            setBehavior={setBehavior}
+            modelOpenRequest={modelOpenRequest}
+            composerInputRef={composerInputRef}
+            ledgerDiagnostics={ledger.diagnostics}
+            respondToApproval={approval.respondToApproval}
+            changeNewTaskProject={changeNewTaskProject}
+            chooseProjectFolder={chooseProjectFolder}
+          />
         }
       >
-        {conversation?.loadError ? (
-          <div className="conversation-empty-state" role="alert">
-            <AlertTriangle aria-hidden="true" />
-            <h3>无法恢复这个会话</h3>
-            <p>{conversation.loadError}</p>
-            <Button
-              disabled={Boolean(busy)}
-              onClick={() => sessionRef && actions.loadSession(sessionRef)}
-            >
-              重新载入
-            </Button>
-          </div>
-        ) : (
-          <>
-            {sessionRef && conversation?.hasEarlier && (
-              <div className="conversation-history-pagination">
-                <Button
-                  variant="quiet"
-                  disabled={Boolean(busy)}
-                  onClick={() => void actions.loadEarlierSession(sessionRef)}
-                >
-                  {busy === "load-earlier-session" ? "正在加载…" : "加载更早记录"}
-                </Button>
-              </div>
-            )}
-            <ConversationTranscript
-              mediaScope={
-                sessionRef
-                  ? { workspacePath: sessionRef.workspacePath, sessionId: sessionRef.sessionId }
-                  : undefined
-              }
-              activeRun={activeRun}
-              items={
-                retryNotice
-                  ? [
-                      ...items,
-                      {
-                        id: `provider-retry:${retryNotice.runId}`,
-                        kind: "status" as const,
-                        title: "模型请求重试中",
-                        at: retryNotice.at,
-                      },
-                    ]
-                  : items
-              }
-              renderRunFooter={
-                experience.supported || ledger.supported
-                  ? (runId) =>
-                      experience.items.some((item) => item.runId === runId) ||
-                      ledger.uses.some((use) => (use.hostRunId ?? use.runId) === runId) ||
-                      (!ledger.supported &&
-                        experience.reuse.some((reference) => reference.runId === runId)) ? (
-                        <>
-                          {experience.supported &&
-                            (experience.items.some(
-                              (item) =>
-                                item.runId === runId &&
-                                isExperienceSuggestion(item) &&
-                                experienceNeedsReview(item),
-                            ) ? (
-                              <ExperienceDrawerTrigger
-                                key={JSON.stringify([workspacePath, sessionId, runId])}
-                                title={
-                                  experience.learningVersion === 3
-                                    ? "本轮需你决定"
-                                    : "审核本轮任务经验"
-                                }
-                              >
-                                <TaskExperiencePanel
-                                  learningVersion={experience.learningVersion}
-                                  sessionId={sessionId}
-                                  workspacePath={workspacePath}
-                                  items={experience.items.filter((item) => item.runId === runId)}
-                                  reuse={[]}
-                                  onDetail={experience.onDetail}
-                                  onReview={experience.onReview}
-                                  onFeedback={experience.onFeedback}
-                                />
-                                {!ledger.supported && (
-                                  <TaskExperiencePanel
-                                    learningVersion={experience.learningVersion}
-                                    mode="conversation"
-                                    showSummary={false}
-                                    sessionId={sessionId}
-                                    workspacePath={workspacePath}
-                                    items={experience.items}
-                                    reuse={experience.reuse.filter(
-                                      (reference) => reference.runId === runId,
-                                    )}
-                                    onDetail={experience.onDetail}
-                                    onReview={experience.onReview}
-                                    onFeedback={experience.onFeedback}
-                                  />
-                                )}
-                              </ExperienceDrawerTrigger>
-                            ) : (
-                              <TaskExperiencePanel
-                                learningVersion={experience.learningVersion}
-                                mode="conversation"
-                                sessionId={sessionId}
-                                summaryRunId={runId}
-                                workspacePath={workspacePath}
-                                items={experience.items}
-                                reuse={
-                                  ledger.supported
-                                    ? []
-                                    : experience.reuse.filter(
-                                        (reference) => reference.runId === runId,
-                                      )
-                                }
-                                onDetail={experience.onDetail}
-                                onReview={experience.onReview}
-                                onFeedback={experience.onFeedback}
-                              />
-                            ))}
-                          <ExperienceUsagePanel
-                            learningVersion={ledger.learningVersion}
-                            presentation="drawer"
-                            sessionId={sessionId}
-                            uses={ledger.uses.filter(
-                              (use) => (use.hostRunId ?? use.runId) === runId,
-                            )}
-                            workspacePath={workspacePath}
-                            onDetail={ledger.onDetail}
-                            onFeedback={ledger.onFeedback}
-                          />
-                        </>
-                      ) : null
-                  : undefined
-              }
-              assistantLabel={
-                parentRef
-                  ? `子智能体 · ${childParent?.name ?? session?.title ?? "执行记录"}`
-                  : undefined
-              }
-              onEditUserMessage={
-                !activeRun && session?.status !== "archived" ? beginEditingUserMessage : undefined
-              }
-              onQuoteSelection={quoteIntoMainComposer}
-              onAskInSideChat={
-                sessionRef && session?.status !== "archived" ? quoteIntoSideChat : undefined
-              }
-              onOpenItem={openItem}
-              renderItem={(item, fallback) => {
-                if (item.id === `provider-retry:${retryNotice?.runId}` && retryNotice) {
-                  return <ProviderRetryBanner notice={retryNotice} />;
-                }
-                if (item.kind !== "runBoundary" || item.status !== "failed") return fallback;
-                const failureState = item.runId
-                  ? data.providerRetries[providerRetryKey(workspacePath, item.runId)]
-                  : undefined;
-                const failureNotice =
-                  failureState?.lastFailure?.sessionId === sessionId
-                    ? failureState?.lastFailure
-                    : undefined;
-                const diagnostic = modelCommunicationDiagnostic(item.detail ?? "");
-                const status = providerStatusDiagnostic(item.detail ?? "");
-                if (!failureNotice && !diagnostic && !status) return fallback;
-                // The last retry describes an earlier attempt; a final local error takes priority.
-                const failureDetail = !diagnostic && !status ? item.detail : undefined;
-                const latestBoundary = items.findLast(
-                  (candidate) => candidate.kind === "runBoundary" && candidate.status !== "started",
-                );
-                const boundaryIndex = items.findIndex((candidate) => candidate.id === item.id);
-                const originalRequest = items
-                  .slice(0, boundaryIndex)
-                  .findLast((candidate) => candidate.kind === "userMessage");
-                const canRetry =
-                  latestBoundary?.id === item.id &&
-                  !activeRun &&
-                  session?.status !== "archived" &&
-                  !draft.trim() &&
-                  originalRequest?.kind === "userMessage" &&
-                  Boolean(originalRequest.text.trim());
-                return (
-                  <ProviderFailureCard
-                    failureDetail={failureDetail}
-                    providerDetail={diagnostic?.providerDetail ?? status?.providerDetail}
-                    diagnosticText={item.detail}
-                    notice={failureNotice}
-                    httpStatus={status?.httpStatus}
-                    title={
-                      failureDetail
-                        ? "运行失败"
-                        : (diagnostic?.title ?? status?.title ?? "暂时无法连接模型")
-                    }
-                    canRetry={Boolean(canRetry)}
-                    onRetry={() => {
-                      if (originalRequest?.kind !== "userMessage" || draft.trim()) return;
-                      handleDraftChange(originalRequest.text);
-                      window.requestAnimationFrame(() => composerInputRef.current?.focus());
-                    }}
-                    onDiagnostics={() => openWorkbarTab("inspector")}
-                  />
-                );
-              }}
-              emptyState={
-                busy === "load-session" ? (
-                  <div className="conversation-empty-state">
-                    <h3>正在载入对话记录…</h3>
-                  </div>
-                ) : sessionId ? (
-                  <div className="conversation-empty-state">
-                    <Sparkles aria-hidden="true" />
-                    <h3>这个会话还没有可见消息</h3>
-                    <p>继续输入后，消息和执行记录会显示在这里。</p>
-                  </div>
-                ) : (
-                  <div className="conversation-empty-state conversation-empty-state--new">
-                    <span className="brand-mark brand-mark--large" role="img" aria-label="Pico" />
-                    <h2>{newTaskGreeting()}</h2>
-                    {legacyStorageBlocked && (
-                      <>
-                        <InlineNotice tone="warning">
-                          <strong>这个项目仍包含旧版会话数据</strong>
-                          <br />
-                          Pico 不会自动删除或混写这些历史。将旧数据目录移出 Pico
-                          存储位置后重新加载，即可开始新任务。
-                          {legacyStoragePath && (
-                            <>
-                              <br />
-                              <code>{legacyStoragePath}</code>
-                            </>
-                          )}
-                        </InlineNotice>
-                        <div className="button-row">
-                          {legacyStoragePath && (
-                            <>
-                              <Button
-                                onClick={() =>
-                                  void copyText(legacyStoragePath).then(
-                                    () => actions.showMessage?.("已复制旧数据路径。"),
-                                    () =>
-                                      actions.showMessage?.("复制失败，请手动选择路径。", "error"),
-                                  )
-                                }
-                              >
-                                复制旧数据路径
-                              </Button>
-                              <Button onClick={() => void actions.openWorkspace(legacyStoragePath)}>
-                                打开旧数据目录
-                              </Button>
-                            </>
-                          )}
-                          <Button variant="quiet" onClick={() => navigate("/settings/data")}>
-                            查看数据位置
-                          </Button>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )
-              }
-            />
-            {experience.learningVersion === 3 && experience.receipts.length > 0 && (
-              <TaskExperiencePanel
-                learningVersion={3}
-                receipts={experience.receipts}
-                mode="conversation"
-                sessionId={sessionId}
-                workspacePath={workspacePath}
-                items={[]}
-                reuse={[]}
-                onDetail={experience.onDetail}
-                onReview={experience.onReview}
-                onFeedback={experience.onFeedback}
-              />
-            )}
-            {experience.error && (
-              <InlineNotice tone="error">
-                {experience.error}{" "}
-                <Button variant="quiet" onClick={() => void experience.refresh()}>
-                  重试
-                </Button>
-              </InlineNotice>
-            )}
-            {experience.supported && activeRun && (
-              <TaskExperiencePanel
-                learningVersion={experience.learningVersion}
-                mode="conversation"
-                sessionId={sessionId}
-                items={experience.items}
-                reuse={
-                  ledger.supported
-                    ? []
-                    : experience.reuse.filter((reference) => reference.runId === activeRun.id)
-                }
-                showSummary={false}
-                workspacePath={workspacePath}
-                onDetail={experience.onDetail}
-                onReview={experience.onReview}
-                onFeedback={experience.onFeedback}
-              />
-            )}
-            {ledger.error && (
-              <InlineNotice tone="error">
-                {ledger.error}{" "}
-                <Button variant="quiet" onClick={() => void ledger.refresh()}>
-                  重试
-                </Button>
-              </InlineNotice>
-            )}
-            <ExperienceUsagePanel
-              learningVersion={ledger.learningVersion}
-              presentation="drawer"
-              sessionId={sessionId}
-              uses={
-                activeRun
-                  ? ledger.uses.filter((use) => (use.hostRunId ?? use.runId) === activeRun.id)
-                  : []
-              }
-              workspacePath={workspacePath}
-              onDetail={ledger.onDetail}
-              onFeedback={ledger.onFeedback}
-            />
-            {ledger.hasMore && (
-              <Button
-                variant="quiet"
-                disabled={ledger.loading}
-                onClick={() => void ledger.loadMore()}
-              >
-                加载更多使用记录
-              </Button>
-            )}
-          </>
-        )}
+        <ConversationPageTranscript
+          runtime={runtime}
+          page={page}
+          experience={experience}
+          ledger={ledger}
+          draft={draft}
+          handleDraftChange={handleDraftChange}
+          composerInputRef={composerInputRef}
+          beginEditingUserMessage={submission.beginEditingUserMessage}
+          quoteIntoMainComposer={quoting.quoteIntoMainComposer}
+          quoteIntoSideChat={workbar.quoteIntoSideChat}
+          onOpenItem={inspector.openItem}
+          openWorkbarTab={workbar.openWorkbarTab}
+        />
       </ConversationSurface>
       {goalControls.dialog}
     </SessionWorkbarLayout>

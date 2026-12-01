@@ -391,14 +391,24 @@ test("approval audit items stay out of the main transcript", () => {
 
 test("persisted approvals recover the interaction slot and disappear after terminal runs", async () => {
   const appSource = await readFile(
-    new URL("../../../apps/desktop/src/renderer/pages/ConversationPage.tsx", import.meta.url),
+    new URL(
+      "../../../apps/desktop/src/renderer/conversation/useConversationPageModel.ts",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const viewSource = await readFile(
+    new URL(
+      "../../../apps/desktop/src/renderer/conversation/conversation-page-view.ts",
+      import.meta.url,
+    ),
     "utf8",
   );
   assert.match(appSource, /persistedPendingApproval/u);
-  assert.match(appSource, /omitApprovalAuditItems/u);
+  assert.match(viewSource, /omitApprovalAuditItems/u);
   assert.match(
-    appSource,
-    /activeRun\s*\? pendingToolApprovalFromTranscript\(conversation\?\.items \?\? \[\], activeRun\.id\)\s*:\s*undefined/u,
+    viewSource,
+    /activeRun\s*\?\s*pendingToolApprovalFromTranscript\(conversation\?\.items \?\? \[\], activeRun\.id\)\s*:\s*undefined/u,
   );
   const runtimeSource = await readFile(
     new URL(

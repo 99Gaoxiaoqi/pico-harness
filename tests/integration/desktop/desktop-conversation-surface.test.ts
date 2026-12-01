@@ -81,10 +81,21 @@ test("queue exposes steer, delete and more; per-item reasons keep steer availabl
 });
 
 test("conversation waits for the safe pause boundary before offering resume and retains queued messages", async () => {
-  const page = await readFile(
-    new URL("../../../apps/desktop/src/renderer/pages/ConversationPage.tsx", import.meta.url),
-    "utf8",
-  );
+  const page =
+    (await readFile(
+      new URL(
+        "../../../apps/desktop/src/renderer/conversation/useConversationPageModel.ts",
+        import.meta.url,
+      ),
+      "utf8",
+    )) +
+    (await readFile(
+      new URL(
+        "../../../apps/desktop/src/renderer/conversation/ConversationPageComposer.tsx",
+        import.meta.url,
+      ),
+      "utf8",
+    ));
   assert.match(
     page,
     /activeRun\.status === "paused" \|\| activeRun\.status === "pause_requested"\s*\? activeRun\.status/u,
@@ -202,7 +213,10 @@ test("user messages expose copy and edit-and-resend actions instead of an inline
   assert.match(markup, /dateTime="2026-09-09T01:48:00\.000Z"/u);
   assert.doesNotMatch(markup, /提交为新分支|正在创建修订/u);
   const page = await readFile(
-    new URL("../../../apps/desktop/src/renderer/pages/ConversationPage.tsx", import.meta.url),
+    new URL(
+      "../../../apps/desktop/src/renderer/conversation/ConversationPageComposer.tsx",
+      import.meta.url,
+    ),
     "utf8",
   );
   assert.match(page, /正在修改已发送消息 · 发送后创建新版本/u);

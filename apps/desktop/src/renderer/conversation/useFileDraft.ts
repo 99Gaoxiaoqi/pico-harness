@@ -7,6 +7,16 @@ export interface DraftFile {
   readonly error?: string;
 }
 
+export interface FileDraftState {
+  readonly files: readonly DraftFile[];
+  readonly validationErrors: readonly (string | undefined)[];
+  readonly add: (incoming: readonly File[]) => void;
+  readonly moveTo: (targetKey: string) => void;
+  readonly remove: (id: string) => void;
+  readonly clearSent: (sent: readonly DraftFile[]) => void;
+  readonly setError: (file: File, error: string) => void;
+}
+
 // File objects deliberately never enter localStorage. Drafts survive route remounts only in memory.
 /** @process-local-cache 仅内存的附件草稿，路由重挂载期间保留；不持久化、不影响业务事实。 */
 const drafts = new Map<string, readonly DraftFile[]>();
@@ -37,17 +47,7 @@ export function captureFileDraftClear(key: string, files: readonly File[]): () =
     );
 }
 
-export interface FileDraft {
-  readonly files: readonly DraftFile[];
-  readonly validationErrors: readonly (string | undefined)[];
-  add(files: readonly File[]): void;
-  moveTo(targetKey: string): void;
-  remove(id: string): void;
-  clearSent(sent: readonly DraftFile[]): void;
-  setError(file: File, error: string): void;
-}
-
-export function useFileDraft(key: string): FileDraft {
+export function useFileDraft(key: string): FileDraftState {
   const files = useSyncExternalStore(
     subscribe,
     () => drafts.get(key) ?? empty,

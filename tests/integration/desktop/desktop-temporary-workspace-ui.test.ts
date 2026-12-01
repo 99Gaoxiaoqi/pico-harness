@@ -17,9 +17,11 @@ test("global new task stays unbound until first send without inheriting a projec
   assert.doesNotMatch(newTaskPage, /ensureTemporaryWorkspace/u);
   assert.match(newTaskPage, /return <ConversationPage \/>/u);
   assert.doesNotMatch(newTaskPage, /data\.workspacePath[^\n]+newSessionHref/u);
-  const submitSource = await rendererSource("conversation/useConversationSubmit.ts");
-  const submit = submitSource.slice(submitSource.indexOf("return async (text"));
-  assert.ok(submit);
+  const submissionSource = await rendererSource("conversation/useConversationSubmission.ts");
+  const submit = submissionSource.slice(
+    submissionSource.indexOf("const submit = useCallback"),
+    submissionSource.indexOf("const implementResearch"),
+  );
   assert.ok(
     submit.indexOf("actions.ensureTemporaryWorkspace()") < submit.indexOf("actions.sendMessage({"),
   );
@@ -173,7 +175,8 @@ test("temporary workspace keeps a stable UI label and can switch to a real proje
 
   const appSource =
     (await rendererSource("pages/ConversationPage.tsx")) +
-    (await rendererSource("conversation/useConversationProjectSwitch.ts")) +
+    (await rendererSource("conversation/useConversationPageModel.ts")) +
+    (await rendererSource("conversation/ConversationPageComposer.tsx")) +
     (await rendererSource("AppShell.tsx"));
   assert.match(appSource, /workspaceDisplayName\(workspacePath, workspace\)/u);
   assert.match(appSource, /!nested && workspace\?\.temporary/u);
@@ -208,9 +211,7 @@ test("temporary workspace keeps a stable UI label and can switch to a real proje
 });
 
 test("first send leaves the new-task shell as soon as its session appears", async () => {
-  const appSource =
-    (await rendererSource("pages/ConversationPage.tsx")) +
-    (await rendererSource("conversation/useConversationSubmit.ts"));
+  const appSource = await rendererSource("conversation/useConversationSubmission.ts");
   assert.match(appSource, /firstSendBaselineRef/u);
   assert.match(appSource, /firstSendSourceRef\.current !== draftKey/u);
   assert.match(appSource, /setAwaitingFirstSession\(true\)/u);

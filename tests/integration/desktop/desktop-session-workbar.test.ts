@@ -86,15 +86,15 @@ test("desktop Workbar source exposes full Registry, context menu and keyboard al
 });
 
 test("desktop loads change summaries first and fetches only the selected diff", async () => {
-  const source = await rendererSource("useSessionCatalog.ts");
-  const summaryLoad = source.slice(
-    source.indexOf("if (changeRunId)"),
-    source.indexOf("setData((current) => ({", source.indexOf("if (changeRunId)")),
+  const source = await rendererSource("runtime.ts");
+  const catalogSource = await rendererSource("useSessionCatalog.ts");
+  const summaryLoad = catalogSource.slice(
+    catalogSource.indexOf("if (changeRunId)"),
+    catalogSource.indexOf("const latestReplicaView", catalogSource.indexOf("if (changeRunId)")),
   );
-  const runtimeSource = await rendererSource("runtime.ts");
-  const selectedDiffLoad = runtimeSource.slice(
-    runtimeSource.indexOf("async loadChangeDiff"),
-    runtimeSource.indexOf("async reviewChanges", runtimeSource.indexOf("async loadChangeDiff")),
+  const selectedDiffLoad = source.slice(
+    source.indexOf("async loadChangeDiff"),
+    source.indexOf("async reviewChanges", source.indexOf("async loadChangeDiff")),
   );
 
   assert.match(summaryLoad, /"changes\.list"/u);

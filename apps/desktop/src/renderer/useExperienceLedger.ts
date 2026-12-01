@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ExperienceUse } from "@pico/core";
+import type { ExperienceDiagnostic, ExperienceUse } from "@pico/core";
 import type { RuntimeMemoryItem, RuntimeParams, RuntimeResult } from "@pico/protocol";
 import type { RuntimeStore } from "./runtime.js";
 
@@ -29,6 +29,21 @@ export function newerExperienceUse(
 }
 
 /** This ledger includes all three experience sources, with immutable version identities. */
+export interface ExperienceLedgerState {
+  readonly supported: boolean;
+  readonly learningVersion: 2 | 3;
+  readonly uses: readonly ExperienceUse[];
+  readonly diagnostics: readonly ExperienceDiagnostic[];
+  readonly hasMore: boolean;
+  readonly loading: boolean;
+  readonly error: string | undefined;
+  readonly refresh: () => Promise<void>;
+  readonly loadMore: () => Promise<void>;
+  readonly onDetail: (useId: string) => Promise<ExperienceUseDetail>;
+  readonly onFeedback: (request: ExperienceUseFeedbackRequest) => Promise<ExperienceUse>;
+}
+
+/** This ledger includes all three experience sources, with immutable version identities. */
 export function useExperienceLedger(
   runtime: RuntimeStore,
   input: {
@@ -37,7 +52,7 @@ export function useExperienceLedger(
     readonly refreshKey?: string | undefined;
     readonly enabled?: boolean;
   },
-) {
+): ExperienceLedgerState {
   const { workspacePath, sessionId, refreshKey } = input;
   const { actions, data, connection, preview, executionLearningRevision } = runtime;
   const supported = Boolean(runtime.experienceFeedbackSupported);

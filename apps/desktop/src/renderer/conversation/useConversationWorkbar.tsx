@@ -1,11 +1,10 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Bot, Code2, FileDiff, Folder, TerminalSquare } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  type MutableRefObject,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import type { RuntimeStore } from "../runtime.js";
+import type { SessionView } from "../model.js";
+import type { WorkspaceSessionRef } from "../workspace-session.js";
+import { workspaceName } from "../workspace-session.js";
+import { copyText } from "../clipboard.js";
 import { BrowserWorkbarPanel } from "../workbar-panels/BrowserWorkbarPanel.js";
 import { SideChatPanelController } from "../workbar-panels/SideChatPanelController.js";
 import {
@@ -20,61 +19,138 @@ import {
   getWorkbarTool,
   isWorkbarPanelActive,
   resolveWorkbarShortcut,
+  saveWorkbarState,
   type WorkbarAction,
   type WorkbarState,
   type WorkbarTab,
   type WorkbarToolKind,
 } from "../workbar/index.js";
-import type { RuntimeStore } from "../runtime.js";
-import { workspaceName } from "../workspace-session.js";
+import { useSessionWorkbar } from "../workbar/useSessionWorkbar.js";
 import type { ConversationInspectorView } from "./types.js";
 
-export interface ConversationWorkbarOptions {
+export interface SideChatQuoteRequest {
+  readonly panelId: string;
+  readonly id: string;
+  readonly text: string;
+}
+
+export interface ConversationWorkbar {
   readonly workbar: WorkbarState;
   readonly dispatchWorkbar: (action: WorkbarAction) => void;
-  readonly sessionId: string | undefined;
-  readonly sessionStatus: "active" | "archived" | undefined;
-  readonly workspacePath: string;
-  readonly sessionBound: boolean;
-  readonly runtime: RuntimeStore;
-  readonly inspector: ConversationInspectorView | undefined;
-  readonly inspectorTab: "timeline" | "overview";
-  readonly setInspectorTab: (tab: "timeline" | "overview") => void;
-  readonly sideChatQuoteRequest:
-    | { readonly panelId: string; readonly id: string; readonly text: string }
-    | undefined;
-  readonly onQuoteFallback: (text: string) => void;
-  readonly draftKey: string;
-  readonly sendRouteRef: RefObject<string>;
-  readonly closingTerminalTabsRef: MutableRefObject<Set<string>>;
-  readonly setWorkbarError: (message: string | undefined) => void;
+  readonly workbarError: string | undefined;
+  readonly copyPathError: boolean;
+  readonly copyWorkspacePath: () => void;
+  readonly workbarLauncher: ReactNode | undefined;
+  readonly renderWorkbarPanel: (tab: WorkbarTab) => ReactNode;
+  readonly handleWorkbarAction: (action: WorkbarAction) => void;
+  readonly sideChatQuoteRequest: SideChatQuoteRequest | undefined;
+  readonly quoteIntoSideChat: (text: string) => void;
+  readonly openWorkbarTab: (
+    kind: WorkbarToolKind,
+    terminalMode?: "open" | "toggle" | "new",
+  ) => void;
 }
 
 /**
- * Workbar interaction controller shared by the conversation page.
- * Panel rendering, close transactions and keyboard shortcuts stay independent of the store.
+ * Workbar state, panel presentation, shortcut routing and terminal close handshakes.
+ * The page only composes the returned layout surfaces.
  */
 export function useConversationWorkbar({
-  workbar,
-  dispatchWorkbar,
-  sessionId,
-  sessionStatus,
+  draftKey,
   workspacePath,
-  sessionBound,
+  sessionId,
+  sessionRef,
+  session,
   runtime,
   inspector,
   inspectorTab,
   setInspectorTab,
-  sideChatQuoteRequest,
-  onQuoteFallback,
-  draftKey,
+  quoteIntoMainComposer,
   sendRouteRef,
-  closingTerminalTabsRef,
-  setWorkbarError,
-}: ConversationWorkbarOptions) {
+}: {
+  readonly draftKey: string;
+  readonly workspacePath: string;
+  readonly sessionId: string | undefined;
+  readonly sessionRef: WorkspaceSessionRef | undefined;
+  readonly session: SessionView | undefined;
+  readonly runtime: RuntimeStore;
+  readonly inspector: ConversationInspectorView | undefined;
+  readonly inspectorTab: "timeline" | "overview";
+  readonly setInspectorTab: (tab: "timeline" | "overview") => void;
+  readonly quoteIntoMainComposer: (text: string) => void;
+  readonly sendRouteRef: RefObject<string>;
+}): ConversationWorkbar {
+  const [workbar, dispatchWorkbar] = useSessionWorkbar(draftKey);
+  const [workbarError, setWorkbarError] = useState<string>();
+  const [sideChatQuoteRequest, setSideChatQuoteRequest] = useState<SideChatQuoteRequest>();
+  const [copyPathError, setCopyPathError] = useState(false);
+  const closingTerminalTabsRef = useRef(new Set<string>());
+  const wasWorkbarCollapsedRef = useRef(workbar.collapsed);
+  useEffect(() => {
+    const collapsed = workbar.collapsed && !wasWorkbarCollapsedRef.current;
+    wasWorkbarCollapsedRef.current = workbar.collapsed;
+    if (!collapsed) return;
+    const frame = window.requestAnimationFrame(() =>
+      document.getElementById("workbar-toggle-right")?.focus(),
+    );
+    return () => window.cancelAnimationFrame(frame);
+  }, [workbar.collapsed]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") saveWorkbarState(window.localStorage, workbar);
+  }, [workbar]);
+
+  useEffect(
+    () => () => dispatchWorkbar({ type: "close", tabId: "inspector-preview" }),
+    [dispatchWorkbar],
+  );
+
+  useEffect(() => {
+    if (!inspector) {
+      dispatchWorkbar({ type: "close", tabId: "inspector-preview" });
+      return;
+    }
+    dispatchWorkbar({
+      type: "openPreview",
+      tab: { id: "inspector-preview", kind: "inspector", label: inspector.title },
+    });
+  }, [inspector]);
+
+  useEffect(() => {
+    setWorkbarError(undefined);
+    setSideChatQuoteRequest(undefined);
+  }, [sessionId, workspacePath]);
+
+  const quoteIntoSideChat = useCallback(
+    (text: string) => {
+      if (!sessionId) {
+        runtime.actions.showMessage?.("请先打开一个会话，再使用侧聊引用。");
+        quoteIntoMainComposer(text);
+        return;
+      }
+      const panelId = `side-chat:${globalThis.crypto.randomUUID()}`;
+      const tab: WorkbarTab = { id: panelId, kind: "side-chat", label: "侧聊" };
+      setSideChatQuoteRequest({ panelId, id: globalThis.crypto.randomUUID(), text });
+      dispatchWorkbar({ type: "open", tab });
+    },
+    [dispatchWorkbar, quoteIntoMainComposer, runtime.actions, sessionId],
+  );
+
+  const copyWorkspacePath = useCallback(() => {
+    void copyText(workspacePath).then(
+      () => {
+        setCopyPathError(false);
+        runtime.actions.showMessage?.("已复制当前会话的项目路径。");
+      },
+      () => setCopyPathError(true),
+    );
+  }, [runtime.actions, workspacePath]);
+
   const renderWorkbarPanel = useCallback(
     (tab: WorkbarTab): ReactNode => {
-      const active = isWorkbarPanelActive(workbar, tab.id, { sessionBound });
+      const active = isWorkbarPanelActive(workbar, tab.id, {
+        sessionBound: Boolean(sessionRef),
+      });
       if (tab.kind === "inspector") {
         const showPreview = tab.id === "inspector-preview" && inspector;
         if (showPreview) {
@@ -109,7 +185,7 @@ export function useConversationWorkbar({
             sessionId={sessionId}
             instanceId={tab.id}
             active={active}
-            readOnly={sessionStatus === "archived"}
+            readOnly={session?.status === "archived"}
             {...(tab.kind === "terminal" ? { terminalTitle: tab.label } : {})}
             inspectorTab={inspectorTab}
             onInspectorTabChange={setInspectorTab}
@@ -121,7 +197,7 @@ export function useConversationWorkbar({
           <BrowserWorkbarPanel
             bridge={window.pico}
             sessionId={sessionId}
-            active={isBrowserPanelActive(active, sessionStatus)}
+            active={isBrowserPanelActive(active, session?.status)}
           />
         );
       }
@@ -139,7 +215,7 @@ export function useConversationWorkbar({
                 ? { id: sideChatQuoteRequest.id, text: sideChatQuoteRequest.text }
                 : undefined
             }
-            onQuoteFallback={onQuoteFallback}
+            onQuoteFallback={quoteIntoMainComposer}
             onRequestClose={() => dispatchWorkbar({ type: "close", tabId: tab.id })}
           />
         );
@@ -150,13 +226,13 @@ export function useConversationWorkbar({
       dispatchWorkbar,
       inspector,
       inspectorTab,
-      onQuoteFallback,
+      quoteIntoMainComposer,
       runtime,
-      sessionBound,
+      session?.status,
       sessionId,
-      sessionStatus,
-      sideChatQuoteRequest,
+      sessionRef,
       setInspectorTab,
+      sideChatQuoteRequest,
       workbar,
       workspacePath,
     ],
@@ -209,16 +285,7 @@ export function useConversationWorkbar({
           .finally(() => closingTerminalTabsRef.current.delete(closingKey));
       }
     },
-    [
-      closingTerminalTabsRef,
-      dispatchWorkbar,
-      draftKey,
-      sendRouteRef,
-      sessionId,
-      setWorkbarError,
-      workbar.tabs,
-      workspacePath,
-    ],
+    [dispatchWorkbar, draftKey, sendRouteRef, sessionId, workbar.tabs, workspacePath],
   );
 
   const openWorkbarTab = useCallback(
@@ -246,13 +313,13 @@ export function useConversationWorkbar({
         : createWorkbarToolTab(kind);
       dispatchWorkbar({ type: "open", tab });
     },
-    [dispatchWorkbar, setWorkbarError, workspacePath],
+    [dispatchWorkbar, workspacePath],
   );
 
   useEffect(() => {
     const handleShortcut = (event: globalThis.KeyboardEvent) => {
       const kind = resolveWorkbarShortcut(event);
-      if (!kind || !sessionBound) return;
+      if (!kind || !sessionRef) return;
       event.preventDefault();
       if (event.repeat) return;
       if (
@@ -267,7 +334,7 @@ export function useConversationWorkbar({
     };
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [openWorkbarTab, sessionBound]);
+  }, [openWorkbarTab, sessionRef]);
 
   const workbarLauncher = workbar.launcherOpen ? (
     <WorkbarLauncher
@@ -289,5 +356,17 @@ export function useConversationWorkbar({
     />
   ) : undefined;
 
-  return { renderWorkbarPanel, handleWorkbarAction, openWorkbarTab, workbarLauncher };
+  return {
+    workbar,
+    dispatchWorkbar,
+    workbarError,
+    copyPathError,
+    copyWorkspacePath,
+    workbarLauncher,
+    renderWorkbarPanel,
+    handleWorkbarAction,
+    sideChatQuoteRequest,
+    quoteIntoSideChat,
+    openWorkbarTab,
+  };
 }
