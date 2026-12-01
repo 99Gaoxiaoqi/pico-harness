@@ -37,7 +37,17 @@ export function captureFileDraftClear(key: string, files: readonly File[]): () =
     );
 }
 
-export function useFileDraft(key: string) {
+export interface FileDraft {
+  readonly files: readonly DraftFile[];
+  readonly validationErrors: readonly (string | undefined)[];
+  add(files: readonly File[]): void;
+  moveTo(targetKey: string): void;
+  remove(id: string): void;
+  clearSent(sent: readonly DraftFile[]): void;
+  setError(file: File, error: string): void;
+}
+
+export function useFileDraft(key: string): FileDraft {
   const files = useSyncExternalStore(
     subscribe,
     () => drafts.get(key) ?? empty,
