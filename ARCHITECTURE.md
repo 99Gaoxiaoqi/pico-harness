@@ -227,6 +227,14 @@ Storage 提供 Store 能力，但不拥有 Agent 循环，也不负责 UI 状态
 
 `AgentRuntime` 接收明确的 `picoHome`、`runtimeEnv`、工作目录、模型路由和 Session，不在调用链深处重新猜测另一套 Home、凭证或工具环境。
 
+宿主 god service 按模块拆分，`AgentRuntime` 只保留稳定的构造与 `execute`：
+
+- `agent-runtime-memory-wiring.ts`：记忆信任门、atomic-memory 召回/提取运行时、执行学习 worker 注册与经验反馈账本（`AgentMemoryWiring`）；只暴露 `recallForPrompt`/`admitRun`/`completeRun` 等生命周期方法。
+- `agent-runtime-graph-wiring.ts`：Graph supervisor/operator 工具注册与已批准的 durable plan 绑定重连。
+- `runtime-assembly.ts` / `runtime-hook-assembly.ts`：Provider/模型与 Hook 能力装配。
+
+事件顺序与 `AgentRuntime` 公开方法保持不变；`agent-runtime.ts` 行数由工程测试预算约束，防止接线回流。
+
 ### 4.7 `packages/commands`：Slash Command 契约与 UI-free 实现
 
 负责：
