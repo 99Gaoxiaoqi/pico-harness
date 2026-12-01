@@ -272,7 +272,7 @@
       }
     },
     "@pico/core": {
-      "budget": 56,
+      "budget": 58,
       "keys": [
         "./execution-facts",
         "./goal-evidence-trace",
@@ -329,7 +329,9 @@
         "./errors",
         "./backoff",
         "./async",
-        "./text"
+        "./text",
+        "./env",
+        "./logging"
       ],
       "allowlist": {}
     },
