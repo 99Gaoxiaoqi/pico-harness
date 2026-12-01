@@ -718,7 +718,7 @@ async function readLinuxExtendedAttributes(
   handle: FileHandle,
   displayPath: string,
 ): Promise<ReadonlyMap<string, string>> {
-  if (parsePicoEnv(process.env).PICO_XATTR_HELPER_ONLY) {
+  if (!parsePicoEnv(process.env).PICO_XATTR_HELPER_ONLY) {
     for (const command of ["/usr/bin/getfattr", "/bin/getfattr"] as const) {
       try {
         const descriptorPath = await assertLinuxDescriptorBinding(handle, displayPath);
@@ -771,7 +771,7 @@ async function runLinuxSetfattr(
   args: readonly string[],
   displayPath: string,
 ): Promise<void> {
-  if (parsePicoEnv(process.env).PICO_XATTR_HELPER_ONLY) {
+  if (!parsePicoEnv(process.env).PICO_XATTR_HELPER_ONLY) {
     for (const command of ["/usr/bin/setfattr", "/bin/setfattr"] as const) {
       try {
         const descriptorPath = await assertLinuxDescriptorBinding(handle, displayPath);
