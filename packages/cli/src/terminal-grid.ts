@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import { scheduleDeadline } from "@pico/core/async";
+import { parsePicoEnv } from "@pico/core/env";
 import { scheduleUnrefDeadline, type ScheduledDeadline } from "@pico/runtime-host/deadline";
 
 const CPR_QUERY = "\u001b[?1049h\u001b[?6l\u001b[r\u001b[999;999H\u001b[6n";
@@ -126,7 +127,7 @@ export async function createTuiTerminalGridSession(
   env: NodeJS.ProcessEnv = process.env,
   timeoutMs = DEFAULT_PROBE_TIMEOUT_MS,
 ): Promise<TuiTerminalGridSession> {
-  if (env["CODEX_SHELL"] !== "1") return passthroughSession(stdout);
+  if (!parsePicoEnv(env).CODEX_SHELL) return passthroughSession(stdout);
   const terminal = env.TERM?.trim().toLowerCase();
   // TERM=dumb 兼容路径不应为了网格探测短暂进入 alt screen：这些宿主
   // 会改走不重绘的 line-mode。仍使用原地 CPR 获得尺寸，超时则沿用

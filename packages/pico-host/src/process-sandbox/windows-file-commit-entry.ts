@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { parsePicoEnv } from "@pico/core/env";
 import { isRecord } from "@pico/core/json";
 import { lstat, realpath } from "node:fs/promises";
 import { isAbsolute, dirname, resolve } from "node:path";
@@ -31,7 +32,7 @@ async function main(): Promise<void> {
     throw new Error("invalid commit request");
   }
   const targetPath = resolve(request.targetPath);
-  const brokerTarget = process.env.PICO_COMMIT_BOUND_TARGET;
+  const brokerTarget = parsePicoEnv(process.env).PICO_COMMIT_BOUND_TARGET;
   if (!brokerTarget || normalizeWindowsPath(brokerTarget) !== normalizeWindowsPath(targetPath)) {
     throw new Error("commit target differs from Broker-bound target");
   }

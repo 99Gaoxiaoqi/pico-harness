@@ -13,6 +13,7 @@ import { exec, execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import { promisify } from "node:util";
+import { parsePicoEnv } from "@pico/core/env";
 import type { ExecOptions } from "node:child_process";
 
 /**
@@ -56,7 +57,7 @@ export function resetShellCache(): void {
 
 function resolveWindowsShell(): string {
   // 1) 环境变量显式覆盖(接受 bash 系与 PowerShell;须真跑可用)
-  const override = process.env[SHELL_PATH_ENV]?.trim();
+  const override = parsePicoEnv(process.env).PICO_SHELL_PATH;
   if (override && existsSync(override)) {
     if (!isBashShell(override) && !isPowerShell(override)) {
       throw new Error(

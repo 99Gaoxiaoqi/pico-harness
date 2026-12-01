@@ -13,8 +13,9 @@
 // (transport 在 worker thread 里)。TUI 启动前可通过 LOG_LEVEL 环境变量压低级别。
 
 import pino from "pino";
+import { parsePicoEnv } from "@pico/core/env";
 
-const level = process.env.LOG_LEVEL ?? "info";
+const level = parsePicoEnv(process.env).LOG_LEVEL;
 const usePrettyTransport = process.env.NODE_ENV !== "test" && !process.versions.electron;
 const REDACTED = "[REDACTED]";
 

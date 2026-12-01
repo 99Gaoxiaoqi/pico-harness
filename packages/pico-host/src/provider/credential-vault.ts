@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { parsePicoEnv } from "@pico/core/env";
 import {
   credentialRefForProvider,
   parseProviderCredentialRef,
@@ -74,7 +75,7 @@ export function createPlatformCredentialVault(
   platform: NodeJS.Platform = process.platform,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): CredentialVault {
-  if (platform === "darwin" && env["PICO_UNSAFE_KEYCHAIN_CLI"] === "1") {
+  if (platform === "darwin" && parsePicoEnv(env).PICO_UNSAFE_KEYCHAIN_CLI) {
     return new MacOsKeychainCredentialVault();
   }
   if (platform === "darwin") {

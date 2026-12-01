@@ -1,7 +1,7 @@
 import { chmod, lstat, mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { quarantineCorruptJson, writeJsonAtomic } from "@pico/storage";
-import { resolveHostPicoHome } from "./pico-home.js";
+import { resolvePicoHome } from "@pico/storage/pico-paths";
 
 const SCHEMA_VERSION = 1 as const;
 const STATE_FILE_NAME = "desktop-interactions.json";
@@ -99,7 +99,9 @@ export class FileDesktopInteractionStore implements DesktopInteractionStore {
   readonly maxRecords: number;
 
   constructor(options: FileDesktopInteractionStoreOptions = {}) {
-    const picoHome = resolveHostPicoHome(options.picoHome);
+    const picoHome = resolvePicoHome(
+      options.picoHome === undefined ? {} : { picoHome: options.picoHome },
+    );
     this.filePath = join(picoHome, STATE_FILE_NAME);
     this.maxBytes = positiveInteger(options.maxBytes ?? DEFAULT_MAX_BYTES, "maxBytes");
     this.maxRecords = positiveInteger(options.maxRecords ?? DEFAULT_MAX_RECORDS, "maxRecords");

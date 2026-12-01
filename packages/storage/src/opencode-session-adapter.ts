@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Message } from "@pico/core";
+import { parsePicoEnv } from "@pico/core/env";
 import { isRecord } from "@pico/core/json";
 import {
   ExternalSessionLimitError,
@@ -176,7 +177,8 @@ export class OpenCodeSessionAdapter implements ExternalSessionAdapter {
 }
 
 function defaultDatabasePath(): string {
-  if (process.env["OPENCODE_DB_PATH"]) return process.env["OPENCODE_DB_PATH"]!;
+  const configured = parsePicoEnv(process.env).OPENCODE_DB_PATH;
+  if (configured) return configured;
   let home: string;
   if (process.platform === "darwin")
     home = join(homedir(), "Library", "Application Support", "opencode");

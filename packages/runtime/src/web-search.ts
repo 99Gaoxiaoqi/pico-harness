@@ -4,6 +4,7 @@ import type {
   ModelRouteCapabilities,
   ToolDefinition,
 } from "@pico/core";
+import { parsePicoEnv } from "@pico/core/env";
 
 export interface RuntimeWebSearchSettings {
   readonly enabled: boolean;
@@ -33,9 +34,8 @@ export function webSearchUnavailableReason(
 ): string | undefined {
   if (!settings.enabled) return "联网搜索已关闭。";
   if (settings.source === "external") {
-    return env["SEARCH_API_BASE"]?.trim() && env["SEARCH_API_KEY"]?.trim()
-      ? undefined
-      : "外部搜索未配置 SEARCH_API_BASE / SEARCH_API_KEY。";
+    const { SEARCH_API_BASE: base, SEARCH_API_KEY: key } = parsePicoEnv(env);
+    return base && key ? undefined : "外部搜索未配置 SEARCH_API_BASE / SEARCH_API_KEY。";
   }
   return capability?.available && capability.adapter
     ? undefined

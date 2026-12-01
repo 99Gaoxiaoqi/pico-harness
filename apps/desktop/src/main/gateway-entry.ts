@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { parsePicoEnv } from "@pico/core/env";
 import {
   defaultGatewayHome,
   gatewayAuthorizationMetrics,
@@ -13,11 +14,12 @@ async function main(): Promise<void> {
     throw new Error("Invalid gateway arguments");
   const home = args[1] ?? defaultGatewayHome();
   const config = await readGatewayConfiguration(home);
+  const env = parsePicoEnv(process.env);
   const gateway = await startConfiguredRemoteGateway({
     home,
-    ...(process.env.PICO_GATEWAY_BUILD_ID ? { buildId: process.env.PICO_GATEWAY_BUILD_ID } : {}),
-    ...(process.env.PICO_GATEWAY_SUPERVISION_GENERATION !== undefined
-      ? { supervisionGeneration: Number(process.env.PICO_GATEWAY_SUPERVISION_GENERATION) }
+    ...(env.PICO_GATEWAY_BUILD_ID ? { buildId: env.PICO_GATEWAY_BUILD_ID } : {}),
+    ...(env.PICO_GATEWAY_SUPERVISION_GENERATION !== undefined
+      ? { supervisionGeneration: env.PICO_GATEWAY_SUPERVISION_GENERATION }
       : {}),
     createRuntimeClient: (deviceId) =>
       new LocalRuntimeClient({

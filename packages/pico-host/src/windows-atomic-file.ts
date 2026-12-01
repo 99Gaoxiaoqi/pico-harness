@@ -873,7 +873,7 @@ async function unlinkWindowsFileIfIdentity(
 }
 
 function copyOptionalEnvironment(environment: NodeJS.ProcessEnv, name: "TEMP" | "TMP"): void {
-  const value = process.env[name];
+  const value = name === "TEMP" ? process.env.TEMP : process.env.TMP;
   if (value) environment[name] = value;
 }
 

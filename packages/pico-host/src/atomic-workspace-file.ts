@@ -5,6 +5,7 @@ import { lstat, open, stat, statfs, unlink, type FileHandle } from "node:fs/prom
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { parsePicoEnv } from "@pico/core/env";
 import { commitAtomicFile } from "@pico/storage";
 import {
   assertPrivateWindowsTemporary,
@@ -717,7 +718,7 @@ async function readLinuxExtendedAttributes(
   handle: FileHandle,
   displayPath: string,
 ): Promise<ReadonlyMap<string, string>> {
-  if (process.env.PICO_XATTR_HELPER_ONLY !== "1") {
+  if (!parsePicoEnv(process.env).PICO_XATTR_HELPER_ONLY) {
     for (const command of ["/usr/bin/getfattr", "/bin/getfattr"] as const) {
       try {
         const descriptorPath = await assertLinuxDescriptorBinding(handle, displayPath);
@@ -770,7 +771,7 @@ async function runLinuxSetfattr(
   args: readonly string[],
   displayPath: string,
 ): Promise<void> {
-  if (process.env.PICO_XATTR_HELPER_ONLY !== "1") {
+  if (!parsePicoEnv(process.env).PICO_XATTR_HELPER_ONLY) {
     for (const command of ["/usr/bin/setfattr", "/bin/setfattr"] as const) {
       try {
         const descriptorPath = await assertLinuxDescriptorBinding(handle, displayPath);

@@ -1,3 +1,4 @@
+import { parsePicoEnv } from "@pico/core/env";
 import {
   ExternalSessionNotFoundError,
   EXTERNAL_SESSION_ADAPTER_IDS,
@@ -64,9 +65,10 @@ export class ExternalSessionAdapterRegistry {
 export function createExternalSessionAdapterRegistry(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): ExternalSessionAdapterRegistry {
+  const picoEnv = parsePicoEnv(env);
   return new ExternalSessionAdapterRegistry([
-    new CodexSessionAdapter(env["CODEX_HOME"]),
-    new ClaudeCodeSessionAdapter(env["CLAUDE_CONFIG_DIR"] ?? env["CLAUDE_HOME"]),
-    new OpenCodeSessionAdapter(env["OPENCODE_DB_PATH"]),
+    new CodexSessionAdapter(picoEnv.CODEX_HOME),
+    new ClaudeCodeSessionAdapter(picoEnv.CLAUDE_CONFIG_DIR ?? picoEnv.CLAUDE_HOME),
+    new OpenCodeSessionAdapter(picoEnv.OPENCODE_DB_PATH),
   ]);
 }

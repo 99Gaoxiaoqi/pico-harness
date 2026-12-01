@@ -14,6 +14,7 @@ import { request as httpsRequest } from "node:https";
 import { BlockList, isIP, type LookupFunction } from "node:net";
 import { Readable } from "node:stream";
 import { truncateCodePoints, type ToolDefinition } from "@pico/core";
+import { parsePicoEnv } from "@pico/core/env";
 import type { BaseTool } from "./tool-registry-contract.js";
 import { ToolAccesses } from "@pico/runtime/tool-access";
 
@@ -585,8 +586,7 @@ export class WebSearchTool implements BaseTool {
     }
 
     // 2. 读环境变量;未配置时返回明确提示(不抛错,让模型知道可改用 fetch_url)
-    const apiBase = this.env["SEARCH_API_BASE"];
-    const apiKey = this.env["SEARCH_API_KEY"];
+    const { SEARCH_API_BASE: apiBase, SEARCH_API_KEY: apiKey } = parsePicoEnv(this.env);
 
     if (!apiBase || !apiKey) {
       return (

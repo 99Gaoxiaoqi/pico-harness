@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-import { parseArgs } from "node:util";
+import { parsePicoEnv } from "@pico/core/env";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { startRelayServer, requestRelayControl } from "./index.js";
 import { RelayError } from "./state.js";
 
@@ -27,7 +28,7 @@ async function main(): Promise<void> {
     return;
   }
   const home = resolve(
-    values.home ?? process.env.PICO_RELAY_HOME ?? join(homedir(), ".pico-relay"),
+    values.home ?? parsePicoEnv(process.env).PICO_RELAY_HOME ?? join(homedir(), ".pico-relay"),
   );
   if (positionals[0] === "serve") {
     const server = await startRelayServer({

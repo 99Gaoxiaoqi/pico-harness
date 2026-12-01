@@ -92,6 +92,9 @@ Desktop 打开或添加项目时会先只读检查存储绑定；发生身份变
 
 ## 环境变量迁移
 
+环境变量的唯一权威是 `packages/core/src/env.ts` 的 `PICO_ENV_SCHEMA`；未声明的键不会
+被业务代码读取（`tests/integration/engineering/env-schema-contract.test.ts` 门禁）。
+
 裸 `LLM_*` 不再自动生成模型路由。它们只能作为 `/provider import-env <id>` 的一次性迁移输入，或在用户 Provider 已显式声明 `apiKeyEnv` 时提供凭证：
 
 | 变量                           | 说明                                  |
@@ -102,13 +105,21 @@ Desktop 打开或添加项目时会先只读检查存储绑定；发生身份变
 
 可选：
 
-| 变量              | 说明                                    |
-| ----------------- | --------------------------------------- |
-| `SEARCH_API_BASE` | 搜索服务端点                            |
-| `SEARCH_API_KEY`  | 搜索服务凭证                            |
-| `PICO_SHELL_PATH` | 覆盖宿主 Shell；支持 Bash 或 PowerShell |
-| `PICO_HOME`       | 覆盖共享配置与 Runtime 数据根目录       |
-| `LOG_LEVEL`       | `debug` / `info` / `warn` / `error`     |
+| 变量                    | 说明                                    |
+| ----------------------- | --------------------------------------- |
+| `SEARCH_API_BASE`       | 搜索服务端点                            |
+| `SEARCH_API_KEY`        | 搜索服务凭证                            |
+| `PICO_SHELL_PATH`       | 覆盖宿主 Shell；支持 Bash 或 PowerShell |
+| `PICO_HOME`             | 覆盖共享配置与 Runtime 数据根目录       |
+| `PICO_PERSISTENCE`      | `0` 关闭 Runtime 事件持久化             |
+| `PICO_FILE_HISTORY_DIR` | 覆盖文件历史目录                        |
+| `PICO_RELAY_HOME`       | relay 状态根                            |
+| `PICO_TRACE`            | `1` / `true` / `on`：导出 trace JSON    |
+| `CODEX_HOME`            | Codex 会话目录（外部会话导入）          |
+| `CLAUDE_CONFIG_DIR`     | Claude Code 配置目录（外部会话导入）    |
+| `OPENCODE_DB_PATH`      | OpenCode 会话数据库（外部会话导入）     |
+| `LOG_LEVEL`             | `debug` / `info` / `warn` / `error`     |
+| `TUI_DEBUG`             | 任意非空值开启 TUI 诊断日志             |
 
 ## 验证
 

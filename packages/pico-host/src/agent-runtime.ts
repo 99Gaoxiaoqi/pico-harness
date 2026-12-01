@@ -68,6 +68,7 @@ import { codeCellAdmissionFor } from "@pico/runtime/code-cell-admission";
 import type { ToolHostKind } from "@pico/runtime/tool-surface";
 import type { ProviderKind } from "@pico/core";
 import { ContextOverflowError, isAbortError } from "@pico/core";
+import { parsePicoEnv } from "@pico/core/env";
 import type { ProviderConfig } from "@pico/runtime/provider-config";
 import type { CredentialResolver } from "@pico/pico-host/provider/credential-vault";
 import type { LLMProvider } from "@pico/core";
@@ -1469,7 +1470,7 @@ export async function executeAgentRuntime(
         sessionWindowsReceiptGeneration = initial.generation;
       }
     }
-    const traceEnabled = options.trace === true || isTruthyEnv(runtimeEnv.PICO_TRACE);
+    const traceEnabled = options.trace === true || parsePicoEnv(runtimeEnv).PICO_TRACE;
     const effectiveOptions: RunAgentCliOptions = {
       ...options,
       ...(backgroundApiKey !== undefined ? { apiKey: backgroundApiKey } : {}),
@@ -5212,10 +5213,6 @@ function defaultModel(kind: ProviderKind): string {
     case "claude":
       return "claude-3-5-sonnet";
   }
-}
-
-function isTruthyEnv(value: string | undefined): boolean {
-  return value === "1" || value?.toLowerCase() === "true" || value?.toLowerCase() === "on";
 }
 
 async function reconcileOrphanedPlanExecution(
