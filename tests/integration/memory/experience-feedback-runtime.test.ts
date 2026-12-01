@@ -178,7 +178,7 @@ for (const legacy of [false, true])
       await worker.flushOnce();
       await worker.drain();
       const reviewed = await approveReviewedFixture(store, workspaceKey);
-      const native = await store.executionLearning.readExecutionLearningCandidate(
+      const native = await store.taskExperiences.readExecutionLearningCandidate(
         reviewed.nativeEvidence!.candidateId,
       );
       assert.ok(native);
@@ -234,8 +234,8 @@ for (const legacy of [false, true])
         expectedVersion: (await store.readSettings(workspaceKey)).version,
         enabled: false,
       });
-      const executionPrototype: SqliteMemoryItemStore["executionLearning"] = Object.getPrototypeOf(
-        store.executionLearning,
+      const executionPrototype: SqliteMemoryItemStore["taskExperiences"] = Object.getPrototypeOf(
+        store.taskExperiences,
       );
       const originalTargets = executionPrototype.listExecutionLearningCandidates;
       const originalReviewed = executionPrototype.queryTaskExperiences;
@@ -289,7 +289,7 @@ for (const legacy of [false, true])
         false,
       );
       assert.equal(
-        (await store.executionLearning.listAdmissions()).filter(
+        (await store.taskExperiences.listAdmissions()).filter(
           (admission) => admission.sessionId === "native-pass",
         ).length,
         0,
@@ -426,7 +426,7 @@ for (const legacy of [false, true])
         "关闭期间不生成generic候选",
       );
       assert.equal(
-        (await store.executionLearning.listExecutionLearningCandidates(workspaceKey)).length,
+        (await store.taskExperiences.listExecutionLearningCandidates(workspaceKey)).length,
         1,
         "关闭期间不生成native候选",
       );
@@ -490,7 +490,7 @@ for (const legacy of [false, true])
       });
       await run("after-reenabled", [], "unobserved");
       assert.equal(
-        (await store.executionLearning.listExecutionLearningCandidates(workspaceKey)).length,
+        (await store.taskExperiences.listExecutionLearningCandidates(workspaceKey)).length,
         1,
         "重新开启不补生成关闭期间的失败",
       );
@@ -594,7 +594,7 @@ for (const deterministic of [false, true])
       assert.equal(candidate.maturity, "trial");
       assert.equal(candidate.risk, "low");
       assert.ok(candidate.nativeEvidence);
-      const native = (await store.executionLearning.readExecutionLearningCandidate(
+      const native = (await store.taskExperiences.readExecutionLearningCandidate(
         candidate.nativeEvidence.candidateId,
       ))!;
       assert.equal(

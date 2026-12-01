@@ -424,6 +424,9 @@ quarantine/原子性测试与 engineering 结构门禁（Store 内禁止自写 `
 
 **状态（2026-11-30）**：所有权矩阵与方案 A/B 已写入 [ADR-0014](../adr/0014-memory-experience-domain-ownership.md)，
 状态 Proposed，推荐把执行学习并为任务经验的证据子域（不迁移数据）。主人确认前不改 schema/RPC。
+**状态（2026-12-01）**：主人决策 3B，执行学习已合并为经验证据子域，落地结果见
+[ADR-0015](../adr/0015-execution-learning-evidence-subdomain.md)；契约、schema 与宿主端口
+已收敛，schema v20 与物理表名不变。
 
 ---
 

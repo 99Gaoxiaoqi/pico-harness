@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 import {
   isMessageHiddenFromTranscript,
   isForegroundProcessFacts,
-  type ExecutionLearningStore,
   type ExperienceLedgerStore,
   type MemoryItemSource,
   type RuntimeEvent,
@@ -141,10 +140,6 @@ export interface TaskExperienceRuntimeOptions {
       "queryExperienceUses" | "feedbackExperienceUse"
     >;
     readonly taskExperiences: TaskExperienceStore;
-    readonly executionLearning: Pick<
-      ExecutionLearningStore,
-      "readExecutionLearningInputEpoch" | "enqueueExecutionLearningJob"
-    >;
   };
   /** Identity/reference gate is independent of generating new proposals. */
   readonly gate: () => Promise<{ readonly allowed: boolean }>;
@@ -246,10 +241,9 @@ export class TaskExperienceRuntime {
         const deletionRevision = await this.options.store.readDeletionRevision();
         check();
         if (!settings.enabled) return;
-        const inputEpoch =
-          await this.options.store.executionLearning.readExecutionLearningInputEpoch(
-            this.options.workspaceKey,
-          );
+        const inputEpoch = await this.options.store.taskExperiences.readExecutionLearningInputEpoch(
+          this.options.workspaceKey,
+        );
         check();
         this.inputEpoch = inputEpoch;
         this.settingsVersion = settings.version;
@@ -387,7 +381,7 @@ export class TaskExperienceRuntime {
   private async collect(check: () => void, runId: string): Promise<void> {
     const events = this.options.session.runtimeEventStore;
     if (!events || !runId || !(await this.allowed(check))) return;
-    this.inputEpoch = await this.options.store.executionLearning.readExecutionLearningInputEpoch(
+    this.inputEpoch = await this.options.store.taskExperiences.readExecutionLearningInputEpoch(
       this.options.workspaceKey,
     );
     check();
@@ -948,7 +942,7 @@ export class TaskExperienceRuntime {
         updatedAt: now,
       }));
     check();
-    await this.options.store.executionLearning.enqueueExecutionLearningJob({
+    await this.options.store.taskExperiences.enqueueExecutionLearningJob({
       jobId: `task-experience-job:${hash([candidate.candidateId, candidate.contentVersion])}`,
       workspaceKey: this.options.workspaceKey,
       sessionId: task.sessionId,

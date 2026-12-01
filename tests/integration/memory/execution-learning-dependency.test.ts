@@ -117,7 +117,7 @@ console.log('added local fixture-package');
     assert.equal(run.finalMessage, "检查已完成。");
     const workspaceKey = resolvePicoPaths(workDir, { picoHome }).workspace.id;
     const candidate = (
-      await store.executionLearning.listExecutionLearningCandidates(workspaceKey)
+      await store.taskExperiences.listExecutionLearningCandidates(workspaceKey)
     )[0];
     assert.ok(candidate);
     assert.equal(
@@ -169,7 +169,7 @@ console.log('added local fixture-package');
         "the natural retry must persist exactly one completed native receipt",
       );
       const ticket = JSON.parse(String(rows[0]!.record_json)) as ExecutionVerificationTicket;
-      const verification = await store.executionLearning.readExecutionVerification(ticket.ticketId);
+      const verification = await store.taskExperiences.readExecutionVerification(ticket.ticketId);
       assert.ok(verification?.result);
       assert.equal(ticket.claimRevision, candidate.claim.revision);
       assert.equal(ticket.claimHash, candidate.claim.claimHash);
@@ -193,7 +193,7 @@ console.log('added local fixture-package');
     } finally {
       db.close();
     }
-    const records = await store.executionLearning.listNativeFacts(
+    const records = await store.taskExperiences.listNativeFacts(
       candidate.claim.admission.admissionId,
     );
     assert.ok(

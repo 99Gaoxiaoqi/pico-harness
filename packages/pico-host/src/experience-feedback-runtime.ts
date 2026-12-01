@@ -60,10 +60,7 @@ export interface ExperienceFeedbackRuntimeOptions {
   readonly workspaceKey: string;
   readonly workDir: string;
   readonly picoHome: string;
-  readonly store: Pick<
-    SqliteMemoryItemStore,
-    "readSettings" | "readItem" | "taskExperiences" | "executionLearning"
-  > & {
+  readonly store: Pick<SqliteMemoryItemStore, "readSettings" | "readItem" | "taskExperiences"> & {
     readonly experienceLedger: ExperienceLedgerStore;
   };
   readonly currentTask: () => TaskExperienceTask | undefined;
@@ -401,7 +398,7 @@ export class ExperienceFeedbackRuntime implements NativeLearningObserver {
     }
     if (record.taskAcceptance && record.sourceType === "execution-validated") {
       const acceptance = record.taskAcceptance;
-      const candidate = await this.options.store.executionLearning.readExecutionLearningCandidate(
+      const candidate = await this.options.store.taskExperiences.readExecutionLearningCandidate(
         acceptance.candidateId,
       );
       check();
@@ -662,7 +659,7 @@ export class ExperienceFeedbackRuntime implements NativeLearningObserver {
       source = reviewed.nativeEvidence;
     }
     if (!source) return undefined;
-    const candidate = await this.options.store.executionLearning.readExecutionLearningCandidate(
+    const candidate = await this.options.store.taskExperiences.readExecutionLearningCandidate(
       source.candidateId,
     );
     check();

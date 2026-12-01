@@ -133,7 +133,7 @@ const { pathToFileURL } = require("node:url");
       const resolved = await learning.resolveExecutionLearningTarget(command,path.dirname(fixture),io);
       assert.ok(resolved,"real parser resolves the scoped test target");
       const claim = {predicateId:"test-target-pass.v1",target:resolved,runner:report.runner,failedTestIds:[original]};
-      const store = {executionLearning:{listExecutionLearningCandidates:async workspaceKey => {
+      const store = {taskExperiences:{listExecutionLearningCandidates:async workspaceKey => {
         assert.equal(workspaceKey,"published-workspace");
         return [{state:"saved",claim}];
       }}};

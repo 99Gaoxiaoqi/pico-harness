@@ -7,12 +7,12 @@ import {
   type ExecutionCondition,
   type ExecutionLearningAdmission,
   type ExecutionLearningCandidate,
-  type ExecutionLearningStore,
   type ExecutionLearningTarget,
   type ExecutionPreparation,
   type ExecutionTestReport,
   type ExecutionVerificationResult,
   type ExecutionVerificationTicket,
+  type TaskExperienceStore,
   type MemoryItemSource,
   type RuntimeToolResultRecordedEvent,
   type RuntimeToolStartedEvent,
@@ -51,7 +51,7 @@ type NativeFact = {
   readonly kind: string;
   readonly fact: unknown;
 };
-export interface ExecutionLearningNativeStore extends ExecutionLearningStore {
+export interface ExecutionLearningNativeStore extends TaskExperienceStore {
   listAdmissions(): Promise<readonly ExecutionLearningAdmission[]>;
   listPendingVerifications(): Promise<readonly { readonly ticket: ExecutionVerificationTicket }[]>;
   recordNativeFact(
@@ -225,9 +225,7 @@ export interface ExecutionLearningRuntimeOptions {
   readonly store: Pick<
     SqliteMemoryItemStore,
     "readSettings" | "readDeletionRevision" | "taskExperiences"
-  > & {
-    readonly executionLearning: ExecutionLearningNativeStore;
-  };
+  >;
   readonly io: ExecutionEvidenceIO;
   readonly gate: () => Promise<{ readonly allowed: boolean }>;
   readonly worker: { wake(): void };
@@ -251,7 +249,7 @@ export class ExecutionLearningRuntime implements NativeLearningObserver {
   private readonly tickets = new Map<string, ExecutionVerificationTicket>();
   constructor(private readonly options: ExecutionLearningRuntimeOptions) {}
   private get store(): ExecutionLearningNativeStore {
-    return this.options.store.executionLearning;
+    return this.options.store.taskExperiences;
   }
 
   private async bounded<T>(fallback: T, work: (check: () => void) => Promise<T>): Promise<T> {
@@ -477,7 +475,7 @@ export class ExecutionLearningRuntime implements NativeLearningObserver {
       check();
       const attached = new Set(
         (
-          await this.options.store.taskExperiences.queryTaskExperiences(this.options.workspaceKey, {
+          await this.store.queryTaskExperiences(this.options.workspaceKey, {
             limit: 100,
           })
         ).flatMap((candidate) =>

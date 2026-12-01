@@ -182,7 +182,7 @@ export class DesktopAtomicMemoryService {
       return {
         learningVersion: params.learningVersion === 3 ? 3 : 2,
         workspaceKey,
-        revision: store.executionLearning.readRevision(),
+        revision: store.taskExperiences.readRevision(),
         items: [...items.values()].map((item) =>
           publicExperienceCandidate(item, params.learningVersion),
         ),
@@ -329,7 +329,7 @@ export class DesktopAtomicMemoryService {
     this.publish(() =>
       this.options.publish(workspacePath, "memory.learning.changed", {
         workspaceKey,
-        revision: store.executionLearning.readRevision(),
+        revision: store.taskExperiences.readRevision(),
       }),
     );
   }
@@ -339,9 +339,9 @@ export class DesktopAtomicMemoryService {
   ): Promise<RuntimeResult<"memory.learning.list">> {
     return this.withStore(workspacePath, async (store, workspaceKey) => ({
       workspaceKey,
-      revision: store.executionLearning.readRevision(),
+      revision: store.taskExperiences.readRevision(),
       // The old RPC is a read-only historical projection, not a second proposal queue.
-      items: (await store.executionLearning.listExecutionLearning(workspaceKey, sessionId)).filter(
+      items: (await store.taskExperiences.listExecutionLearning(workspaceKey, sessionId)).filter(
         (candidate) => candidate.state === "saved" && candidate.itemId,
       ),
     }));
@@ -351,7 +351,7 @@ export class DesktopAtomicMemoryService {
     candidateId: string,
   ): Promise<RuntimeResult<"memory.learning.inspect">> {
     return this.withStore(workspacePath, async (store, workspaceKey) => {
-      const candidate = await store.executionLearning.readExecutionLearningCandidate(candidateId);
+      const candidate = await store.taskExperiences.readExecutionLearningCandidate(candidateId);
       if (
         !candidate ||
         candidate.claim.admission.workspaceKey !== workspaceKey ||

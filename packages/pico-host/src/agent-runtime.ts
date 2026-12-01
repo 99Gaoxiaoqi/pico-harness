@@ -2745,7 +2745,7 @@ export async function executeAgentRuntime(
             if (!recalledToolAllowed("bash") || !(await nativeFeedbackGate()).allowed) return false;
             const evidence = candidate.nativeEvidence;
             if (!evidence) return false;
-            const native = await repository.executionLearning.readExecutionLearningCandidate(
+            const native = await repository.taskExperiences.readExecutionLearningCandidate(
               evidence.candidateId,
             );
             if (
@@ -2877,7 +2877,7 @@ export async function executeAgentRuntime(
             dependencies.memoryLearningChangedSink?.({
               workspacePath: workDir,
               workspaceKey: memoryWorkspaceKey,
-              revision: repository.executionLearning.readRevision(),
+              revision: repository.taskExperiences.readRevision(),
             });
         })();
         const pending = raceWithDeadlineReject(
@@ -3007,7 +3007,7 @@ export async function executeAgentRuntime(
               dependencies.memoryLearningChangedSink?.({
                 workspacePath: workDir,
                 workspaceKey: memoryWorkspaceKey,
-                revision: repository.executionLearning.readRevision(),
+                revision: repository.taskExperiences.readRevision(),
               }),
           });
       } else if (
@@ -3041,7 +3041,7 @@ export async function executeAgentRuntime(
           dependencies.memoryLearningChangedSink?.({
             workspacePath: workDir,
             workspaceKey: memoryWorkspaceKey,
-            revision: repository.executionLearning.readRevision(),
+            revision: repository.taskExperiences.readRevision(),
           }),
         goalIdentity: () => {
           const goal = goalManager.getActive();
@@ -3052,7 +3052,7 @@ export async function executeAgentRuntime(
         dependencies.memoryLearningChangedSink?.({
           workspacePath: workDir,
           workspaceKey: memoryWorkspaceKey,
-          revision: repository.executionLearning.readRevision(),
+          revision: repository.taskExperiences.readRevision(),
         });
       experienceFeedbackRuntime = new ExperienceFeedbackRuntime({
         session,
@@ -3265,7 +3265,7 @@ export async function executeAgentRuntime(
         if (!learningUserInputs.has(inputKey)) {
           if (learningUserInputs.size > 0) {
             getExecutionLearningWorker(picoHome)?.notifyForegroundInput(memoryWorkspaceKey);
-            await memoryRepository.executionLearning
+            await memoryRepository.taskExperiences
               .advanceExecutionLearningInput(memoryWorkspaceKey)
               .catch(() => undefined);
           }
@@ -3276,7 +3276,7 @@ export async function executeAgentRuntime(
             )
           ) {
             try {
-              memoryRepository.executionLearning.bumpManagementRevision();
+              memoryRepository.taskExperiences.bumpManagementRevision();
             } catch {
               /* optional learning barrier */
             }
@@ -4066,7 +4066,7 @@ export async function executeAgentRuntime(
           !dependencies.configuredSubagentChild &&
           !dependencies.agentGraph
         )
-          await memoryRepository.executionLearning
+          await memoryRepository.taskExperiences
             .advanceExecutionLearningInput(memoryWorkspaceKey)
             .catch(() => undefined);
         await executionLearningRuntime?.admit(run.runId);

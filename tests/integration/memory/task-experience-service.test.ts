@@ -23,7 +23,7 @@ async function seedPendingExperience(
   workspaceKey: string,
 ): Promise<TaskExperienceCandidate> {
   const settings = await store.readSettings(workspaceKey);
-  const input = await store.executionLearning.advanceExecutionLearningInput(workspaceKey);
+  const input = await store.taskExperiences.advanceExecutionLearningInput(workspaceKey);
   const source = {
     sessionId: "source-session",
     runId: "source-run",
@@ -101,11 +101,7 @@ async function seedPendingExperience(
     updatedAt: 100,
   };
   await store.taskExperiences.createTaskExperienceCandidate(initial);
-  const job = await store.executionLearning.claimExecutionLearningJob(
-    "service-fixture",
-    200,
-    90_000,
-  );
+  const job = await store.taskExperiences.claimExecutionLearningJob("service-fixture", 200, 90_000);
   assert.ok(job);
   assert.equal(job.candidateId, initial.candidateId);
   const pending = await store.taskExperiences.completeTaskExperienceJob({

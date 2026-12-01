@@ -46,7 +46,7 @@
 | 产品专题     | [深度研究](features/deep-research.md)、[追踪面板](features/inspector-panel.md)、[Provider 网络恢复](features/provider-network-recovery.md)                                                                                                                 |
 | 交互规格     | [Desktop/TUI parity](guides/desktop-tui-parity.md)：目标与验收规格；[TUI 指南](guides/tui-claude-code-parity.md)：命令需按当前实现复核                                                                                                                     |
 
-架构决策记录在 [`docs/adr/`](adr/)：0001–0013 已接受（0013 为进程级状态分类），0014（记忆/经验四域所有权）为待主人确认的草案。架构审查输入与治理状态见[架构地图](architecture/architecture-map.md)、[依赖图](architecture/dependency-graph.md)、[偏离清单](architecture/deviation-list.md)、[重复清单](architecture/duplication-inventory.md)与[治理任务池](architecture/task-pool.md)；这些是 2026-11-30 的审计快照，任务是否完成以任务池和代码为准。
+架构决策记录在 [`docs/adr/`](adr/)：0001–0014 已接受（0014 为记忆/经验四域所有权，方案 B），0015（执行学习并入经验证据子域）记录 GOV-34 决策 3B 的落地结果。架构审查输入与治理状态见[架构地图](architecture/architecture-map.md)、[依赖图](architecture/dependency-graph.md)、[偏离清单](architecture/deviation-list.md)、[重复清单](architecture/duplication-inventory.md)与[治理任务池](architecture/task-pool.md)；这些是 2026-11-30 的审计快照，任务是否完成以任务池和代码为准。
 
 [架构决策目录](decisions/)中，21、24、26–30 为已实施决策；23 已被 30 取代，25 已被 SQLite 迁移取代，24a 的 JSONL 形态已退役。[历史架构资料](history/architecture/)保留研究与演进背景，不作为当前待办。`decisions/`、`history/` 与 `plans/` 中出现的 `src/...` 路径是写作时的位置；当前实现从 `packages/*` 与 `apps/*` 开始，定位以[架构地图](architecture/architecture-map.md)和 [ARCHITECTURE.md](../ARCHITECTURE.md) 为准。
 

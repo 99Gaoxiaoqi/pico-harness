@@ -1,6 +1,6 @@
 # ADR-0014：记忆/任务经验/执行学习/反馈四域所有权
 
-- 状态：Proposed（待主人确认；下文推荐 B，未拍板前不改数据与 RPC）
+- 状态：Accepted（2026-12-01 主人决策 3B：采用方案 B；落地记录见 [ADR-0015](./0015-execution-learning-evidence-subdomain.md)）
 - 日期：2026-11-30
 - 决策者：架构审计（草案）；最终决策人：仓库主人
 - 相关：[ADR-0007](./0007-separate-memory-database.md)、[ADR-0004](./0004-runtime-event-canonical-log.md)、
@@ -97,9 +97,9 @@
 只消除“执行学习是第四个对等域”的错误前提，并把删除/发布/引用规则固定到经验上下文。
 方案 A 也能自洽，但它要求长期维护两套“学习”叙述与历史 RPC，且与已经停用的独立原生学习入口矛盾。
 
-## 待主人确认
+## 待主人确认（已决策）
 
-1. 采用 A 还是 B？
+1. 采用 A 还是 B？→ **采用 B**（2026-12-01，决策 3B）。
 2. 若 B：是否在同一后续任务中删除已停用的 `memory.learning.discard` 与历史只读
    `memory.learning.list/inspect`（需 Desktop/Mobile 调用方核对），还是仅标记 `@deprecated`？
 3. 反馈账本是否确认作为经验子域（推荐），还是需要独立保留期/审计边界？

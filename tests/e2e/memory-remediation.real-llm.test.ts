@@ -444,7 +444,7 @@ async function seedMethod(
   const now = Date.now();
   const id = `controlled-${label}`;
   const settings = await store.readSettings(workspaceKey);
-  const epoch = await store.executionLearning.advanceExecutionLearningInput(workspaceKey);
+  const epoch = await store.taskExperiences.advanceExecutionLearningInput(workspaceKey);
   const source = {
     sessionId: `source-${label}`,
     runId: `source-run-${label}`,
@@ -523,7 +523,7 @@ async function seedMethod(
     updatedAt: now,
   };
   await store.taskExperiences.createTaskExperienceCandidate(candidate);
-  const job = await store.executionLearning.claimExecutionLearningJob(
+  const job = await store.taskExperiences.claimExecutionLearningJob(
     "controlled-fixture",
     now + 1,
     60_000,

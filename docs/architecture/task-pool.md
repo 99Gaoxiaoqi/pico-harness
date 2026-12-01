@@ -589,7 +589,15 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **依赖/并行**：无；docs 组。建议 W0 完成，避免后续 worker 在错误前提上重构。
 - **交付记录（2026-11-30）**：ADR-0014 草案已成稿（Proposed）；含四域身份矩阵、方案 A/B、
   数据迁移/删除/RPC 评估与推荐 B（执行学习并为经验证据子域，不迁移数据）。
-  **最终决策仍待主人确认**，确认前不改 schema/RPC。
+- **交付记录（2026-12-01，W2 决策落地）**：主人确认决策 3B，ADR-0014 置为 Accepted，
+  新增 [ADR-0015](../adr/0015-execution-learning-evidence-subdomain.md) 记录落地方案。
+  契约合并：`ExecutionLearningStore` → `ExperienceEvidenceStore`，
+  `TaskExperienceStore extends ExperienceEvidenceStore`；schema 合并：删除
+  `task-experience-schema.ts`，`experience-schema.ts` 成为 13 张经验表的唯一所有者
+  （v20 不变、无数据迁移）；存储/宿主合并：`SqliteExperienceStore` 单实现，
+  `SqliteMemoryItemStore.taskExperiences` 单一端口，删除 `executionLearning` 字段与 getter 别名。
+  防回归门禁 `scanExperienceDomainOwnership` 与集成断言
+  `tests/integration/engineering/experience-domain-ownership.test.ts` 已接入。
 
 ## 5. 并行执行计划（建议）
 

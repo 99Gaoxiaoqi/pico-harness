@@ -43,7 +43,7 @@ async function seed(
   tailKind?: "late-failure" | "late-correction" | "failed-terminal",
 ) {
   const settings = await store.readSettings("workspace");
-  const epoch = await store.executionLearning.advanceExecutionLearningInput("workspace");
+  const epoch = await store.taskExperiences.advanceExecutionLearningInput("workspace");
   const task: TaskExperienceTask = {
     taskId,
     taskVersion: 1,
@@ -145,7 +145,7 @@ async function seed(
     leaseUntil: 0,
     fencingToken: 0,
   };
-  await store.executionLearning.enqueueExecutionLearningJob(job);
+  await store.taskExperiences.enqueueExecutionLearningJob(job);
   return { candidate, job, task, observation };
 }
 
@@ -184,11 +184,7 @@ test("风险审核隔离高风险、范围不清与冲突来源；明确低风�
             },
           ],
         );
-      const job = await store.executionLearning.claimExecutionLearningJob(
-        "risk-worker",
-        200,
-        90000,
-      );
+      const job = await store.taskExperiences.claimExecutionLearningJob("risk-worker", 200, 90000);
       assert.ok(job);
       const candidate = await store.taskExperiences.completeTaskExperienceJob({
         job,
@@ -246,7 +242,7 @@ test("风险审核隔离高风险、范围不清与冲突来源；明确低风�
         createdAt: 500,
         updatedAt: 500,
       });
-      const job = await store.executionLearning.claimExecutionLearningJob(
+      const job = await store.taskExperiences.claimExecutionLearningJob(
         "unavailable-worker",
         501,
         1000,
@@ -302,7 +298,7 @@ test("同一任务用户纠正后的新版本保留原始来源，并在最新�
   const store = new SqliteMemoryItemStore(":memory:", { now: () => 1000 });
   try {
     const initial = await seed(store, "original", "corrected-task", "修复配置代码", {}, true);
-    const oldJob = (await store.executionLearning.claimExecutionLearningJob(
+    const oldJob = (await store.taskExperiences.claimExecutionLearningJob(
       "old-worker",
       200,
       1000,
@@ -347,7 +343,7 @@ test("同一任务用户纠正后的新版本保留原始来源，并在最新�
         success.observationId,
       ],
     });
-    const job = (await store.executionLearning.claimExecutionLearningJob(
+    const job = (await store.taskExperiences.claimExecutionLearningJob(
       "corrected-worker",
       210,
       1000,
@@ -379,12 +375,9 @@ test("通用经验同队列反思、审阅原子发布、旧视图隔离、CAS�
   const store = new SqliteMemoryItemStore(path, { now: () => 1000 });
   try {
     const initial = await seed(store);
-    assert.equal(await store.executionLearning.readExecutionLearningCandidate("lesson"), undefined);
-    assert.deepEqual(
-      await store.executionLearning.listExecutionLearningCandidates("workspace"),
-      [],
-    );
-    const job = await store.executionLearning.claimExecutionLearningJob("worker", 200, 90000);
+    assert.equal(await store.taskExperiences.readExecutionLearningCandidate("lesson"), undefined);
+    assert.deepEqual(await store.taskExperiences.listExecutionLearningCandidates("workspace"), []);
+    const job = await store.taskExperiences.claimExecutionLearningJob("worker", 200, 90000);
     assert.ok(job);
     const pending = await store.taskExperiences.completeTaskExperienceJob({
       job,
@@ -641,8 +634,7 @@ test("反思以冻结短别名提交Host SHA证据，原ID与外来ID不能自�
       let factoryCalls = 0;
       worker = new ExecutionLearningWorker({
         picoHome: root,
-        store: store.executionLearning,
-        taskExperiences: store.taskExperiences,
+        store: store.taskExperiences,
         idleMs: 0,
         pollMs: 60000,
         now: () => 1000,
@@ -809,11 +801,7 @@ test("审批发布规范化多行Unicode正文及附件目标键，编辑批准�
       "unicode-task",
       "整理 cafe\u0301\u200b 方法\n[当前附件](pico://artifact/uploaded_file)\n核对范围",
     );
-    const job = await store.executionLearning.claimExecutionLearningJob(
-      "unicode-worker",
-      200,
-      90000,
-    );
+    const job = await store.taskExperiences.claimExecutionLearningJob("unicode-worker", 200, 90000);
     assert.ok(job);
     const applicability = {
       taskFamily: "spreadsheet" as const,
@@ -920,8 +908,7 @@ test("通用worker固定输入IDs并且缺当前route不消费持久预算", asy
     await seed(store);
     worker = new ExecutionLearningWorker({
       picoHome: root,
-      store: store.executionLearning,
-      taskExperiences: store.taskExperiences,
+      store: store.taskExperiences,
       idleMs: 0,
       pollMs: 60000,
       now: () => 1000,
@@ -948,8 +935,7 @@ test("通用worker固定输入IDs并且缺当前route不消费持久预算", asy
     const successful = await seed(store, "success", "success-task");
     worker = new ExecutionLearningWorker({
       picoHome: root,
-      store: store.executionLearning,
-      taskExperiences: store.taskExperiences,
+      store: store.taskExperiences,
       idleMs: 0,
       pollMs: 60000,
       now: () => 1100,
@@ -987,7 +973,7 @@ test("原生settled receipt恢复不再排新任务，跨Run删除不伤其他�
   const db = new DatabaseSync(path);
   try {
     const settings = await store.readSettings("workspace");
-    const epoch = await store.executionLearning.advanceExecutionLearningInput("workspace");
+    const epoch = await store.taskExperiences.advanceExecutionLearningInput("workspace");
     const admission = {
       admissionId: "native-admission",
       workspaceKey: "workspace",
@@ -1030,8 +1016,8 @@ test("原生settled receipt恢复不再排新任务，跨Run删除不伤其他�
       failure: source("failure"),
       createdAt: 100,
     };
-    await store.executionLearning.admitExecutionLearning(admission);
-    await store.executionLearning.saveExecutionLearningClaim(claim);
+    await store.taskExperiences.admitExecutionLearning(admission);
+    await store.taskExperiences.saveExecutionLearningClaim(claim);
     for (let i = 0; i < 100; i++) {
       const c = { ...claim, candidateId: `done-${i}`, failureKey: `done-key-${i}`, recipe: [] };
       db.prepare("INSERT INTO execution_learning_candidates VALUES(?,?,?,?,?,?,?,?,?,?)").run(
@@ -1072,7 +1058,7 @@ test("原生settled receipt恢复不再排新任务，跨Run删除不伤其他�
       }),
       "{}",
     );
-    await store.executionLearning.recoverSettledExecutionLearningJobs(200);
+    await store.taskExperiences.recoverSettledExecutionLearningJobs(200);
     assert.equal(
       Number(
         db
@@ -1101,7 +1087,7 @@ test("原生settled receipt恢复不再排新任务，跨Run删除不伤其他�
         commits: [{ content: "other-template", source: source("other-event") }],
       }),
     );
-    await store.executionLearning.discardExecutionLearning("native", "workspace", 1);
+    await store.taskExperiences.discardExecutionLearning("native", "workspace", 1);
     assert.equal(
       Number(
         db
@@ -1189,7 +1175,7 @@ test("原生附件只认冻结身份；编辑与纠正断开，删除清理派�
   try {
     const initial = await seed(store);
     db.prepare("DELETE FROM execution_learning_jobs WHERE candidate_id='lesson'").run();
-    await store.executionLearning.recoverSettledExecutionLearningJobs(150);
+    await store.taskExperiences.recoverSettledExecutionLearningJobs(150);
     assert.equal(
       db
         .prepare("SELECT count(*) n FROM execution_learning_jobs WHERE candidate_id='lesson'")
@@ -1280,7 +1266,7 @@ test("原生附件只认冻结身份；编辑与纠正断开，删除清理派�
       claimHash: claim.claimHash,
       scopeHash: claim.target.scopeHash,
     };
-    const job = await store.executionLearning.claimExecutionLearningJob("worker", 200, 90000);
+    const job = await store.taskExperiences.claimExecutionLearningJob("worker", 200, 90000);
     assert.ok(job);
     const completion = {
       job,
@@ -1292,7 +1278,7 @@ test("原生附件只认冻结身份；编辑与纠正断开，删除清理派�
       now: 300,
     };
     await assert.rejects(
-      store.executionLearning.completeExecutionLearningJob({
+      store.taskExperiences.completeExecutionLearningJob({
         jobId: job.jobId,
         fencingToken: job.fencingToken,
         candidateRevision: 1,
@@ -1355,9 +1341,9 @@ test("原生附件只认冻结身份；编辑与纠正断开，删除清理派�
     assert.equal(pending?.usagePolicy, "suggestion");
     assert.equal(pending?.scopeUnresolved, false);
     assert.equal(pending?.requiredConditions?.[0]?.kind, "native-scope");
-    await store.executionLearning.admitExecutionLearning(claim.admission);
+    await store.taskExperiences.admitExecutionLearning(claim.admission);
     await assert.rejects(
-      store.executionLearning.saveExecutionLearningClaim({
+      store.taskExperiences.saveExecutionLearningClaim({
         ...claim,
         revision: 2,
         claimHash: hash("later-operation"),
@@ -1365,7 +1351,7 @@ test("原生附件只认冻结身份；编辑与纠正断开，删除清理派�
       /Attached native evidence is frozen/,
     );
     assert.equal(
-      (await store.executionLearning.readExecutionLearningCandidate(claim.candidateId))?.claim
+      (await store.taskExperiences.readExecutionLearningCandidate(claim.candidateId))?.claim
         .claimHash,
       claim.claimHash,
     );
@@ -1468,24 +1454,24 @@ test("原生附件只认冻结身份；编辑与纠正断开，删除清理派�
       assert.equal(deleted.content, "");
       if (candidate === corrected)
         assert.equal(
-          (await store.executionLearning.readExecutionLearningCandidate(claim.candidateId))
+          (await store.taskExperiences.readExecutionLearningCandidate(claim.candidateId))
             ?.hypothesis,
           "private-hypothesis",
         );
     }
-    const cleared = await store.executionLearning.readExecutionLearningCandidate(claim.candidateId);
+    const cleared = await store.taskExperiences.readExecutionLearningCandidate(claim.candidateId);
     assert.equal(cleared?.state, "discarded");
     assert.equal(cleared?.hypothesis, undefined);
     assert.deepEqual(cleared?.claim.recipe, []);
     assert.equal(
-      await store.executionLearning.readExecutionVerification(`ticket-${claim.candidateId}`),
+      await store.taskExperiences.readExecutionVerification(`ticket-${claim.candidateId}`),
       undefined,
     );
     assert.equal(
-      (await store.executionLearning.readExecutionLearningCandidate("historical-native"))?.state,
+      (await store.taskExperiences.readExecutionLearningCandidate("historical-native"))?.state,
       "saved",
     );
-    assert.ok(await store.executionLearning.readExecutionVerification("ticket-historical-native"));
+    assert.ok(await store.taskExperiences.readExecutionVerification("ticket-historical-native"));
     assert.equal((await store.taskExperiences.reviewTaskExperience(accept)).content, "");
     assert.equal(
       (

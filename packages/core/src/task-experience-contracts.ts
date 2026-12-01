@@ -2,6 +2,7 @@ import type { MemoryItemSource } from "./atomic-memory-contracts.js";
 import type {
   ExecutionLearningJob,
   ExecutionLearningState,
+  ExperienceEvidenceStore,
 } from "./execution-learning-contracts.js";
 
 export type TaskExperienceRepresentation = "case" | "method";
@@ -218,7 +219,11 @@ export interface TaskExperienceRunBinding {
   readonly hostRunId: string;
   readonly createdAt: number;
 }
-export interface TaskExperienceStore {
+/**
+ * The single task-experience port. GOV-34 方案 B composes the execution-evidence
+ * subdomain here; callers receive one store and cannot treat evidence as a peer root.
+ */
+export interface TaskExperienceStore extends ExperienceEvidenceStore {
   /** Current policy/identity check before acquiring a model lease; no budget debit. */
   taskExperienceAllowed?(candidate: TaskExperienceCandidate): boolean;
   saveTaskExperienceRunBinding?(binding: TaskExperienceRunBinding): Promise<void>;

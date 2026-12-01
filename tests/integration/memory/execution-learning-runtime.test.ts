@@ -184,7 +184,7 @@ test(
       1,
       JSON.stringify({
         candidates: (
-          await f.repository.executionLearning.listExecutionLearningCandidates(f.paths.workspace.id)
+          await f.repository.taskExperiences.listExecutionLearningCandidates(f.paths.workspace.id)
         ).map((candidate) => ({
           state: candidate.state,
           reason: candidate.reason,
@@ -234,10 +234,10 @@ test(
       ),
     );
     const candidate = (
-      await f.repository.executionLearning.listExecutionLearningCandidates(f.paths.workspace.id)
+      await f.repository.taskExperiences.listExecutionLearningCandidates(f.paths.workspace.id)
     ).find((entry) => entry.claim.candidateId === reviewed.nativeEvidence!.candidateId);
     assert.ok(candidate);
-    const nativeFacts = await f.repository.executionLearning.listNativeFacts(
+    const nativeFacts = await f.repository.taskExperiences.listNativeFacts(
       candidate.claim.admission.admissionId,
     );
     const commit = nativeFacts.find(
@@ -323,7 +323,7 @@ test(
     assert.equal(await readFile(join(f.workDir, "check.test.cjs"), "utf8"), checker);
     assert.equal(
       (
-        await f.repository.executionLearning.readExecutionLearningCandidate(
+        await f.repository.taskExperiences.readExecutionLearningCandidate(
           candidate.claim.candidateId,
         )
       )?.claim.revision,
@@ -471,7 +471,7 @@ test(
             },
           );
           assert.ok(approvals > 0, "learning must preserve normal command authorization");
-          const candidates = await f.repository.executionLearning.listExecutionLearningCandidates(
+          const candidates = await f.repository.taskExperiences.listExecutionLearningCandidates(
             f.paths.workspace.id,
           );
           assert.equal(candidates.length, approved ? 1 : 0);
@@ -527,11 +527,9 @@ test(
               : {}),
           },
         );
-        assert.deepEqual(await f.repository.executionLearning.listAdmissions(), []);
+        assert.deepEqual(await f.repository.taskExperiences.listAdmissions(), []);
         assert.deepEqual(
-          await f.repository.executionLearning.listExecutionLearningCandidates(
-            f.paths.workspace.id,
-          ),
+          await f.repository.taskExperiences.listExecutionLearningCandidates(f.paths.workspace.id),
           [],
         );
       });

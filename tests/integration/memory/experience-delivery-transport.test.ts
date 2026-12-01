@@ -159,7 +159,7 @@ async function fixture(t: TestContext, reply = respond) {
       createdAt: now,
     },
   ]);
-  const epoch = await store.executionLearning.advanceExecutionLearningInput(workspaceKey);
+  const epoch = await store.taskExperiences.advanceExecutionLearningInput(workspaceKey);
   await store.taskExperiences.createTaskExperienceCandidate({
     candidateId: "candidate",
     kind: "task-lesson",
@@ -188,7 +188,7 @@ async function fixture(t: TestContext, reply = respond) {
     createdAt: now,
     updatedAt: now,
   });
-  const job = await store.executionLearning.claimExecutionLearningJob("worker", now + 1, 60_000);
+  const job = await store.taskExperiences.claimExecutionLearningJob("worker", now + 1, 60_000);
   assert.ok(job);
   const pending = await store.taskExperiences.completeTaskExperienceJob({
     job,

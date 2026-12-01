@@ -1030,6 +1030,129 @@ export function scanCanonicalPrimitiveRedefinitions({ repositoryRoot = REPOSITOR
   );
 }
 
+/**
+ * GOV-34 方案 B：执行学习（execution-learning）只能是经验（task-experience）bounded context
+ * 的证据子域，不得再次成为对等的第四域。
+ *
+ * 本门禁固定合并后的结构，而不是仅依赖评审：
+ * - core 证据端口必须名为 `ExperienceEvidenceStore`，且 `TaskExperienceStore extends` 它；
+ * - storage 只有一个经验实现 `SqliteExperienceStore implements TaskExperienceStore`；
+ * - `SqliteMemoryItemStore` 只暴露一个 `taskExperiences` 端口，不允许再出现 `executionLearning` 字段；
+ * - 经验 bounded context 的所有 SQLite DDL（`execution_learning_*` + `task_experience_*`）
+ *   只能由 `experience-schema.ts` 声明。
+ *
+ * 物理表名保持不变（ADR-0015）：合并是语义/所有权收敛，不做 v21 迁移。
+ */
+const EXPERIENCE_DOMAIN_FILES = {
+  evidenceContract: "packages/core/src/execution-learning-contracts.ts",
+  experienceContract: "packages/core/src/task-experience-contracts.ts",
+  experienceStore: "packages/storage/src/sqlite/execution-learning-store.ts",
+  memoryStore: "packages/storage/src/sqlite/sqlite-memory-item-store.ts",
+  schema: "packages/storage/src/sqlite/experience-schema.ts",
+};
+const EXPERIENCE_EVIDENCE_TABLES = [
+  "execution_learning_control",
+  "execution_learning_admissions",
+  "execution_learning_native_facts",
+  "execution_learning_candidates",
+  "execution_learning_tickets",
+  "execution_learning_jobs",
+  "execution_learning_tombstones",
+  "execution_learning_attempts",
+  "execution_learning_items",
+];
+const EXPERIENCE_TABLES = [
+  "task_experience_tasks",
+  "task_experience_observations",
+  "task_experience_reuse",
+  "task_experience_actions",
+];
+
+export function scanExperienceDomainOwnership({ repositoryRoot = REPOSITORY_ROOT } = {}) {
+  const violations = [];
+  const read = (relativePath) => {
+    const file = resolve(repositoryRoot, relativePath);
+    return existsSync(file) ? stripComments(readFileSync(file, "utf8")) : undefined;
+  };
+  const report = (source, target) =>
+    violations.push({ rule: "experience-domain-ownership", source, target });
+
+  const evidence = read(EXPERIENCE_DOMAIN_FILES.evidenceContract);
+  if (evidence === undefined || !/export\s+interface\s+ExperienceEvidenceStore\b/u.test(evidence))
+    report(EXPERIENCE_DOMAIN_FILES.evidenceContract, "missing ExperienceEvidenceStore");
+  // The evidence subdomain must not redeclare a peer store identity.
+  if (evidence && /\b(?:interface|type)\s+ExecutionLearningStore\b/u.test(evidence))
+    report(EXPERIENCE_DOMAIN_FILES.evidenceContract, "independent ExecutionLearningStore");
+
+  const experience = read(EXPERIENCE_DOMAIN_FILES.experienceContract);
+  if (
+    experience === undefined ||
+    !/export\s+interface\s+TaskExperienceStore\s+extends\s+ExperienceEvidenceStore\b/u.test(
+      experience,
+    )
+  )
+    report(EXPERIENCE_DOMAIN_FILES.experienceContract, "TaskExperienceStore must extend evidence");
+
+  const store = read(EXPERIENCE_DOMAIN_FILES.experienceStore);
+  if (
+    store === undefined ||
+    !/class\s+SqliteExperienceStore\s+implements\s+TaskExperienceStore\b/u.test(store)
+  )
+    report(EXPERIENCE_DOMAIN_FILES.experienceStore, "single SqliteExperienceStore");
+  if (store && /\b(?:class|interface)\s+ExecutionLearningSqliteStore\b/u.test(store))
+    report(EXPERIENCE_DOMAIN_FILES.experienceStore, "legacy ExecutionLearningSqliteStore");
+
+  const memory = read(EXPERIENCE_DOMAIN_FILES.memoryStore);
+  if (memory && /\breadonly\s+executionLearning\s*:/u.test(memory))
+    report(EXPERIENCE_DOMAIN_FILES.memoryStore, "duplicate executionLearning port");
+  if (memory && /\bget\s+taskExperiences\s*\(/u.test(memory))
+    report(EXPERIENCE_DOMAIN_FILES.memoryStore, "taskExperiences alias getter");
+  if (
+    memory === undefined ||
+    !/readonly\s+taskExperiences\s*:\s*SqliteExperienceStore\b/u.test(memory)
+  )
+    report(EXPERIENCE_DOMAIN_FILES.memoryStore, "single taskExperiences lifecycle port");
+
+  const schema = read(EXPERIENCE_DOMAIN_FILES.schema);
+  if (schema === undefined) {
+    report(EXPERIENCE_DOMAIN_FILES.schema, "missing experience schema owner");
+  } else {
+    for (const table of [...EXPERIENCE_EVIDENCE_TABLES, ...EXPERIENCE_TABLES]) {
+      if (!schema.includes(`CREATE TABLE ${table}(`))
+        report(EXPERIENCE_DOMAIN_FILES.schema, `missing ${table}`);
+    }
+  }
+
+  // No other storage file may declare experience DDL: one bounded context, one schema owner.
+  for (const file of listSourceFiles(resolve(repositoryRoot, "packages/storage/src"))) {
+    const relativePath = normalizeRelativePath(file, repositoryRoot);
+    if (relativePath === EXPERIENCE_DOMAIN_FILES.schema) continue;
+    const source = stripComments(readFileSync(file, "utf8"));
+    if (/\bCREATE\s+TABLE\s+execution_learning_/u.test(source))
+      report(relativePath, "execution_learning DDL outside experience-schema");
+    if (/\bCREATE\s+TABLE\s+task_experience_/u.test(source))
+      report(relativePath, "task_experience DDL outside experience-schema");
+  }
+
+  // Host composition must consume one experience port, never a peer evidence store.
+  for (const relativePath of [
+    "packages/pico-host/src/task-experience-runtime.ts",
+    "packages/pico-host/src/execution-learning-runtime.ts",
+    "packages/pico-host/src/execution-learning-worker.ts",
+    "packages/pico-host/src/experience-feedback-runtime.ts",
+  ]) {
+    const source = read(relativePath);
+    if (source && /\bexecutionLearning\s*:\s*(?:Pick|ExecutionLearning|Sqlite)/u.test(source))
+      report(relativePath, "peer executionLearning composition field");
+  }
+
+  return violations.sort((left, right) =>
+    `${left.rule}|${left.source}|${left.target}`.localeCompare(
+      `${right.rule}|${right.source}|${right.target}`,
+    ),
+  );
+}
+
 const MODEL_PROCESS_ENTRYPOINTS = new Set([
   "packages/pico-host/src/bash-tool.ts",
   "packages/pico-host/src/background-manager.ts",
@@ -1225,6 +1348,7 @@ function main() {
     ...scanCrossCuttingDefinitions(),
     ...scanHandwrittenTimeoutPrimitives(),
     ...scanCanonicalPrimitiveRedefinitions(),
+    ...scanExperienceDomainOwnership(),
     ...scanManagedProcessEntrypoints(),
     ...scanBoundaryExceptionIntegrity({ matchedExceptions: matchedBoundaryExceptions }),
     ...scanValueCycleExceptionIntegrity({ matchedExceptions: matchedCycleExceptions }),

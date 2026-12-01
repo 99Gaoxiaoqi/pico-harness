@@ -93,3 +93,7 @@ export function scanHandwrittenTimeoutPrimitives(
 export function scanCanonicalPrimitiveRedefinitions(
   options?: ArchitectureBoundaryScanOptions,
 ): ArchitectureBoundaryViolation[];
+
+export function scanExperienceDomainOwnership(
+  options?: ArchitectureBoundaryScanOptions,
+): Omit<ArchitectureBoundaryViolation, "specifier">[];
