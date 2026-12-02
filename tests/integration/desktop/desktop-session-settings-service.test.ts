@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test, { type TestContext } from "node:test";
 import { RUNTIME_ERROR_CODES, RuntimeProtocolError } from "@pico/protocol";
 import type { JsonValue } from "@pico/protocol";
 import {
@@ -23,7 +26,9 @@ const ROUTER = {
   ],
 } as unknown as ModelRouter;
 
-function createHarness(mode: "ask" | "full-access" = "ask") {
+function createHarness(t: TestContext, mode: "ask" | "full-access" = "ask") {
+  const picoHome = mkdtempSync(join(tmpdir(), "pico-session-settings-"));
+  t.after(() => rmSync(picoHome, { recursive: true, force: true }));
   const calls: string[] = [];
   const settings = createDefaultSessionSettings({
     sessionId: "s1",
@@ -42,7 +47,7 @@ function createHarness(mode: "ask" | "full-access" = "ask") {
   } as unknown as Session;
   const published: unknown[] = [];
   const context: DesktopSessionSettingsContext = {
-    picoHome: "/pico-home",
+    picoHome,
     now: () => 1,
     requireTrustedSession: async () => "/canonical",
     requireIdleTrustedSession: async () => "/canonical",
@@ -78,8 +83,8 @@ function projectedSettings(value: JsonValue): JsonValue {
   return value.settings as JsonValue;
 }
 
-test("settings read projects the durable session settings without persisting", async () => {
-  const { service, calls } = createHarness();
+test("settings read projects the durable session settings without persisting", async (t) => {
+  const { service, calls } = createHarness(t);
   const result = await service.getRuntimeSessionSettings("/workspace", "s1");
   assert.deepEqual(result, {
     settings: {
@@ -98,8 +103,8 @@ test("settings read projects the durable session settings without persisting", a
   assert.deepEqual(calls, []);
 });
 
-test("settings update persists the mode and publishes one revision", async () => {
-  const { service, settings, calls, published } = createHarness();
+test("settings update persists the mode and publishes one revision", async (t) => {
+  const { service, settings, calls, published } = createHarness(t);
   const result = await service.updateRuntimeSessionSettings({
     workspacePath: "/workspace",
     sessionId: "s1",
@@ -121,8 +126,8 @@ test("settings update persists the mode and publishes one revision", async () =>
   ]);
 });
 
-test("permission escalation revokes network and capability authority before publishing", async () => {
-  const { service, settings, calls, published } = createHarness("ask");
+test("permission escalation revokes network and capability authority before publishing", async (t) => {
+  const { service, settings, calls, published } = createHarness(t, "ask");
   await service.updateRuntimeSessionSettings({
     workspacePath: "/workspace",
     sessionId: "s1",
@@ -138,8 +143,8 @@ test("permission escalation revokes network and capability authority before publ
   assert.equal(published.length, 1);
 });
 
-test("settings update rejects malformed modes before touching session state", async () => {
-  const { service, calls } = createHarness();
+test("settings update rejects malformed modes before touching session state", async (t) => {
+  const { service, calls } = createHarness(t);
   await assert.rejects(
     service.updateRuntimeSessionSettings({
       workspacePath: "/workspace",
