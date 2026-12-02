@@ -85,29 +85,10 @@ export const CLI_HOST_IMPORT_ALLOWLIST = new Map([
 export const CLI_HOST_IMPORT_CATEGORIES = Object.freeze(["connection", "pure", "types"]);
 
 /**
- * 已知值循环例外（GOV-03 修复前，自引用门禁必须可见但不能让 main 变红）。
- * `members` 必须与当前 SCC 完全一致：循环修好后条目即 stale，GOV-03 必须删除。
+ * 已知值循环例外。GOV-03 闭环后已清零；`members` 必须与当前 SCC 完全一致：
+ * 循环修好后条目即 stale，新增例外必须随 owner 任务删除。
  */
-const KNOWN_VALUE_CYCLE_EXCEPTIONS = [
-  {
-    taskId: "GOV-03",
-    reason: "cli/session-args 从本包 index 值导入 parseCliSessionArguments（包索引自引用）。",
-    members: ["packages/cli/src/index.ts", "packages/cli/src/session-args.ts"],
-  },
-  {
-    taskId: "GOV-03",
-    reason:
-      "pico-host 6 模块环：desktop-atomic-memory-service / execution-learning-host / execution-learning-recall / execution-learning-runtime / session-permissions 从本包 index 值导入。",
-    members: [
-      "packages/pico-host/src/desktop-atomic-memory-service.ts",
-      "packages/pico-host/src/execution-learning-host.ts",
-      "packages/pico-host/src/execution-learning-recall.ts",
-      "packages/pico-host/src/execution-learning-runtime.ts",
-      "packages/pico-host/src/index.ts",
-      "packages/pico-host/src/session-permissions.ts",
-    ],
-  },
-];
+const KNOWN_VALUE_CYCLE_EXCEPTIONS = [];
 
 function normalizeRelativePath(path, repositoryRoot = REPOSITORY_ROOT) {
   return relative(repositoryRoot, path).split(sep).join("/");
@@ -766,6 +747,42 @@ export function scanValueCycleExceptionIntegrity({
     }));
 }
 
+/**
+ * 包内实现不得从自身包 index 取值：index 只服务外部消费者，内部调用方必须走
+ * 具体模块或相对路径，否则 index↔impl 会立刻退化成值循环（GOV-03）。
+ * 动态 import 同样进入值边；纯类型导入被忽略。
+ */
+export function scanPackageIndexSelfImports({ repositoryRoot = REPOSITORY_ROOT } = {}) {
+  const violations = [];
+  const packagesRoot = resolve(repositoryRoot, "packages");
+  if (!existsSync(packagesRoot)) return violations;
+  for (const entry of readdirSync(packagesRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+    const manifestPath = resolve(packagesRoot, entry.name, "package.json");
+    if (!existsSync(manifestPath)) continue;
+    const { name: packageName } = JSON.parse(readFileSync(manifestPath, "utf8"));
+    if (typeof packageName !== "string") continue;
+    const sourceRoot = resolve(packagesRoot, entry.name, "src");
+    if (!existsSync(sourceRoot)) continue;
+    for (const file of listSourceFiles(sourceRoot)) {
+      const source = readFileSync(file, "utf8");
+      for (const specifier of parseTypeScriptValueImports(source, file)) {
+        if (specifier !== packageName) continue;
+        violations.push({
+          rule: "package-index-self-import",
+          source: normalizeRelativePath(file, repositoryRoot),
+          target: packageName,
+        });
+      }
+    }
+  }
+  return violations.sort((left, right) =>
+    `${left.rule}|${left.source}|${left.target}`.localeCompare(
+      `${right.rule}|${right.source}|${right.target}`,
+    ),
+  );
+}
+
 function parseTypeScriptValueImports(source, fileName) {
   const sourceFile = ts.createSourceFile(
     fileName,
@@ -1357,6 +1374,7 @@ function main() {
     ...scanArchitectureBoundaries(),
     ...scanWorkspacePackageBoundaries({ matchedExceptions: matchedBoundaryExceptions }),
     ...scanCliHostImports(),
+    ...scanPackageIndexSelfImports(),
     ...scanTypeScriptValueImportCycles({ matchedExceptions: matchedCycleExceptions }),
     ...scanCrossCuttingDefinitions(),
     ...scanHandwrittenTimeoutPrimitives(),

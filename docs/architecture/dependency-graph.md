@@ -85,16 +85,16 @@
 
 ### 3.1 当前门禁结果
 
-`scanTypeScriptValueImportCycles` 只解析**相对** import，对 `@pico/<同包>` 自引用不可见。
-因此门禁报告 0 值循环，但实际存在 2 个：
+`scanTypeScriptValueImportCycles` 解析相对 import、`@pico/<同包>` 自引用与动态 import。
+GOV-01 使其可见后暴露 2 个值循环，GOV-03 已全部消除：
 
-| 循环                                                                                                                                                                                                                                                     | 边                                                                                           | 性质                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------- |
-| `packages/cli/src/session-args.ts` ↔ `packages/cli/src/index.ts`                                                                                                                                                                                         | `session-args` 值导入 `@pico/cli`（index）；index `export * from "./session-args.js"`        | 包索引自引用          |
-| `pico-host` 7 模块环：`atomic-memory-runtime` → `index` → `execution-learning-host` → `atomic-memory-runtime`；`session-permissions` → `index`；`execution-learning-*` → `session-permissions`；`desktop-atomic-memory-service` → `execution-learning-*` | `resolvePicoPaths`、`sessionScopeKey`、`resolvePicoHome` 从 `@pico/pico-host`（index）值导入 | 包索引自引用 + 领域环 |
+| 循环（已修复）                                                 | 修复                                                 |
+| -------------------------------------------------------------- | ---------------------------------------------------- |
+| `cli/session-args.ts` ↔ `cli/index.ts`                         | `session-args` 改为相对导入 `./session-arguments.js` |
+| `pico-host` 模块环（index ↔ `session-permissions` ↔ 领域模块） | 内部实现改为相对导入 `./session-scope.js` 等具体模块 |
 
-修复方向：直接导入具体模块（如 `./pico-paths.js`、`./session-scope.js`），并让门禁解析
-同包 subpath。见 `task-pool.md` GOV-01/GOV-03。
+门禁现在同时执行 `package-index-self-import`：包内实现禁止从自身包 index 取值，index 只服务
+外部消费者；`KNOWN_VALUE_CYCLE_EXCEPTIONS` 已清零。见 `task-pool.md` GOV-01/GOV-03。
 
 ### 3.2 类型耦合簇（非值循环，不计入门禁）
 
@@ -236,7 +236,8 @@ God 组件：
 ## 7. 依赖方向结论
 
 1. 包级 DAG 成立，未发现 `core/storage/runtime` 反向依赖外壳。
-2. 两个真实值循环来自“包索引导入自身”，是门禁盲区，不是设计意图。
+2. 两个真实值循环来自“包索引导入自身”，GOV-03 已改为相对模块导入并由
+   `package-index-self-import` 规则防回归。
 3. 外壳之间的 `desktop → cli` 值依赖已消除：命令契约与 UI-free 实现迁入
    `@pico/commands`，Desktop 不再依赖 CLI（ADR-0015 / GOV-16）。
 4. CLI → host 的 41 条声明需要区分“纯投影/类型”与“本地服务”，否则“瘦客户端”不可验证（GOV-17）。
