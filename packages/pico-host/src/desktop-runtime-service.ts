@@ -5,10 +5,7 @@ import { DesktopProviderConfigService } from "./desktop-provider-config-service.
 import { toJsonValue, requireJsonRecord, requireText, isJsonRecord } from "./index.js";
 import { errorMessage, isNodeCode } from "@pico/core/errors";
 import { coordinateReasoningLevel, type AtomicMemoryLifecycle } from "@pico/runtime";
-import { usagePricing } from "./usage-pricing.js";
-import { MODEL_PRICING } from "./catalog-pricing.js";
 import type { HookTrustAuthority } from "./hooks/trust/store.js";
-import { buildUsageDashboard, type UsageDashboardInput } from "./usage-dashboard.js";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { access, realpath, stat } from "node:fs/promises";
@@ -58,7 +55,6 @@ import { renderSkillActivation } from "./input/skill-activation.js";
 import { initializeProjectEntrypoints } from "./input/project-initializer.js";
 import { CostTracker } from "./cost-tracker.js";
 import { logger } from "./logger.js";
-import { summarizeCacheEffectiveness } from "@pico/runtime/cache-effectiveness";
 import { createProvider } from "./provider/factory.js";
 import type { ProviderKind } from "@pico/core";
 import { type ModelRouter } from "./provider/model-router.js";
@@ -110,7 +106,6 @@ import {
   fileHistoryRestoreFile,
   type FileHistoryChanges,
 } from "./file-history-runtime.js";
-import type { ProviderCallRecord, UsageLedgerTotals } from "@pico/storage/runtime-control-types";
 import {
   createRuntimeNotification,
   createRuntimeRequest,
@@ -236,6 +231,7 @@ import type { DesktopSessionContinuityMetadata } from "./desktop-transcript-subs
 import { DesktopSessionCatalogService } from "./desktop-session-catalog-service.js";
 import { revokeDurableSessionGrants } from "./desktop-session-catalog-service.js";
 import { DesktopWorkbarQueryService } from "./desktop-workbar-query-service.js";
+import { DesktopUsageService } from "./desktop-usage-service.js";
 import { sessionPayload } from "./desktop-session-payload.js";
 
 const UNSUPPORTED_DESKTOP_METHODS: ReadonlySet<string> = new Set([
@@ -347,6 +343,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   private readonly sessionQueue: DesktopSessionQueueService;
   private readonly sessionSettings: DesktopSessionSettingsService;
   private readonly workbarQueries: DesktopWorkbarQueryService;
+  private readonly usage: DesktopUsageService;
   private readonly transcriptSubscription: DesktopTranscriptSubscriptionService;
   private goalRecoveryPromise: Promise<void> = Promise.resolve();
   private resourceVersion = 0;
@@ -479,6 +476,13 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       isWriteLockedError: (error) => error instanceof UserConfigLockTimeoutError,
       onNotificationError: (error) =>
         logger.warn({ err: error }, "Subagent presets committed but refresh notification failed"),
+    });
+    this.usage = new DesktopUsageService({
+      picoHome: this.picoHome,
+      requireTrustedWorkspace: (workspacePath) => this.requireTrustedWorkspace(workspacePath),
+      listRegisteredWorkspaces: () => this.registrationStore.list(),
+      isTrusted: (workspacePath) => this.trustStore.isTrusted(workspacePath),
+      readUserConfig: () => this.providerConfig.userConfigStore.read(),
     });
     this.sessionAdmission = new SessionAdmissionScheduler();
     this.sessionCatalog = new DesktopSessionCatalogService({
@@ -811,7 +815,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       "catalog.models": (request) => this.providerConfig.listModels(request.params.workspacePath),
       "config.get": (request) => this.providerConfig.getConfig(request.params.workspacePath),
       "config.effective.get": (request) => this.providerConfig.getEffectiveConfig(request.params),
-      "usage.get": (request) => this.getUsage(request.params),
+      "usage.get": (request) => this.usage.getUsage(request.params),
       "changes.list": (request) =>
         this.listChanges(request.params.workspacePath, request.params.runId),
       "changes.diff": (request) =>
@@ -3223,95 +3227,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     }
   }
 
-  private async getUsage(params: {
-    readonly workspacePath?: string;
-    readonly sessionId?: string;
-    readonly from?: number;
-    readonly to?: number;
-  }): Promise<JsonValue> {
-    const from = optionalTimestamp(params.from, "from");
-    const to = optionalTimestamp(params.to, "to");
-    if (from !== undefined && to !== undefined && from > to) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.INVALID_PARAMS,
-        "usage.get 的 from 不能晚于 to",
-      );
-    }
-    if (params.sessionId && !params.workspacePath) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.INVALID_PARAMS,
-        "按会话查询用量时必须指定 workspacePath",
-      );
-    }
-    const workspacePaths = params.workspacePath
-      ? [await this.requireTrustedWorkspace(params.workspacePath)]
-      : await this.registrationStore.list();
-    const allCalls: ProviderCallRecord[] = [];
-    const workspaces: JsonValue[] = [];
-    const unavailableWorkspaces: { workspacePath: string; error: string }[] = [];
-    const sources: Array<UsageDashboardInput["sources"][number]> = [];
-    for (const workspacePath of workspacePaths) {
-      let store: SqliteRuntimeControlStore | undefined;
-      try {
-        if (!params.workspacePath && !(await this.trustStore.isTrusted(workspacePath))) {
-          unavailableWorkspaces.push({ workspacePath, error: "项目尚未信任" });
-          continue;
-        }
-        store = new SqliteRuntimeControlStore({
-          storageRoot: resolvePicoPaths(workspacePath, { picoHome: this.picoHome }).workspace.root,
-        });
-        const filter = params.sessionId ? { sessionId: params.sessionId } : {};
-        const calls = store
-          .listAccountingProviderCalls(filter)
-          .filter((record) => inTimeRange(record.createdAt, from, to));
-        sources.push({ workspacePath, storageRoot: store.storageRoot, calls });
-        allCalls.push(...calls);
-        workspaces.push(
-          toJsonValue({
-            workspacePath,
-            ...summarizeUsageRecords(calls),
-          }),
-        );
-      } catch (error) {
-        if (params.workspacePath) throw error;
-        unavailableWorkspaces.push({
-          workspacePath,
-          error: errorMessage(error),
-        });
-      } finally {
-        store?.close();
-      }
-    }
-    const summary = summarizeUsageRecords(allCalls);
-    const userConfig = await this.providerConfig.userConfigStore.read();
-    const pricing = usagePricing(userConfig.config.providers, MODEL_PRICING);
-    const dashboard = await buildUsageDashboard({
-      createRuntimeEventReader: (storageRoot) =>
-        new SqliteRuntimeEventStore({ warningLogger: logger, storageRoot }),
-      sources,
-      pricing,
-      unavailableWorkspaces,
-      ...(from !== undefined ? { from } : {}),
-      ...(to !== undefined ? { to } : {}),
-      ...(params.sessionId ? { sessionId: params.sessionId } : {}),
-    });
-    return toJsonValue({
-      usage: {
-        scope: params.workspacePath ? (params.sessionId ? "session" : "workspace") : "all",
-        ...(params.workspacePath ? { workspacePath: workspacePaths[0] } : {}),
-        ...(params.sessionId ? { sessionId: params.sessionId } : {}),
-        ...(from !== undefined ? { from } : {}),
-        ...(to !== undefined ? { to } : {}),
-        ...summary,
-        cache: summarizeCacheEffectiveness(allCalls),
-        details: dashboard,
-        workspaces,
-        ...(unavailableWorkspaces.length > 0 ? { unavailableWorkspaces } : {}),
-        rangeAccuracy: "provider_calls_only",
-      },
-    });
-  }
-
   private async listChanges(workspacePath: string, runId: string): Promise<JsonValue> {
     const projection = await this.projectRunChanges(workspacePath, runId);
     return {
@@ -4341,93 +4256,6 @@ function effectiveSessionSettingDefaults(
       ? { thinkingEffort: reasoning.level }
       : {}),
   };
-}
-
-function optionalTimestamp(value: number | undefined, name: string): number | undefined {
-  if (value === undefined) return undefined;
-  if (!Number.isSafeInteger(value) || value < 0) {
-    throw new RuntimeProtocolError(
-      RUNTIME_ERROR_CODES.INVALID_PARAMS,
-      `${name} 必须是非负整数毫秒时间戳`,
-    );
-  }
-  return value;
-}
-
-function inTimeRange(at: number, from: number | undefined, to: number | undefined): boolean {
-  return (from === undefined || at >= from) && (to === undefined || at <= to);
-}
-
-function summarizeUsageRecords(calls: readonly ProviderCallRecord[]): JsonObject {
-  const providerCalls = sumUsage(calls);
-  const total = providerCalls;
-  let usageReportCount = 0;
-  let reasoningTokens = 0;
-  let estimatedCostCallCount = 0;
-  let includedCostCallCount = 0;
-  let unknownCostCallCount = 0;
-  for (const call of calls) {
-    const reported = call.reported ?? {};
-    const fields = reported["reportedFields"];
-    if (
-      reported["usageMetadata"] === "reported" &&
-      (!Array.isArray(fields) || (fields.includes("prompt") && fields.includes("completion")))
-    )
-      usageReportCount += 1;
-    const reasoning = reported["reasoningTokens"];
-    if (typeof reasoning === "number" && Number.isFinite(reasoning) && reasoning >= 0) {
-      reasoningTokens += reasoning;
-    }
-    if (reported["costStatus"] === "estimated") estimatedCostCallCount += 1;
-    else if (reported["costStatus"] === "included") includedCostCallCount += 1;
-    else unknownCostCallCount += 1;
-  }
-  const unknownCostRecordCount = unknownCostCallCount;
-  const pricedKinds = Number(estimatedCostCallCount > 0) + Number(includedCostCallCount > 0);
-  const costStatus =
-    calls.length === 0
-      ? "none"
-      : unknownCostRecordCount > 0 || pricedKinds > 1
-        ? estimatedCostCallCount > 0 || includedCostCallCount > 0
-          ? "partial"
-          : "unknown"
-        : estimatedCostCallCount > 0
-          ? "estimated"
-          : "included";
-  return {
-    providerCallCount: calls.length,
-    usageReportCount,
-    providerCalls: { ...providerCalls },
-    total: {
-      ...total,
-      costCNY: total.cost,
-      totalTokens:
-        total.inputTokens + total.cacheReadTokens + total.cacheWriteTokens + total.outputTokens,
-      reasoningTokens,
-    },
-    currency: "CNY",
-    costStatus,
-    estimatedCostCallCount,
-    includedCostCallCount,
-    unknownCostRecordCount,
-  };
-}
-
-function sumUsage(records: readonly ProviderCallRecord[]): UsageLedgerTotals {
-  return records.reduce<UsageLedgerTotals>(
-    (total, record) => ({
-      inputTokens: total.inputTokens + record.inputTokens,
-      outputTokens: total.outputTokens + record.outputTokens,
-      cacheReadTokens: total.cacheReadTokens + record.cacheReadTokens,
-      cacheWriteTokens: total.cacheWriteTokens + record.cacheWriteTokens,
-      cost: total.cost + record.cost,
-    }),
-    emptyUsage(),
-  );
-}
-
-function emptyUsage(): UsageLedgerTotals {
-  return { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, cost: 0 };
 }
 
 const MAX_DESKTOP_PATCH_BYTES = 512 * 1024;
