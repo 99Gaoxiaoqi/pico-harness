@@ -78,6 +78,11 @@ export function scanTypeScriptValueImportCycles(
   options?: TypeScriptValueImportCycleScanOptions,
 ): ArchitectureBoundaryViolation[];
 
+/** 包内实现禁止从自身包 index 取值（GOV-03）。 */
+export function scanPackageIndexSelfImports(
+  options?: ArchitectureBoundaryScanOptions,
+): ArchitectureBoundaryViolation[];
+
 export function scanValueCycleExceptionIntegrity(
   options?: Pick<TypeScriptValueImportCycleScanOptions, "cycleExceptions" | "matchedExceptions">,
 ): ArchitectureBoundaryViolation[];

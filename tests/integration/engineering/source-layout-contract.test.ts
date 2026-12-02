@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { scanRootSourceLayout } from "../../../scripts/check-architecture-boundaries.mjs";
+
+const repositoryRoot = resolve(import.meta.dirname, "../../..");
 
 test("root src contains only process entrypoints and consumers use package boundaries", async (t) => {
   assert.deepEqual(scanRootSourceLayout(), []);
@@ -30,4 +32,42 @@ test("root src contains only process entrypoints and consumers use package bound
     "root-source-not-entrypoint",
     "root-source-path-reference",
   ]);
+
+  // GOV-26 phase 1：AgentRuntime 只保留构造与 execute；记忆/经验接线与 Graph
+  // 执行适配必须留在 agent-runtime-* 模块。旧 5,323 行的内联实现会让此断言失败。
+  const agentRuntime = await readFile(
+    join(repositoryRoot, "packages/pico-host/src/agent-runtime.ts"),
+    "utf8",
+  );
+  const lineCount = agentRuntime.split(/\r?\n/u).filter((line) => line.length > 0).length;
+  assert.ok(
+    lineCount <= 4400,
+    `agent-runtime 现有 ${lineCount} 行，超过预算 4400；请把新增装配下沉到 agent-runtime-* 模块`,
+  );
+  for (const wiring of [
+    "AgentMemoryWiring",
+    "registerAgentGraphTools",
+    "attachGraphBoundPlanExecution",
+  ])
+    assert.match(
+      agentRuntime,
+      new RegExp(`\\b${wiring}\\b`, "u"),
+      `${wiring} 应作为拆分边界被组合`,
+    );
+  for (const inline of [
+    "new AtomicMemoryRuntime(",
+    "new SqliteMemoryItemStore(",
+    "new ExperienceFeedbackRuntime(",
+    "new TaskExperienceRuntime(",
+    "new ExecutionLearningRuntime(",
+    "executionLearningHost(",
+    "buildMemoryTriggerTools(",
+    "createAgentGraphSupervisorTools(",
+    "createAgentOutputTool(",
+  ])
+    assert.equal(
+      agentRuntime.includes(inline),
+      false,
+      `agent-runtime 不得重新内联 ${inline}；请走 agent-runtime-* 模块`,
+    );
 });

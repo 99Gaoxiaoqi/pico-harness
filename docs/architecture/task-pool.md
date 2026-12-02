@@ -148,6 +148,10 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：门禁规则 `package-index-self-import`（pico-host/cli/runtime 包内禁止从自身 index 值导入）。
 - **风险/规模**：运行时初始化顺序可能变化；S。无产品决策。
 - **依赖/并行**：依赖 GOV-01；gate 串行组。
+- **状态**：✅ 已完成（2026-12-02，分支 `gov/w0-cycles`）。`cli/session-args`、
+  `pico-host/session-permissions` 改为相对模块导入；runtime 三个实现（`agent-engine`/
+  `cost-tracker`/`prompt-cache-prewarm`）去掉自身 index 值与 `runtime-run` 的动态自引用；
+  `KNOWN_VALUE_CYCLE_EXCEPTIONS` 清零，新增门禁 `package-index-self-import`。
 
 ### GOV-04 统一 tsconfig 基座与严格度
 
@@ -522,6 +526,12 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：运行事件顺序/装配快照测试；`agent-runtime.ts` 行数预算。
 - **风险/规模**：启动/关停顺序敏感；M。无产品决策。
 - **依赖/并行**：无前置；host-services 组，可与 GOV-25 并行。
+- **状态**：✅ phase 1 已完成（2026-12-02，分支 `gov/w2-host-split-26`）。
+  `agent-runtime.ts` 5,323 → 4,393 行；记忆/经验接线迁入 `agent-runtime-memory-wiring.ts`
+  （`AgentMemoryWiring`：信任门、atomic-memory 召回/提取、execution learning host、
+  experience feedback），Graph 工具注册与计划绑定迁入 `agent-runtime-graph-wiring.ts`。
+  `AgentRuntime` 公开方法与事件顺序不变；防回归 `engineering/source-layout-contract.test.ts`
+  锁定行数预算与“不得内联接线”。
 
 ### GOV-27 错误分类/wire 映射 + finishReason
 

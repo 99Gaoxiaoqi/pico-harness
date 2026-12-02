@@ -227,6 +227,14 @@ Storage 提供 Store 能力，但不拥有 Agent 循环，也不负责 UI 状态
 
 `AgentRuntime` 接收明确的 `picoHome`、`runtimeEnv`、工作目录、模型路由和 Session，不在调用链深处重新猜测另一套 Home、凭证或工具环境。
 
+宿主 god service 按模块拆分，`AgentRuntime` 只保留稳定的构造与 `execute`：
+
+- `agent-runtime-memory-wiring.ts`：记忆信任门、atomic-memory 召回/提取运行时、执行学习 worker 注册与经验反馈账本（`AgentMemoryWiring`）；只暴露 `recallForPrompt`/`admitRun`/`completeRun` 等生命周期方法。
+- `agent-runtime-graph-wiring.ts`：Graph supervisor/operator 工具注册与已批准的 durable plan 绑定重连。
+- `runtime-assembly.ts` / `runtime-hook-assembly.ts`：Provider/模型与 Hook 能力装配。
+
+事件顺序与 `AgentRuntime` 公开方法保持不变；`agent-runtime.ts` 行数由工程测试预算约束，防止接线回流。
+
 ### 4.7 `packages/commands`：Slash Command 契约与 UI-free 实现
 
 负责：
@@ -583,8 +591,10 @@ remote-relay        → core
     `commands`；Renderer 不得相对导入 Main 实现，三个运行面都不得导入 `@pico/cli`。
 11. `commands` 只承载 UI-free 命令契约与实现，不得反向依赖 CLI、Desktop 或 UI 框架。
 12. Workspace 说明符（含 `@pico/<pkg>` 自引用）经 package exports 解析到 `src` 后参与值循环
-    SCC。跨包例外必须写入 `KNOWN_BOUNDARY_EXCEPTIONS` 并带 owner 任务 ID；未再被导入或无法
-    解析的例外立即失败，只能随 owner 任务删除。
+    SCC。包内实现必须从具体模块或相对路径导入，不得从自身包 index 取值
+    （`package-index-self-import`）；index 只服务外部消费者。跨包例外必须写入
+    `KNOWN_BOUNDARY_EXCEPTIONS` 并带 owner 任务 ID；未再被导入或无法解析的例外立即失败，
+    只能随 owner 任务删除。
 13. `HANDWRITTEN_TIMEOUT_WHITELIST` 只含当前存在文件；扫描启动逐条校验，缺失即失败。
 
 当前已知例外（已由门禁显式允许，修复任务见 `docs/architecture/task-pool.md`）：

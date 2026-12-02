@@ -14,6 +14,7 @@ import {
   scanCliHostImports,
   scanCrossCuttingDefinitions,
   scanHandwrittenTimeoutPrimitives,
+  scanPackageIndexSelfImports,
   scanTypeScriptValueImportCycles,
   scanValueCycleExceptionIntegrity,
   scanWorkspacePackageBoundaries,
@@ -61,7 +62,8 @@ test("architecture boundary gate passes only with no current violations and prin
   assert.doesNotMatch(result.stdout, /已知边界例外/);
   assert.match(result.stdout, /CLI→host 分类 allowlist \(5\)/);
   assert.match(result.stdout, /connection: @pico\/pico-host\/local-runtime-client/);
-  assert.match(result.stdout, /GOV-03/);
+  // GOV-03 已闭环：值循环例外清零，自引用/循环门禁直接失败。
+  assert.doesNotMatch(result.stdout, /已知值循环例外/);
   assert.doesNotMatch(result.stdout, /GOV-16/);
   assert.doesNotMatch(
     result.stderr,
@@ -139,6 +141,29 @@ test("architecture cycle gate ignores erased TypeScript type edges", async (cont
 
 test("architecture cycle gate finds no unexcepted TypeScript value import cycle in this repository", () => {
   assert.deepEqual(scanTypeScriptValueImportCycles({ repositoryRoot }), []);
+});
+
+test("package implementations cannot import their own package index", async (context) => {
+  const fixtureRoot = await createArchitectureFixture(context, "pico-self-index-", {
+    "packages/widget/package.json": JSON.stringify({ name: "@pico/widget" }),
+    "packages/widget/src/index.ts": 'export * from "./parse.js";\n',
+    "packages/widget/src/parse.ts":
+      'import { helper } from "@pico/widget"; export const parse = helper;\n',
+    "packages/widget/src/type-only.ts":
+      'import type { Widget } from "@pico/widget"; export type WidgetAlias = Widget;\n',
+  });
+
+  assert.deepEqual(scanPackageIndexSelfImports({ repositoryRoot: fixtureRoot }), [
+    {
+      rule: "package-index-self-import",
+      source: "packages/widget/src/parse.ts",
+      target: "@pico/widget",
+    },
+  ]);
+});
+
+test("architecture self-index gate finds no package implementation importing its own index", () => {
+  assert.deepEqual(scanPackageIndexSelfImports({ repositoryRoot }), []);
 });
 
 test("architecture cycle exceptions cannot outlive their cycle", () => {
