@@ -10,8 +10,8 @@ import {
   assembleProductionDaemonHost,
   createProductionRuntimeServices,
 } from "@pico/pico-host/production-host";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
-import { EffectiveConfigResolver } from "@pico/pico-host/input/effective-config";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
+import { EffectiveConfigResolver } from "@pico/pico-host/config/effective-config";
 import type { CredentialVault } from "@pico/pico-host/provider/credential-vault";
 import { credentialRefForProvider } from "@pico/core/provider-identity";
 import { loadEffectiveModelRuntime } from "@pico/pico-host/provider/effective-model-runtime";

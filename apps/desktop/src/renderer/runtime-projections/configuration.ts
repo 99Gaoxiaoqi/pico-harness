@@ -14,7 +14,7 @@ import {
   type ProviderView,
   type UserDefaultsView,
 } from "../model.js";
-import { booleanValue, recordArray, stringValue } from "./values.js";
+import { booleanValue, recordArray, stringValue } from "./projection-values.js";
 import { isRecord } from "@pico/core/json";
 
 export function parseModelRoutes(value: unknown): readonly ModelRouteView[] {

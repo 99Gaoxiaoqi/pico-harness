@@ -17,7 +17,7 @@ import { createSessionForkRuntimePort } from "./session-fork-runtime-port-adapte
 import { SessionForkService } from "./session-fork-service.js";
 import { globalSessionPermissionGrants } from "./session-permissions.js";
 import { globalDurableClientCapabilityGrants } from "./client-capability-grants.js";
-import { setSessionTitle, type SessionSettings } from "./input/session-settings.js";
+import { setSessionTitle, type SessionSettings } from "./config/session-settings.js";
 import {
   DesktopWorkbarTerminalService,
   isRemoteTerminalContext,

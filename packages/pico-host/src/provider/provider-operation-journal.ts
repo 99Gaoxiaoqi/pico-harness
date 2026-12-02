@@ -3,7 +3,7 @@ import { isRecord } from "@pico/core/json";
 import { waitForDelay } from "@pico/core/async";
 import { chmod, link, lstat, mkdir, open, rename, unlink, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
-import type { PicoUserConfig } from "../input/user-config-store.js";
+import type { PicoUserConfig } from "../config/user-config-store.js";
 import { resolvePicoHome } from "@pico/storage/pico-paths";
 import {
   assertCredentialRefMatchesProvider,

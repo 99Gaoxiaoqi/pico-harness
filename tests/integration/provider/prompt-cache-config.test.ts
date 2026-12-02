@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseModelProviderConfigs } from "@pico/pico-host/input/pico-config";
+import { parseModelProviderConfigs } from "@pico/pico-host/config/pico-config";
 import { resolveModelRouteCapabilities } from "@pico/runtime";
 
 test("prompt-cache policies resolve provider defaults and configured behavior", () => {

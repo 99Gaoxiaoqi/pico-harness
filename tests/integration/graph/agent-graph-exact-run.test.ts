@@ -8,7 +8,7 @@ import type { AgentEngine } from "@pico/pico-host/agent-engine";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { SessionManager } from "@pico/pico-host/session-manager";
 import { Session } from "@pico/pico-host/session";
-import type { HookOutput } from "@pico/pico-host/hooks/types";
+import type { HookOutput } from "@pico/pico-host/hooks/hook-types";
 import { RUNTIME_EVENT_SCHEMA_VERSION } from "@pico/core";
 import { type RuntimeEvent } from "@pico/storage/runtime-event";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";

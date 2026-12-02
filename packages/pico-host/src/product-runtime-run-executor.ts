@@ -7,7 +7,7 @@ import {
 import type { AgentEngine } from "@pico/pico-host/agent-engine";
 import type { Session } from "@pico/pico-host/session";
 import type { SessionRuntime } from "@pico/pico-host/session-runtime";
-import { loadImage } from "@pico/pico-host/input/prepare-prompt";
+import { loadImage } from "@pico/pico-host/prompt/prepare-prompt";
 import { logger } from "@pico/pico-host/logger";
 import type { RuntimeLifecycleEvent } from "@pico/runtime/runtime-contract";
 

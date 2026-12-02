@@ -16,7 +16,7 @@ import {
   setSessionPermissionMode,
   setSessionThinkingEffort,
   type SessionSettings,
-} from "./input/session-settings.js";
+} from "./config/session-settings.js";
 import type { ModelRoute, ModelRouter } from "./provider/model-router.js";
 
 /**

@@ -14,7 +14,7 @@ import {
   assembleProductionDaemonHost,
   createProductionRuntimeServices,
 } from "@pico/pico-host/production-host";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import {
   OPENCODE_FREE_PROVIDER,
   OPENCODE_FREE_ROUTE_ID,

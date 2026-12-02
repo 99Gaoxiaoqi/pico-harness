@@ -14,7 +14,7 @@ import { createProductionRuntimeServices } from "@pico/pico-host/production-host
 import {
   UserConfigStore,
   EMPTY_USER_CONFIG_REVISION,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import {

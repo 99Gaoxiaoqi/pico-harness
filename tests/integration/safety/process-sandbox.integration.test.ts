@@ -33,7 +33,7 @@ import {
   WINDOWS_RESTRICTED_NODE_OPTIONS,
 } from "@pico/pico-host/process-sandbox";
 import { evaluateSandboxCommand } from "@pico/pico-host/workspace-sandbox";
-import { createIsolatedPicoConfig } from "@pico/pico-host/input/pico-config";
+import { createIsolatedPicoConfig } from "@pico/pico-host/config/pico-config";
 import { McpConnectionManager } from "@pico/pico-host/mcp-connection-manager";
 import type { McpClient } from "@pico/pico-host/mcp-client-types";
 import { BashTool } from "@pico/pico-host/bash-tool";

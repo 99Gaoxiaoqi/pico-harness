@@ -39,7 +39,7 @@ import {
   scopedMcpServer,
   scopedSkill,
 } from "./runtime-projections/configuration.js";
-import { numberValue, recordArray, stringValue } from "./runtime-projections/values.js";
+import { numberValue, recordArray, stringValue } from "./runtime-projections/projection-values.js";
 import { isRecord } from "@pico/core/json";
 import { compareSessions, parseChanges } from "./runtime-projections/workspace.js";
 import { TemporaryWorkspaceRequest } from "./temporary-workspace-request.js";

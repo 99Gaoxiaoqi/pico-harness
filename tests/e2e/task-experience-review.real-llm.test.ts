@@ -17,7 +17,7 @@ import { createProductionRuntimeServices } from "@pico/pico-host/production-host
 import {
   UserConfigStore,
   EMPTY_USER_CONFIG_REVISION,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 import { getExecutionLearningWorker } from "@pico/pico-host/execution-learning-worker";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";

@@ -32,7 +32,7 @@ import { globalSessionManager } from "@pico/pico-host/session";
 import {
   EMPTY_USER_CONFIG_REVISION,
   UserConfigStore,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 import {
   runHeadlessOneShotJson,
   terminalBenchAgentControlledProxyCapability,

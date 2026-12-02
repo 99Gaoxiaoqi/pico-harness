@@ -20,7 +20,7 @@ import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-servi
 import { globalSessionManager } from "@pico/pico-host/session";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { writeDesktopModelRouting } from "../../fixtures/desktop-model-routing.js";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 
 function asRecord(value: unknown): Record<string, unknown> {
   assert.ok(value && typeof value === "object" && !Array.isArray(value));

@@ -1,4 +1,4 @@
-import type { ConversationItemView } from "./conversation/types.js";
+import type { ConversationItemView } from "./conversation/conversation-types.js";
 import type { ProviderRetryStates } from "./provider-retry.js";
 import type {
   UsageDashboardDetails,

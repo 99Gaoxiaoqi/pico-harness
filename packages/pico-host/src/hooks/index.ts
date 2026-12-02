@@ -1,4 +1,4 @@
-export * from "./types.js";
+export * from "./hook-types.js";
 export * from "./service.js";
 export * from "./config.js";
 export * from "./config/command-shell.js";

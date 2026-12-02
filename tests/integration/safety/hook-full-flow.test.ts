@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { HookTrustStore } from "@pico/pico-host/hooks/trust/store";
-import type { CommandHookHandler, HookSource } from "@pico/pico-host/hooks/types";
+import type { CommandHookHandler, HookSource } from "@pico/pico-host/hooks/hook-types";
 import { executeAgentRuntime } from "@pico/pico-host/agent-runtime";
 import type { Message } from "@pico/core";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";

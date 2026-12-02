@@ -1,4 +1,4 @@
-import type { PositionQuery, SymbolQuery } from "./types.js";
+import type { PositionQuery, SymbolQuery } from "./code-intelligence-types.js";
 
 export type CodeIntelligenceWorkerCall =
   | { readonly operation: "snapshot"; readonly query?: string; readonly maxFiles?: number }

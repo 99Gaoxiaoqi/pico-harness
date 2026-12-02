@@ -15,7 +15,7 @@ import type {
   HookSnapshot,
   HookSource,
   ResolvedHookHandler,
-} from "./types.js";
+} from "./hook-types.js";
 
 export interface HookExecutor {
   execute(

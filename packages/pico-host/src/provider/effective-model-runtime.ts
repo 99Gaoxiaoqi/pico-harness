@@ -1,5 +1,5 @@
-import type { ConfigSource, EffectiveConfigSnapshot } from "../input/effective-config.js";
-import type { PicoUserConfig, UserModelProviderConfig } from "../input/user-config-store.js";
+import type { ConfigSource, EffectiveConfigSnapshot } from "../config/effective-config.js";
+import type { PicoUserConfig, UserModelProviderConfig } from "../config/user-config-store.js";
 import {
   createPlatformCredentialVault,
   CredentialNotFoundError,

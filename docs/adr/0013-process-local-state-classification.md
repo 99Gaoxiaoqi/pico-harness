@@ -11,7 +11,7 @@
 但代码中没有统一的分类标记，评审必须逐处推断“丢失后能否重建、谁是事实权威”。
 两个具体风险：
 
-- `pico-host/input/session-settings.ts` 的 `settingsBySession` 与 durable
+- `pico-host/config/session-settings.ts` 的 `settingsBySession` 与 durable
   `runtime_state.settings` 的关系只在实现里隐含，无法从类型/注释判断谁权威；
 - `pico-host/client-capability-grants.ts` 的全局单例没有所有权说明，看起来像第二个授权权威。
 

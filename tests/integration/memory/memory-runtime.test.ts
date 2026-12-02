@@ -10,7 +10,7 @@ import { globalSessionManager } from "@pico/pico-host/session";
 import {
   forgetSessionSettings,
   getOrCreateSessionSettings,
-} from "@pico/pico-host/input/session-settings";
+} from "@pico/pico-host/config/session-settings";
 import {
   memorySessionKey,
   type MemoryExtractionModel,

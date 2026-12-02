@@ -13,7 +13,7 @@ import {
   createDefaultSessionSettings,
   getOrCreateSessionSettings,
   snapshotSessionSettings,
-} from "@pico/pico-host/input/session-settings";
+} from "@pico/pico-host/config/session-settings";
 import { createClientCommandRegistry, processClientInput } from "@pico/commands/client-commands";
 import {
   ClientSessionRuntime,

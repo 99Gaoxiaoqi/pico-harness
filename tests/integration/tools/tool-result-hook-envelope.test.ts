@@ -13,7 +13,7 @@ import {
   type HookInput,
   type HookSnapshot,
   type ResolvedHookHandler,
-} from "@pico/pico-host/hooks/types";
+} from "@pico/pico-host/hooks/hook-types";
 import type { LLMProvider } from "@pico/core";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import type { BaseTool } from "@pico/pico-host/tool-registry-contract";

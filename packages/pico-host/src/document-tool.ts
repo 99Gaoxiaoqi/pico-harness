@@ -1,12 +1,12 @@
 import type { ToolDefinition } from "@pico/core";
 import { inspectMediaBytes } from "@pico/core/media";
 import { ToolAccesses } from "@pico/runtime/tool-access";
-import { queryDocumentAttachment } from "./input/document-attachment.js";
+import { queryDocumentAttachment } from "./documents/document-attachment.js";
 import {
   DOCUMENT_QUERY_MAX_CHARS,
   DOCUMENT_QUERY_MAX_IMAGE_BYTES,
   type DocumentQuery,
-} from "./input/document-query-contract.js";
+} from "./documents/document-query-contract.js";
 import { readSessionInputArtifact } from "./session-input-attachments.js";
 import {
   publishSessionArtifact,

@@ -9,7 +9,7 @@ import {
   ConfiguredSubagentOutputNotFoundError,
 } from "@pico/runtime/configured-subagent-output-store";
 import { WebSearchTool } from "@pico/pico-host/web-tools";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import { resolveNativeWebSearchCapability } from "@pico/runtime";
 import {
   DEFAULT_WEB_SEARCH_SETTINGS,
@@ -161,8 +161,11 @@ import {
   toolStatusFromRegistry,
   type SessionToolStatus,
   type SessionSettings,
-} from "@pico/pico-host/input/session-settings";
-import { createIsolatedPicoConfig, loadPicoProjectConfig } from "@pico/pico-host/input/pico-config";
+} from "@pico/pico-host/config/session-settings";
+import {
+  createIsolatedPicoConfig,
+  loadPicoProjectConfig,
+} from "@pico/pico-host/config/pico-config";
 import { hasExplicitNetworkIntent } from "@pico/pico-host/workspace-sandbox";
 import {
   createSandboxPolicy,
@@ -290,7 +293,7 @@ export type {
   RuntimeLifecycleEvent,
 } from "@pico/runtime/runtime-contract";
 
-export { loadImage } from "@pico/pico-host/input/prepare-prompt";
+export { loadImage } from "@pico/pico-host/prompt/prepare-prompt";
 export * from "@pico/pico-host/agent-recoverable-task-adapter";
 export {
   MAX_HOST_AGENT_MAX_TURNS,

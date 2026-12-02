@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { Session } from "@pico/pico-host/session";
 import { createEngineRuntimeCapability } from "@pico/pico-host/engine-runtime-port";
 import { DefaultHookExecutor } from "@pico/pico-host/hooks/executors";
-import type { HookInput, ResolvedHookHandler } from "@pico/pico-host/hooks/types";
+import type { HookInput, ResolvedHookHandler } from "@pico/pico-host/hooks/hook-types";
 import { CostTracker } from "@pico/pico-host/cost-tracker";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { LLMProvider } from "@pico/core";

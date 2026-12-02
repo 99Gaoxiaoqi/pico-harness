@@ -1,5 +1,5 @@
 import type { ProviderConfigView } from "./model.js";
-import { stringValue } from "./runtime-projections/values.js";
+import { stringValue } from "./runtime-projections/projection-values.js";
 import { isRecord } from "@pico/core/json";
 
 /** Only the runtime's resolved capability establishes native search support. */

@@ -11,7 +11,7 @@ import type { PluginRuntimeSnapshot } from "@pico/pico-host/plugins/plugin-runti
 import { SkillLoader } from "@pico/pico-host/skill-catalog";
 import type { ExternalResourceCatalogSource } from "@pico/core/resource-catalog";
 import type { HookTrustAuthority } from "@pico/pico-host/hooks/trust/store";
-import { loadPicoProjectConfig } from "@pico/pico-host/input/pico-config";
+import { loadPicoProjectConfig } from "@pico/pico-host/config/pico-config";
 import { logger } from "@pico/pico-host/logger";
 import {
   listDesktopAgents as listHostDesktopAgents,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { DefaultHookExecutor } from "@pico/pico-host/hooks/executors";
-import type { HookHandler, HookInput, ResolvedHookHandler } from "@pico/pico-host/hooks/types";
+import type { HookHandler, HookInput, ResolvedHookHandler } from "@pico/pico-host/hooks/hook-types";
 import {
   McpConnectionManager,
   type McpRemoteNetworkRequest,

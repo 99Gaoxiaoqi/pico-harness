@@ -1,6 +1,10 @@
 import { parseUsageDashboard } from "@pico/protocol";
 import type { UsageView } from "../model.js";
-import { optionalNumberValue, recordArray, stringValue } from "../runtime-projections/values.js";
+import {
+  optionalNumberValue,
+  recordArray,
+  stringValue,
+} from "../runtime-projections/projection-values.js";
 import { isRecord } from "@pico/core/json";
 
 export function parseUsage(value: unknown): UsageView {

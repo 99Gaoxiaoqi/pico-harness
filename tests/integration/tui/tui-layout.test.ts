@@ -8,7 +8,7 @@ import type { PlanControlNotice } from "@pico/cli/tui/plan-control-notice";
 import {
   formatSessionReasoningStatus,
   type SessionSettings,
-} from "@pico/pico-host/input/session-settings";
+} from "@pico/pico-host/config/session-settings";
 import { resolveModelRouteCapabilities } from "@pico/runtime";
 import { ModelRouter, type ModelRoute } from "@pico/pico-host/provider/model-router";
 import { buildSeparatorLine } from "@pico/cli/tui/message-list";

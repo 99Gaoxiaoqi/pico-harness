@@ -15,7 +15,7 @@ import {
   type RuntimeSubagentPreset,
 } from "../../../packages/protocol/src/index.js";
 import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registration";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { logger } from "@pico/pico-host/logger";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";

@@ -17,8 +17,8 @@ import { DesktopSubagentSettingsService } from "@pico/pico-host";
 import {
   UserConfigLockTimeoutError,
   UserConfigRevisionConflictError,
-} from "@pico/pico-host/input/user-config-store";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 
 const preset: RuntimeSubagentPreset = {
   id: "Review",

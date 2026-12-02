@@ -25,7 +25,7 @@ import {
 } from "@pico/pico-host/runtime-host-operations";
 import { startPicoDaemonRuntimeHostCandidate } from "@pico/pico-host/product-runtime-host-candidate";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import { sessionOwnerLeaseDirectory } from "@pico/storage";
 import {
   stopTestChildProcess,

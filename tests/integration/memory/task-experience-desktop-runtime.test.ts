@@ -19,7 +19,7 @@ import { createProductionRuntimeServices } from "@pico/pico-host/production-host
 import {
   UserConfigStore,
   EMPTY_USER_CONFIG_REVISION,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 import { configureExecutionLearningHost } from "../../../packages/pico-host/dist/execution-learning-host.js";
 import { getExecutionLearningWorker } from "@pico/pico-host/execution-learning-worker";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";

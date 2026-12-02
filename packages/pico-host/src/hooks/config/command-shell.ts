@@ -1,6 +1,6 @@
 import { accessSync, constants, existsSync } from "node:fs";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
-import type { CommandHookHandler } from "../types.js";
+import type { CommandHookHandler } from "../hook-types.js";
 
 /**
  * Command Hook 威胁模型（2026-08-17 对齐 Claude Code 哲学重构）。

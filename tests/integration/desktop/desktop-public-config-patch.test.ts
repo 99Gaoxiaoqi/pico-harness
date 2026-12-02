@@ -12,7 +12,7 @@ import {
 } from "@pico/protocol";
 import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import { UserMcpConfigStore } from "@pico/pico-host/user-mcp-config-store";
 
 test("Host MCP public patches keep secrets atomically, replay the original patch before CAS, and expose only public results", async (context) => {

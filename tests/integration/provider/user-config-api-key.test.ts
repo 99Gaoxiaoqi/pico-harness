@@ -3,13 +3,13 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { EffectiveConfigResolver } from "@pico/pico-host/input/effective-config";
-import { loadPicoProjectConfig } from "@pico/pico-host/input/pico-config";
+import { EffectiveConfigResolver } from "@pico/pico-host/config/effective-config";
+import { loadPicoProjectConfig } from "@pico/pico-host/config/pico-config";
 import {
   parseUserConfig,
   UserConfigStore,
   type PicoUserConfig,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 import type { CredentialVault } from "@pico/pico-host/provider/credential-vault";
 import { loadEffectiveModelRuntime } from "@pico/pico-host/provider/effective-model-runtime";
 import { createProvider } from "@pico/pico-host/provider/factory";

@@ -1,4 +1,4 @@
-import type { ConversationProgressState } from "./types.js";
+import type { ConversationProgressState } from "./conversation-types.js";
 
 /** Reporter snapshots and durable transcript rows use the same lifecycle vocabulary. */
 export function subagentProgressState(status: unknown): ConversationProgressState {

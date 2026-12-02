@@ -7,8 +7,8 @@ import test from "node:test";
 import { parseStrictRuntimeParams, type RuntimeResult } from "@pico/protocol";
 import { configResultValidators } from "../../../packages/protocol/src/runtime/config.js";
 import { DesktopProviderConfigService } from "@pico/pico-host/desktop-provider-config-service";
-import { parseModelProviderConfigs } from "@pico/pico-host/input/pico-config";
-import { parseUserConfig, UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { parseModelProviderConfigs } from "@pico/pico-host/config/pico-config";
+import { parseUserConfig, UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import { loadModelRouter } from "@pico/pico-host/provider/model-router";
 import { parseModelRoutes } from "../../../apps/desktop/src/renderer/runtime-projections/configuration.js";
 

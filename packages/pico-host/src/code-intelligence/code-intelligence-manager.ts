@@ -8,7 +8,7 @@ import {
 import { LspCodeIntelligenceService } from "./lsp-service.js";
 import { RepoMapService, type RepoMapSnapshot } from "./repo-map.js";
 import { ReadOnlyCodeWorker } from "./worker-client.js";
-import type { CodeIntelligenceService } from "./types.js";
+import type { CodeIntelligenceService } from "./code-intelligence-types.js";
 import {
   createSandboxPolicy,
   defaultSandboxScratchRoot,

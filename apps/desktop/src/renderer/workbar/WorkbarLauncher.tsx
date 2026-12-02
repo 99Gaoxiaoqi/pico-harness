@@ -6,7 +6,7 @@ import {
   formatWorkbarShortcut,
   type WorkbarToolDefinition,
 } from "./registry.js";
-import type { WorkbarToolKind } from "./types.js";
+import type { WorkbarToolKind } from "./workbar-types.js";
 
 export interface WorkbarLauncherAvailability {
   readonly available: boolean;

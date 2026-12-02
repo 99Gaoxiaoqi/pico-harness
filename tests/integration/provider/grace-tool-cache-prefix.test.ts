@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { Session } from "@pico/pico-host/session";
-import { parseModelProviderConfigs } from "@pico/pico-host/input/pico-config";
+import { parseModelProviderConfigs } from "@pico/pico-host/config/pico-config";
 import { CostTracker } from "@pico/pico-host/cost-tracker";
 import { createRawProvider } from "@pico/pico-host/provider/factory";
 import type { LLMProvider, LLMProviderRequestOptions } from "@pico/core";

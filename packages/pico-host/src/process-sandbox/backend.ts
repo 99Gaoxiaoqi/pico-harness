@@ -15,7 +15,7 @@ import {
   type SandboxBackend,
   type SandboxPolicy,
   type SandboxSpawnPlan,
-} from "./types.js";
+} from "./sandbox-types.js";
 
 export function buildManagedSpawnPlan(request: ManagedSpawnRequest): SandboxSpawnPlan {
   const platform = request.platform ?? process.platform;

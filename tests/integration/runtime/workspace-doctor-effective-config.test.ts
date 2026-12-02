@@ -6,7 +6,7 @@ import test from "node:test";
 import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { createRuntimeRequest } from "../../../packages/protocol/src/index.js";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import {
   CredentialNotFoundError,
   type CredentialVault,

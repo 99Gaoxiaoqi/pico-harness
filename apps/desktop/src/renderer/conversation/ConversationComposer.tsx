@@ -30,7 +30,7 @@ import type {
   ComposerOptionView,
   ComposerStatus,
   ComposerSubmitValue,
-} from "./types.js";
+} from "./conversation-types.js";
 import {
   ConversationComposerMenu,
   type ConversationComposerModes,

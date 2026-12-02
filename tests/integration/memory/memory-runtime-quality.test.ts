@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createServer } from "node:http";
 import test, { type TestContext } from "node:test";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
-import { getOrCreateSessionSettings } from "@pico/pico-host/input/session-settings";
+import { getOrCreateSessionSettings } from "@pico/pico-host/config/session-settings";
 import { AtomicMemoryLifecycle } from "@pico/runtime";
 import { isAutomationToolAllowed } from "@pico/runtime/automation-tool-policy";
 import { globalSessionManager } from "@pico/pico-host/session";

@@ -1,4 +1,4 @@
-import type { ToolItemView } from "./types.js";
+import type { ToolItemView } from "./conversation-types.js";
 
 const AGENT_TOOLS = new Set([
   "agent_spawn",

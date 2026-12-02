@@ -11,7 +11,7 @@ import {
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../ui/primitives.js";
 import { EmptyState, InlineNotice } from "../components.js";
-import type { ConversationItemView } from "../conversation/types.js";
+import type { ConversationItemView } from "../conversation/conversation-types.js";
 import type { ChangeView } from "../model.js";
 import { useRuntime } from "../runtime-context.js";
 import {

@@ -39,7 +39,7 @@
 | `isNodeCode`                  |     11 | `pico-host/desktop-protocol-values.ts`、`storage/{local-file-storage,owner-lease,session-owner-lease,fork-operation-coordinator}.ts`、`pico-host/{project-initializer,mcp-config-path,session-fork-service,storage-doctor,workspace-registry}.ts` |
 | `isOneOf`                     |      3 | `pico-host/desktop-protocol-values.ts`、`desktop-transcript-persistence.ts`、`hooks/hookify/rules.ts`                                                                                                                                             |
 | `requireString`               |      5 | `file-history-runtime.ts`、`runtime-host/protocol/codec.ts`、`storage/sqlite/*` 3                                                                                                                                                                 |
-| `stringValue` / `numberValue` |  4 / 2 | desktop `runtime-projections/values.ts`、`timeline.ts`、`workbar-values.ts`、host/storage 各一                                                                                                                                                    |
+| `stringValue` / `numberValue` |  4 / 2 | desktop `runtime-projections/projection-values.ts`、`timeline.ts`、`workbar-values.ts`、host/storage 各一                                                                                                                                         |
 | `toJsonValue`                 |      2 | `desktop-protocol-values.ts`、`desktop-catalog-request-handlers.ts`                                                                                                                                                                               |
 
 **调用方数量**：`isRecord` 全仓 500+ 调用点；`errorMessage` 200+；`isNodeCode` 40+。
@@ -332,7 +332,7 @@ worktree 顶层；派生 storage root/session key。
 
 | Store                | 位置                                          | 行数 | 自有机制                                                                   |
 | -------------------- | --------------------------------------------- | ---: | -------------------------------------------------------------------------- |
-| 用户配置             | `pico-host/input/user-config-store.ts`        |  747 | 锁、revision/CAS、Windows 逐次重试（GOV-11 仅复用 canonical commit/fsync） |
+| 用户配置             | `pico-host/config/user-config-store.ts`       |  747 | 锁、revision/CAS、Windows 逐次重试（GOV-11 仅复用 canonical commit/fsync） |
 | 用户 MCP 配置        | `pico-host/user-mcp-config-store.ts`          |  410 | `VersionedJsonStore` + 锁/幂等/CAS                                         |
 | Hook trust           | `pico-host/hooks/trust/store.ts`              |  267 | 版本 2、`VersionedJsonStore`                                               |
 | Plugin trust         | `pico-host/plugins/plugin-trust.ts`           |  155 | `VersionedJsonStore`                                                       |

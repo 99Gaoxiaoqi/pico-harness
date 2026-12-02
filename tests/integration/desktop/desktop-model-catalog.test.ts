@@ -14,7 +14,7 @@ import { DesktopRuntimeService } from "@pico/pico-host/desktop-runtime-service";
 import { WorkspaceRuntimeService } from "@pico/pico-host/workspace-runtime-service";
 import { WorkspaceRegistrationStore } from "@pico/pico-host/workspace-registration";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import type { CredentialVault } from "@pico/pico-host/provider/credential-vault";
 
 // Assemble the same real Host services used by desktop-config-revision-token; no model request is needed.

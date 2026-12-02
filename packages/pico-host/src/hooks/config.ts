@@ -25,7 +25,7 @@ import {
   type McpToolHookHandler,
   type PromptHookHandler,
   type ResolvedHookHandler,
-} from "./types.js";
+} from "./hook-types.js";
 
 const EVENT_SET: ReadonlySet<string> = new Set(HOOK_EVENTS);
 const CONDITION_OPERATORS = new Set(["equals", "contains", "regex", "exists"]);

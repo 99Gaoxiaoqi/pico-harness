@@ -9,7 +9,7 @@ import {
 } from "./runtime-notification.js";
 import type { RuntimePorts } from "./runtime-ports.js";
 import type { TerminalInteractions } from "./runtime-projections/terminal-interactions.js";
-import { stringValue } from "./runtime-projections/values.js";
+import { stringValue } from "./runtime-projections/projection-values.js";
 
 const MAX_RENDERER_SEEN_EVENT_IDS = 10_000;
 

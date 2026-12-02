@@ -9,7 +9,7 @@ import { createProductionRuntimeServices } from "@pico/pico-host/production-host
 import {
   UserConfigStore,
   EMPTY_USER_CONFIG_REVISION,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { SessionSubscriptionRegistry } from "@pico/pico-host/session-subscription-owner";
 import { SqliteSessionContinuitySource } from "@pico/pico-host/sqlite-session-continuity-source";

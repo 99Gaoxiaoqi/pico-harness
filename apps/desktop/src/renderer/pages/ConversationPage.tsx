@@ -14,7 +14,7 @@ import { useExperienceLedger } from "../useExperienceLedger.js";
 import { useDesktopCommands } from "../conversation/useDesktopCommands.js";
 import { ConversationSurface } from "../conversation/ConversationSurface.js";
 import type { ConversationComposerHandle } from "../conversation/ConversationComposer.js";
-import type { ComposerBehavior } from "../conversation/types.js";
+import type { ComposerBehavior } from "../conversation/conversation-types.js";
 import { SessionWorkbarLayout } from "../workbar/index.js";
 import { ConversationPageComposer } from "../conversation/ConversationPageComposer.js";
 import { ConversationPageHeader } from "../conversation/ConversationPageHeader.js";

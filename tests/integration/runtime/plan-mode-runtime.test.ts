@@ -11,7 +11,7 @@ import { SilentReporter } from "@pico/runtime/silent-reporter";
 import { projectRuntimeSessionState } from "@pico/runtime/session-runtime-projection";
 import { globalSessionManager } from "@pico/pico-host/session";
 import { HookService } from "@pico/pico-host/hooks/service";
-import { getOrCreateSessionSettings } from "@pico/pico-host/input/session-settings";
+import { getOrCreateSessionSettings } from "@pico/pico-host/config/session-settings";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { PlanCoordinator } from "@pico/runtime/plan-coordinator";
 import type { LLMProvider } from "@pico/core";

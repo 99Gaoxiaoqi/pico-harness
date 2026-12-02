@@ -4,7 +4,7 @@ import {
   sessionHref,
   type WorkspaceSessionRef,
 } from "../workspace-session.js";
-import type { SubagentItemView } from "./types.js";
+import type { SubagentItemView } from "./conversation-types.js";
 
 export function subagentMetadata(data: JsonRecord) {
   return {

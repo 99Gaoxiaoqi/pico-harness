@@ -188,7 +188,7 @@ artifact 发布，防回归由 `tests/integration/engineering/storage-content-bo
 | `storage/file-history-mutation-lease.ts`                                           | `localMutationTails`                                                                                   | `@process-local-lock`；durable 互斥由 CAS 租约文件保证                                             |
 | `storage/sqlite/sqlite-database.ts`                                                | `owners`（数据库连接/引用计数）                                                                        | `@process-local-cache`；重启后按 storageRoot 重开 durable DB                                       |
 | `storage/sqlite/sqlite-runtime-control-store.ts`                                   | `activeControlWrites`                                                                                  | `@process-local-lock`；仅嵌套写/回滚边界，durable 状态由 SQLite 事务提交                           |
-| `pico-host/input/session-settings.ts`                                              | `settingsBySession`、`persistenceBySettings`                                                           | `@process-local-cache`；事实权威是 runtime_state.settings，写入同步持久化，重启后重建              |
+| `pico-host/config/session-settings.ts`                                             | `settingsBySession`、`persistenceBySettings`                                                           | `@process-local-cache`；事实权威是 runtime_state.settings，写入同步持久化，重启后重建              |
 | `pico-host/atomic-memory-runtime.ts`                                               | `pendingAutomaticExtractions`、`pendingExplicitExtractions`、`registeredAutomaticExtractionLifecycles` | `@process-local-cache`；持久 job 在 memory.sqlite，重启后由 lifecycle/DB 重建                      |
 | `pico-host/execution-learning-host.ts` / `execution-learning-worker.ts`            | `hostConfigurations`、`workers`                                                                        | `@process-local-cache`；装配时重新配置、按需重新获取 worker                                        |
 | `pico-host/provider/model-router.ts`                                               | `discoveredCatalogs`（≤64，按连接+凭证作用域）                                                         | `@process-local-cache`；重启后重新发现，永不持久化凭证                                             |
@@ -206,18 +206,18 @@ artifact 发布，防回归由 `tests/integration/engineering/storage-content-bo
 
 统计：`apps/desktop/src/renderer` 内相对 import 的入度（13 个自建模块 + 子域）。
 
-| 模块                            |                            入度 | 事实                                                                                                                   |
-| ------------------------------- | ------------------------------: | ---------------------------------------------------------------------------------------------------------------------- |
-| `components.tsx`                |                              35 | 通用 Button/IconButton 与产品组件（CapabilityList/WorkspaceModeBadge）混放，10 个导出                                  |
-| `model.ts`                      |                              31 | `AppData`/View 类型中心（442 行）                                                                                      |
-| `workspace-session.ts`          |                              24 | 路由/工作区会话 key 与展示名                                                                                           |
-| `ui-controls.tsx`               |                              24 | 表单原语（TextField/Select/Switch/Checkbox）                                                                           |
-| `runtime.ts`                    | 17（另经 `runtime-context` 15） | 2,242 行组合层：连接相位/数据/错误 + 域 hook（catalog/stream/连接/pending-send/文件/Provider/记忆/经验/用量/终端交互） |
-| `conversation/types.ts`         |                              15 | 会话视图类型                                                                                                           |
-| `confirm-dialog.tsx`            |                              12 | 全局确认框（近期已统一）                                                                                               |
-| `workbar-runtime.ts`            |                              12 | 工作栏 RPC 适配                                                                                                        |
-| `runtime-projections/values.ts` |                              10 | `stringValue/numberValue/recordArray` 本地 JSON guard（`isRecord` 已收敛到 core）                                      |
-| `view-format.ts`                |                              10 | 展示格式化                                                                                                             |
+| 模块                                       |                            入度 | 事实                                                                                                                   |
+| ------------------------------------------ | ------------------------------: | ---------------------------------------------------------------------------------------------------------------------- |
+| `components.tsx`                           |                              35 | 通用 Button/IconButton 与产品组件（CapabilityList/WorkspaceModeBadge）混放，10 个导出                                  |
+| `model.ts`                                 |                              31 | `AppData`/View 类型中心（442 行）                                                                                      |
+| `workspace-session.ts`                     |                              24 | 路由/工作区会话 key 与展示名                                                                                           |
+| `ui-controls.tsx`                          |                              24 | 表单原语（TextField/Select/Switch/Checkbox）                                                                           |
+| `runtime.ts`                               | 17（另经 `runtime-context` 15） | 2,242 行组合层：连接相位/数据/错误 + 域 hook（catalog/stream/连接/pending-send/文件/Provider/记忆/经验/用量/终端交互） |
+| `conversation/conversation-types.ts`       |                              15 | 会话视图类型                                                                                                           |
+| `confirm-dialog.tsx`                       |                              12 | 全局确认框（近期已统一）                                                                                               |
+| `workbar-runtime.ts`                       |                              12 | 工作栏 RPC 适配                                                                                                        |
+| `runtime-projections/projection-values.ts` |                              10 | `stringValue/numberValue/recordArray` 本地 JSON guard（`isRecord` 已收敛到 core）                                      |
+| `view-format.ts`                           |                              10 | 展示格式化                                                                                                             |
 
 God 组件：
 
@@ -230,7 +230,7 @@ God 组件：
 | `renderer/TaskExperiencePanel.tsx`                 | 1,902 | 经验列表/详情/反馈/验证                                                                                                      |
 | `renderer/MemoryPage.tsx`                          | 1,814 | 记忆列表/设置/治理                                                                                                           |
 
-`runtime-projections/values.ts` 与 `workbar-values.ts` 曾各自定义 `isRecord`（GOV-05 已删除，
+`runtime-projections/projection-values.ts` 与 `workbar-values.ts` 曾各自定义 `isRecord`（GOV-05 已删除，
 改由 `@pico/core` 提供），仍保留 `stringValue/numberValue` 等值转换辅助。
 
 ## 7. 依赖方向结论
@@ -244,6 +244,6 @@ God 组件：
 5. `pico-host` 的 subpath exports 曾使任何内部模块都成为公开面；GOV-14 已按外部消费者裁剪：
    pico-host 211→151、runtime 122→110（`agent-graph-*` 合并为 `runtime/agent-graph`）、core 60→56、
    storage 26→27（GOV-17/18 新增路径与语义入口）、cli 88→27，并删除内部自引用 subpath（改为相对
-   导入）。`provider/*`、`input/*`、`plugins/*` 通配经插件/测试确认保留；导出预算由
+   导入）。`provider/*`、`config/*`、`documents/*`、`prompt/*`、`plugins/*` 通配经插件/测试确认保留；导出预算由
    `tests/integration/engineering/export-surface.test.ts` 守护。
 6. Renderer 的耦合中心是单 store 与两个 UI 抓包模块，不是文件数量（GOV-20/21/22/24）。

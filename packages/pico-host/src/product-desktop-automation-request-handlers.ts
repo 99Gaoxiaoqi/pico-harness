@@ -1,4 +1,4 @@
-import type { UserConfigStore } from "./input/user-config-store.js";
+import type { UserConfigStore } from "./config/user-config-store.js";
 import { mcpToolNameMayBelongToServer } from "@pico/runtime-host/mcp-protocol";
 import type { CredentialVault } from "./provider/credential-vault.js";
 import { resolveAutomationCredentialTarget } from "@pico/runtime/provider/automation-credential";
@@ -22,7 +22,7 @@ import {
   type RuntimeRequest,
   type JsonValue,
 } from "@pico/protocol";
-import type { EffectiveConfigResolver } from "./input/effective-config.js";
+import type { EffectiveConfigResolver } from "./config/effective-config.js";
 import { resolveModelRouteCapabilities } from "@pico/runtime";
 import {
   BACKGROUND_HARDLINE_VERSION,

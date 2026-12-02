@@ -10,7 +10,7 @@ import {
   sanitizeCommandHookEnvironment,
 } from "@pico/pico-host/hooks/config/command-shell";
 import { HookTrustStore } from "@pico/pico-host/hooks/trust/store";
-import type { CommandHookHandler, HookSource } from "@pico/pico-host/hooks/types";
+import type { CommandHookHandler, HookSource } from "@pico/pico-host/hooks/hook-types";
 
 // 2026-08-17 威胁模型对齐 Claude Code：command hook = 任意 shell 字符串，
 // shell 运行时解释；信任锚 = 规范化 handler 定义指纹审批 + workspace trust。

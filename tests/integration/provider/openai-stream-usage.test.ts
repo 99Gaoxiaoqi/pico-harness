@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseModelProviderConfigs } from "@pico/pico-host/input/pico-config";
+import { parseModelProviderConfigs } from "@pico/pico-host/config/pico-config";
 import { createProvider } from "@pico/pico-host/provider/factory";
 import { resolveModelRouteCapabilities } from "@pico/runtime";
 import { loadModelRouter } from "@pico/pico-host/provider/model-router";

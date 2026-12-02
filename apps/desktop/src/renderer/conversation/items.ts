@@ -1,4 +1,4 @@
-import type { ConversationItemView } from "./types.js";
+import type { ConversationItemView } from "./conversation-types.js";
 
 export const MAX_LIVE_REASONING_CHARS = 64 * 1024;
 export const MAX_LIVE_ASSISTANT_CHARS = 64 * 1024;

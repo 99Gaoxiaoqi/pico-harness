@@ -7,7 +7,7 @@ import {
 import { ConversationTranscript } from "../../apps/desktop/src/renderer/conversation/ConversationTranscript.js";
 import { SideChatWorkbarPanel } from "../../apps/desktop/src/renderer/workbar-panels/SideChatWorkbarPanel.js";
 import { ArtifactPreview } from "../../apps/desktop/src/renderer/workbar-panels/ArtifactPreview.js";
-import type { ConversationItemView } from "../../apps/desktop/src/renderer/conversation/types.js";
+import type { ConversationItemView } from "../../apps/desktop/src/renderer/conversation/conversation-types.js";
 import type { MediaScope } from "../../apps/desktop/src/renderer/conversation/MediaPreview.js";
 import "../../apps/desktop/src/renderer/conversation/markdown-astryx.css";
 import "../../apps/desktop/src/renderer/conversation/conversation.css";

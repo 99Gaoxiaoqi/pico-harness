@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import ExcelJS from "exceljs";
-import { querySpreadsheet } from "../../../packages/pico-host/src/input/spreadsheet-query.js";
+import { querySpreadsheet } from "../../../packages/pico-host/src/documents/spreadsheet-query.js";
 import {
   DOCUMENT_QUERY_MAX_CHARS,
   type DocumentQuery,
-} from "../../../packages/pico-host/src/input/document-query-contract.js";
+} from "../../../packages/pico-host/src/documents/document-query-contract.js";
 
 async function fixture(): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();

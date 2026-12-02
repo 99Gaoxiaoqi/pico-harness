@@ -8,7 +8,7 @@ import {
 } from "@pico/runtime/powershell-safety";
 import { isSensitiveCredentialPath } from "@pico/runtime/sensitive-path-policy";
 import { createCodeIntelligenceTools } from "./code-intelligence-tools.js";
-import type { CodeIntelligenceService } from "./code-intelligence/types.js";
+import type { CodeIntelligenceService } from "./code-intelligence/code-intelligence-types.js";
 import { SkillLoader, SkillViewTool, type SkillCatalogLogger } from "./skill-catalog.js";
 import { hostShellDialect } from "@pico/runtime/host-shell";
 import type { SandboxProfile } from "./process-sandbox/index.js";

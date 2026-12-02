@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ConversationInteractionSlot } from "../conversation/ConversationInteractionSlot.js";
 import { mergeConversationItemGroups } from "../conversation/items.js";
-import type { ConversationItemView } from "../conversation/types.js";
+import type { ConversationItemView } from "../conversation/conversation-types.js";
 import type { TimelineItem } from "../model.js";
 import type { RuntimeStore } from "../runtime.js";
 import { workspaceSessionKey } from "../workspace-session.js";

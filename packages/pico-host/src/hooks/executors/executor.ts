@@ -17,7 +17,7 @@ import type {
   McpToolHookHandler,
   PromptHookHandler,
   ResolvedHookHandler,
-} from "../types.js";
+} from "../hook-types.js";
 import type { HookExecutor } from "../service.js";
 import { HookProcessTreeTerminationError } from "../termination-error.js";
 import {

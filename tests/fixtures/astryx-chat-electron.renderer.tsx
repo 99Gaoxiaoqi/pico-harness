@@ -3,7 +3,7 @@ import { ChatLayout } from "@astryxdesign/core/Chat";
 import { Button } from "@astryxdesign/core/Button";
 import { Cpu, Folder } from "lucide-react";
 import { SelectField } from "../../apps/desktop/src/renderer/ui/primitives.js";
-import type { ComposerStatus } from "../../apps/desktop/src/renderer/conversation/types.js";
+import type { ComposerStatus } from "../../apps/desktop/src/renderer/conversation/conversation-types.js";
 import { createRoot } from "react-dom/client";
 import { useRef, useState } from "react";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";

@@ -38,6 +38,7 @@
 
 | 范围         | 文档与状态                                                                                                                                                                                                                                                 |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 命名规则     | [命名规则（GOV-30）](architecture/naming.md)：目录/文件/包/前缀约定与可执行门禁                                                                                                                                                                            |
 | 上下文与记忆 | [上下文](architecture/03-context.md)、[压缩与结果](architecture/12-compaction-and-tool-result.md)、[原子记忆](architecture/14-workspace-memory.md)、[压缩契约](features/context-compaction.md)：当前机制                                                   |
 | 入口与扩展   | [Provider](architecture/04-provider-entry.md)、[Hooks](architecture/07-hooks.md)、[Plugin scope](architecture/plugin-scope-contract.md)：当前主线与约束                                                                                                    |
 | 调度         | [Graph](architecture/18-graph-mode.md)：当前主线；[Goal](guides/goal-implementation.md)、[TodoList](guides/todolist-implementation.md)：部分过期，存储与路径需对照代码                                                                                     |

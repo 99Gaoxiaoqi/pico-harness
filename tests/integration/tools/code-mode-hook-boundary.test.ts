@@ -7,7 +7,7 @@ import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
 import { Session } from "@pico/pico-host/session";
 import { HookService } from "@pico/pico-host/hooks/service";
-import type { HookEventPayloadMap } from "@pico/pico-host/hooks/types";
+import type { HookEventPayloadMap } from "@pico/pico-host/hooks/hook-types";
 import { createEngineRuntimePort } from "@pico/pico-host/engine-runtime-port-adapter";
 import { currentRuntimeRun } from "@pico/pico-host/product-runtime-run";
 import { createCodeModeTool } from "@pico/pico-host/code-mode-tool";

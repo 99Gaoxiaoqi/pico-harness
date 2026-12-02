@@ -19,7 +19,7 @@ import {
   type SandboxBoundaryScope,
 } from "@pico/core/permission-profile";
 import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
-import { forgetSessionSettings } from "@pico/pico-host/input/session-settings";
+import { forgetSessionSettings } from "@pico/pico-host/config/session-settings";
 import { globalSessionPermissionGrants } from "@pico/pico-host/session-permissions";
 import { compileRuntimeProcessSandbox } from "@pico/pico-host/runtime-process-sandbox";
 import { createSandboxPolicy, isWithinRoot } from "@pico/pico-host/process-sandbox";

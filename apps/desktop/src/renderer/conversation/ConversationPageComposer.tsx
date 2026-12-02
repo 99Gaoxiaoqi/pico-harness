@@ -13,7 +13,7 @@ import { ConversationGraphBoard } from "./ConversationGraphBoard.js";
 import { ConversationQueue } from "./ConversationQueue.js";
 import { ConversationComposer, type ConversationComposerHandle } from "./ConversationComposer.js";
 import { ConversationInteractionSlot } from "./ConversationInteractionSlot.js";
-import type { ComposerBehavior } from "./types.js";
+import type { ComposerBehavior } from "./conversation-types.js";
 import type { ConversationPageModel } from "./useConversationPageModel.js";
 import type { ConversationSubmission } from "./useConversationSubmission.js";
 import type { ConversationWorkbar } from "./useConversationWorkbar.js";

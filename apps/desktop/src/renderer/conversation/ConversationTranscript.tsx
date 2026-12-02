@@ -26,7 +26,7 @@ import type {
   SubagentItemView,
   ToolItemView,
   ThinkingItemView,
-} from "./types.js";
+} from "./conversation-types.js";
 import { copyText } from "../clipboard.js";
 import { formatByteSize } from "../view-format.js";
 import { conversationItemKey, mergeConversationItemGroups } from "./items.js";

@@ -24,7 +24,7 @@ import {
   type HookHandlerExecutorOptions,
 } from "@pico/pico-host/hooks/executors/executor";
 import { HookTrustStore } from "@pico/pico-host/hooks/trust/store";
-import type { CommandHookHandler, HookOutput } from "@pico/pico-host/hooks/types";
+import type { CommandHookHandler, HookOutput } from "@pico/pico-host/hooks/hook-types";
 import {
   createSandboxPolicy,
   WINDOWS_RESTRICTED_NODE_OPTIONS,

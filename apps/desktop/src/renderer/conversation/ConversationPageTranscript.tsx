@@ -20,7 +20,7 @@ import {
 import { ExperienceUsagePanel } from "../ExperienceUsagePanel.js";
 import { ProviderFailureCard, ProviderRetryBanner } from "./ProviderRequestStatus.js";
 import { newTaskGreeting } from "./timeline-view.js";
-import type { ConversationItemView } from "./types.js";
+import type { ConversationItemView } from "./conversation-types.js";
 import type { ConversationComposerHandle } from "./ConversationComposer.js";
 import type { ConversationPageModel } from "./useConversationPageModel.js";
 import type { TaskExperienceState } from "../useTaskExperience.js";

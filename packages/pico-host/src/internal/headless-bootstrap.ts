@@ -6,8 +6,8 @@ import {
   EMPTY_USER_CONFIG_REVISION,
   UserConfigStore,
   type PicoUserConfig,
-} from "../input/user-config-store.js";
-import { parseModelProviderConfigs, parseModelRouteId } from "../input/pico-config.js";
+} from "../config/user-config-store.js";
+import { parseModelProviderConfigs, parseModelRouteId } from "../config/pico-config.js";
 import { resolvePicoHome } from "@pico/storage/pico-paths";
 import { WorkspaceTrustStore } from "../workspace-trust.js";
 

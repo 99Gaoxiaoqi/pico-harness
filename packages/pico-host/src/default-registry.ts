@@ -39,7 +39,7 @@ import { LoadToolsTool, SearchToolsTool } from "@pico/runtime/tool-discovery-too
 import { getAvailableDeferredGroups, type ToolHostKind } from "@pico/runtime/tool-surface";
 import { registerAskUserTool, type AskUserHandler } from "@pico/pico-host/ask-user-tool";
 import { WorkspaceRoots, buildWorkspaceBoundaryMiddleware } from "@pico/pico-host/workspace-roots";
-import type { CodeIntelligenceService } from "./code-intelligence/types.js";
+import type { CodeIntelligenceService } from "./code-intelligence/code-intelligence-types.js";
 import { createCodeIntelligenceTools } from "./code-intelligence-tools.js";
 import type { WorkspaceSandboxConfig } from "@pico/pico-host/workspace-sandbox";
 import type { SandboxProfile } from "@pico/pico-host/process-sandbox";

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { bootstrapHeadlessCaseJson } from "@pico/pico-host/internal/headless-bootstrap";
-import { UserConfigStore } from "@pico/pico-host/input/user-config-store";
+import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
 import { loadModelRouter } from "@pico/pico-host/provider/model-router";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 

@@ -9,7 +9,7 @@ import {
   DesktopSessionSettingsService,
   type DesktopSessionSettingsContext,
 } from "../../../packages/pico-host/src/desktop-session-settings-service.js";
-import { createDefaultSessionSettings } from "../../../packages/pico-host/src/input/session-settings.js";
+import { createDefaultSessionSettings } from "../../../packages/pico-host/src/config/session-settings.js";
 import type { ModelRouter } from "../../../packages/pico-host/src/provider/model-router.js";
 import type { Session } from "../../../packages/pico-host/src/session.js";
 

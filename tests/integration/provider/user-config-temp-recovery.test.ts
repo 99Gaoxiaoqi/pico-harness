@@ -26,7 +26,7 @@ import {
   UserConfigRevisionConflictError,
   UserConfigStore,
   type PicoUserConfig,
-} from "@pico/pico-host/input/user-config-store";
+} from "@pico/pico-host/config/user-config-store";
 
 test("first read removes only strict orphan temporaries while preserving secure modes", async (context) => {
   const root = await mkdtemp(join(tmpdir(), "pico-user-config-temp-recovery-"));

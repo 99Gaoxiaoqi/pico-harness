@@ -1,5 +1,5 @@
 import { isMacPlatform } from "../platform.js";
-import type { WorkbarTab, WorkbarToolKind } from "./types.js";
+import type { WorkbarTab, WorkbarToolKind } from "./workbar-types.js";
 
 /** Platform-neutral key binding; the launcher renders it per operating system. */
 export interface WorkbarShortcut {
