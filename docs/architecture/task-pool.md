@@ -502,8 +502,8 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：RPC 方法 → handler 的覆盖测试（每个方法至少一次 contract 调用）；service 行数预算。
 - **风险/规模**：RPC 行为面广；M。无产品决策。
 - **依赖/并行**：无前置；host-services 组，与 GOV-26 文件不重叠可并行。
-- **状态**：✅ phase 1 与只读投影阶段已完成（`gov/w2-host-split-25`、`-2`、`-3`）。
-  `desktop-runtime-service.ts` 5,948→3,947 行：Session 目录（list/get/create/archive/pin/
+- **状态**：✅ phase 1 与只读投影阶段已完成（`gov/w2-host-split-25`、`-2`、`-3`、`-4`）。
+  `desktop-runtime-service.ts` 5,948→3,810 行：Session 目录（list/get/create/archive/pin/
   delete/rename/fork）移入 `desktop-session-catalog-service.ts`，队列（update/remove/
   reorder/moveToNext/steer/consume）移入 `desktop-session-queue-service.ts`，会话设置移入
   `desktop-session-settings-service.ts`，workbar 查询/任务/工件/trace/Graph 监督移入
@@ -512,7 +512,8 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
   transcript subscription 元数据与通知持久化移入
   `desktop-transcript-subscription-service.ts`，approval/plan/prompt 响应移入
   `desktop-interaction-request-handlers.ts`；hooks/operations/plugin 管理面移入
-  `desktop-admin-request-service.ts`；admission lane 提为共享
+  `desktop-admin-request-service.ts`；goal 读取/控制与自动评估移入
+  `desktop-goal-request-service.ts`；admission lane 提为共享
   `desktop-session-admission.ts`。service 只保留路由、生命周期、Run 执行（send/revise/
   compact/goal 续跑）与能力检查。新增域 contract 测试与
   `tests/integration/engineering/desktop-runtime-service-split.test.ts` 行数/结构门禁；

@@ -15,7 +15,7 @@ import test from "node:test";
 const repositoryRoot = resolve(import.meta.dirname, "../../..");
 const hostSource = resolve(repositoryRoot, "packages/pico-host/src");
 const servicePath = resolve(hostSource, "desktop-runtime-service.ts");
-const SERVICE_LINE_BUDGET = 4_050;
+const SERVICE_LINE_BUDGET = 3_900;
 
 test("desktop-runtime-service 保持拆分后的行数预算", async () => {
   const source = await readFile(servicePath, "utf8");
@@ -57,6 +57,9 @@ test("service 不再承载已迁出的域方法实现", async () => {
     "manageHooks",
     "manageOperations",
     "managePlugins",
+    "getGoal",
+    "controlGoal",
+    "evaluateGoalForSession",
     "querySessionTasks",
     "commandSessionTasks",
     "querySessionResearch",
@@ -90,6 +93,7 @@ test("service 组合域模块，域模块导出对应实现", async () => {
     "new DesktopUsageService",
     "new DesktopReviewQueryService",
     "new DesktopAdminRequestService",
+    "new DesktopGoalRequestService",
     "new DesktopTranscriptSubscriptionService",
     "createDesktopInteractionRequestHandlers",
   ]) {
@@ -104,6 +108,7 @@ test("service 组合域模块，域模块导出对应实现", async () => {
     ["desktop-usage-service.ts", /export class DesktopUsageService/u],
     ["desktop-review-query-service.ts", /export class DesktopReviewQueryService/u],
     ["desktop-admin-request-service.ts", /export class DesktopAdminRequestService/u],
+    ["desktop-goal-request-service.ts", /export class DesktopGoalRequestService/u],
     [
       "desktop-transcript-subscription-service.ts",
       /export class DesktopTranscriptSubscriptionService/u,

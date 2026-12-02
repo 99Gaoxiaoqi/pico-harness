@@ -64,13 +64,10 @@ import {
 import { type CredentialVault } from "./provider/credential-vault.js";
 import { resolveProviderProfile } from "@pico/runtime";
 import { GoalManager } from "@pico/runtime/goal-manager";
-import { buildGoalEvidenceContext, evaluateGoal } from "@pico/runtime/goal-evaluator";
 import type {
   PersistedGoalState as GoalState,
   PersistedGoalContinuationIntent as GoalContinuationIntent,
-  PersistedGoalExecutionRef as GoalExecutionRef,
   Message,
-  LLMProvider,
 } from "@pico/core";
 import {
   GoalContinuationCoordinator,
@@ -168,6 +165,7 @@ import {
 } from "./workspace-runtime-service.js";
 import type { WorkspaceStatusResult } from "@pico/protocol";
 import { DesktopAdminRequestService } from "./desktop-admin-request-service.js";
+import { DesktopGoalRequestService } from "./desktop-goal-request-service.js";
 import { DesktopAutomationService } from "./desktop-automation-service.js";
 import { isDesktopTranscriptNotification } from "./desktop-transcript-persistence.js";
 import type { TranscriptEvent } from "@pico/transcript-replica/transcript-event-store";
@@ -331,6 +329,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   private readonly usage: DesktopUsageService;
   private readonly reviewQueries: DesktopReviewQueryService;
   private readonly adminRequests: DesktopAdminRequestService;
+  private readonly goalRequests: DesktopGoalRequestService;
   private readonly transcriptSubscription: DesktopTranscriptSubscriptionService;
   private goalRecoveryPromise: Promise<void> = Promise.resolve();
   private resourceVersion = 0;
@@ -478,6 +477,32 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       trustStore: this.trustStore,
       pluginRuntimeSnapshotRegistry: this.pluginRuntimeSnapshotRegistry,
       requireTrustedWorkspace: (workspacePath) => this.requireTrustedWorkspace(workspacePath),
+    });
+    this.goalRequests = new DesktopGoalRequestService({
+      requireTrustedSession: (workspacePath, sessionId) =>
+        this.requireTrustedSession(workspacePath, sessionId),
+      withGoalSession: (workspacePath, sessionId, operation) =>
+        this.withGoalSession(workspacePath, sessionId, operation),
+      withSessionAdmission: (workspacePath, sessionId, operation) =>
+        this.sessionAdmission.withSessionAdmission(workspacePath, sessionId, operation),
+      wakeWorkspace: (workspacePath) => this.goalCoordinator.wakeWorkspace(workspacePath),
+      getSessionSettings: (workspacePath, session) =>
+        this.getSessionSettings(workspacePath, session),
+      loadSessionModelRuntime: (workspacePath, preferredModelRouteId) =>
+        this.loadSessionModelRuntime(workspacePath, preferredModelRouteId),
+      pluginRuntimeSnapshotRegistry: this.pluginRuntimeSnapshotRegistry,
+      providerFactory: this.providerFactory,
+      picoHome: this.picoHome,
+      now: this.now,
+      publishWorkbarResource: (workspacePath, sessionId, resource, value) =>
+        this.publishWorkbarResource(workspacePath, sessionId, resource, value),
+      trackGoalEvaluation: (call) => {
+        this.goalEvaluationCalls.add(call);
+        void call.then(
+          () => this.goalEvaluationCalls.delete(call),
+          () => this.goalEvaluationCalls.delete(call),
+        );
+      },
     });
     this.reviewQueries = new DesktopReviewQueryService({
       publishChangeEvent: (topic, workspacePath, sessionId, runId, payload) =>
@@ -648,7 +673,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     this.goalCoordinator = new GoalContinuationCoordinator({
       withSession: (workspace, sessionId, work) => this.withGoalSession(workspace, sessionId, work),
       evaluate: (workspace, session, goal, execution, signal) =>
-        this.evaluateGoalForSession(workspace, session, goal, execution, signal),
+        this.goalRequests.evaluateGoalForSession(workspace, session, goal, execution, signal),
       admit: (workspace, sessionId, intent) =>
         this.admitGoalContinuation(workspace, sessionId, intent),
       dispatchUser: (workspace) => this.sessionQueue.consumeWorkspaceQueued(workspace),
@@ -1004,8 +1029,8 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         updateRuntimeSessionSettings: this.sessionSettings.updateRuntimeSessionSettings.bind(
           this.sessionSettings,
         ),
-        getGoal: this.getGoal.bind(this),
-        controlGoal: this.controlGoal.bind(this),
+        getGoal: this.goalRequests.getGoal.bind(this.goalRequests),
+        controlGoal: this.goalRequests.controlGoal.bind(this.goalRequests),
         sendSession: this.sendSession.bind(this),
         cancelRun: this.cancelRun.bind(this),
         withProviderDependencyLock: (operation, kind) =>
@@ -1890,82 +1915,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     });
   }
 
-  private async getGoal(workspacePath: string, sessionId: string): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(workspacePath, sessionId);
-    return this.withGoalSession(canonical, sessionId, async (session, manager) => {
-      await session.flushPersistence();
-      return { goal: toJsonValue(manager.snapshot()) };
-    });
-  }
-
-  private async controlGoal(params: RuntimeRequest<"goal.control">["params"]): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const snapshot = await this.sessionAdmission.withSessionAdmission(
-      canonical,
-      params.sessionId,
-      () =>
-        this.withGoalSession(canonical, params.sessionId, async (session, manager) => {
-          const current = manager.getCurrent();
-          if (
-            (current?.revision ?? 0) !== params.expectedRevision ||
-            (params.action !== "arm" && params.goalId !== current?.id)
-          )
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.CONFLICT,
-              "Goal 已变化，请刷新后重试",
-            );
-          try {
-            if (params.action === "arm") {
-              manager.create(
-                {
-                  condition: params.condition!,
-                  awaitingUserTurn: true,
-                  ...(params.maxIterations === undefined
-                    ? {}
-                    : { maxIterations: params.maxIterations }),
-                  ...(params.blockCap === undefined ? {} : { blockCap: params.blockCap }),
-                  ...(params.tokenBudget === undefined ? {} : { tokenBudget: params.tokenBudget }),
-                },
-                params.expectedRevision,
-              );
-            } else {
-              const accepted =
-                params.action === "pause"
-                  ? manager.pause(current!.id, "用户暂停了 Goal", params.expectedRevision)
-                  : params.action === "resume"
-                    ? manager.resume(current!.id, params.expectedRevision)
-                    : manager.clear(current!.id, params.expectedRevision);
-              if (!accepted)
-                throw new RuntimeProtocolError(
-                  RUNTIME_ERROR_CODES.CONFLICT,
-                  "当前 Goal 状态不支持该操作",
-                );
-            }
-          } catch (error) {
-            if (error instanceof RuntimeProtocolError) throw error;
-            throw new RuntimeProtocolError(
-              current &&
-                ![
-                  "achieved",
-                  "impossible",
-                  "stalled",
-                  "budget_limited",
-                  "max_iterations",
-                  "cleared",
-                ].includes(current.status)
-                ? RUNTIME_ERROR_CODES.CONFLICT
-                : RUNTIME_ERROR_CODES.INVALID_PARAMS,
-              errorMessage(error),
-            );
-          }
-          await session.flushPersistence();
-          return manager.snapshot();
-        }),
-    );
-    if (params.action === "resume") this.goalCoordinator.wakeWorkspace(canonical);
-    return { goal: toJsonValue(snapshot) };
-  }
-
   private publishGoalChanged(
     workspacePath: string,
     sessionId: string,
@@ -2010,92 +1959,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         this.publishTranscriptUpdate(workspacePath, sessionId, "reload");
       })
       .catch((error: unknown) => this.publishConversationFailure(workspacePath, error));
-  }
-
-  private async evaluateGoalForSession(
-    workspacePath: string,
-    session: Session,
-    goal: GoalState,
-    execution: GoalExecutionRef,
-    signal: AbortSignal,
-  ) {
-    const slice = await session.runtimeEventStore?.readGoalEvidenceRun(session.id, execution.runId);
-    if (!slice)
-      return { evaluatorFailed: true, reason: "当前 Run 执行证据不可用，请在最终修改后重新检查" };
-    const evidence = buildGoalEvidenceContext(
-      {
-        goalId: goal.id,
-        goalRevision: goal.revision,
-        generation: execution.generation,
-        sessionId: session.id,
-        runId: execution.runId,
-        turnId: execution.turnId,
-        invocationId: execution.invocationId,
-        runStartedEventId: execution.runStartedEventId,
-      },
-      slice,
-    );
-    const settings = await this.getSessionSettings(workspacePath, session);
-    const effective = await this.loadSessionModelRuntime(workspacePath, settings.modelRouteId);
-    const active = effective.router.providerConfig(settings.modelRouteId);
-    active.config.sessionId = session.id;
-    const pluginSnapshot = await this.pluginRuntimeSnapshotRegistry.get(workspacePath);
-    const activation = new PluginCapabilityActivationScope();
-    const ledger = new SqliteRuntimeControlStore({
-      storageRoot: resolvePicoPaths(workspacePath, { picoHome: this.picoHome }).workspace.root,
-      now: this.now,
-    });
-    let dispatched = false;
-    const cleanup = async () => {
-      ledger.close();
-      await activation.dispose();
-    };
-    try {
-      signal.throwIfAborted();
-      const raw = activatePluginProviderCapabilities(
-        pluginSnapshot,
-        this.pluginRuntimeSnapshotRegistry.capabilityRegistry,
-        this.providerFactory(active.provider, active.config),
-        activation,
-      );
-      const tracker = new CostTracker(
-        raw,
-        { provider: active.provider, model: active.config.model, baseUrl: active.config.baseURL },
-        undefined,
-        {
-          ledger,
-          recordRuntimeEvents: false,
-          contextFacts: requestContextForProvider(active.provider, active.config),
-          context: {
-            purpose: "goal_evaluation",
-            sessionId: session.id,
-            conversationId: session.conversationId,
-            goalId: goal.id,
-            runId: execution.runId,
-            turnId: execution.turnId,
-            workspacePath,
-          },
-          onAccountingChanged: (_record, revision) =>
-            this.publishWorkbarResource(workspacePath, session.id, "trace", { revision }),
-        },
-      );
-      const provider: LLMProvider = {
-        generate: (input, tools, options) => {
-          dispatched = true;
-          const physical = tracker.generate(input, tools, options);
-          const tracked = physical.finally(cleanup);
-          this.goalEvaluationCalls.add(tracked);
-          void tracked.then(
-            () => this.goalEvaluationCalls.delete(tracked),
-            () => this.goalEvaluationCalls.delete(tracked),
-          );
-          return tracked;
-        },
-      };
-      return await evaluateGoal(provider, goal.condition, { signal, evidence });
-    } finally {
-      if (!dispatched) await cleanup();
-    }
   }
 
   private async compactSession(workspacePath: string, sessionId: string): Promise<JsonValue> {
