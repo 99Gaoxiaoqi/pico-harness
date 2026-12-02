@@ -1,4 +1,3 @@
-import { requestContextForProvider } from "./runtime-assembly.js";
 import { getLatestContextRequest, readLastRequestAnchor } from "./session-context-composition.js";
 import { configuredSubagentParent } from "@pico/runtime/configured-subagent-session";
 import { DesktopProviderConfigService } from "./desktop-provider-config-service.js";
@@ -16,9 +15,7 @@ import {
   findCliSessionCatalogEntry,
   removeCliSessionFile,
 } from "@pico/storage/session-resolver";
-import { createContextBudget, estimateMessagesTokens } from "@pico/runtime/context-budget";
-import { FullCompactor } from "@pico/runtime/full-compactor";
-import { recordRuntimeCompactionCheckpoint } from "@pico/runtime/runtime-compaction-checkpoint";
+import { estimateMessagesTokens } from "@pico/runtime/context-budget";
 import { SkillLoader } from "./skill-catalog.js";
 import { findAgentProfile, loadAgentCatalog } from "./agent-catalog.js";
 import {
@@ -52,7 +49,6 @@ import {
 import { renderAgentDispatchPrompt } from "./prompt/agent-activation.js";
 import { renderSkillActivation } from "./prompt/skill-activation.js";
 import { initializeProjectEntrypoints } from "./config/project-initializer.js";
-import { CostTracker } from "./cost-tracker.js";
 import { logger } from "./logger.js";
 import { createProvider } from "./provider/factory.js";
 import type { ProviderKind } from "@pico/core";
@@ -62,7 +58,6 @@ import {
   type EffectiveModelRuntime,
 } from "./provider/effective-model-runtime.js";
 import { type CredentialVault } from "./provider/credential-vault.js";
-import { resolveProviderProfile } from "@pico/runtime";
 import { GoalManager } from "@pico/runtime/goal-manager";
 import type {
   PersistedGoalState as GoalState,
@@ -81,7 +76,6 @@ import {
   readExistingSqliteSessionEventSlice,
   SqliteRuntimeEventStore,
 } from "@pico/storage/sqlite/sqlite-runtime-event-store";
-import { SqliteRuntimeControlStore } from "@pico/storage/sqlite/sqlite-runtime-control-store";
 import { SqliteAgentGraphControlStore } from "@pico/storage/sqlite/agent-graph-control-store";
 import {
   SqliteSessionWorkbarRepository,
@@ -166,12 +160,11 @@ import {
 import type { WorkspaceStatusResult } from "@pico/protocol";
 import { DesktopAdminRequestService } from "./desktop-admin-request-service.js";
 import { DesktopGoalRequestService } from "./desktop-goal-request-service.js";
+import { DesktopCompactionService } from "./desktop-compaction-service.js";
 import { DesktopAutomationService } from "./desktop-automation-service.js";
 import { isDesktopTranscriptNotification } from "./desktop-transcript-persistence.js";
 import type { TranscriptEvent } from "@pico/transcript-replica/transcript-event-store";
 import { PluginRuntimeSnapshotRegistry } from "./plugins/plugin-runtime-snapshot-registry.js";
-import { PluginCapabilityActivationScope } from "./plugins/plugin-capability.js";
-import { activatePluginProviderCapabilities } from "./plugins/plugin-provider-activation.js";
 import { UserMcpConfigStore } from "./user-mcp-config-store.js";
 import {
   createDesktopMemoryRequestHandlers,
@@ -330,6 +323,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   private readonly reviewQueries: DesktopReviewQueryService;
   private readonly adminRequests: DesktopAdminRequestService;
   private readonly goalRequests: DesktopGoalRequestService;
+  private readonly compaction: DesktopCompactionService;
   private readonly transcriptSubscription: DesktopTranscriptSubscriptionService;
   private goalRecoveryPromise: Promise<void> = Promise.resolve();
   private resourceVersion = 0;
@@ -503,6 +497,24 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
           () => this.goalEvaluationCalls.delete(call),
         );
       },
+    });
+    this.compaction = new DesktopCompactionService({
+      requireIdleTrustedSession: (workspacePath, sessionId, action) =>
+        this.requireIdleTrustedSession(workspacePath, sessionId, action),
+      withSession: (workspacePath, sessionId, operation) =>
+        this.withSession(workspacePath, sessionId, operation),
+      getSessionSettings: (workspacePath, session) =>
+        this.getSessionSettings(workspacePath, session),
+      loadSessionModelRuntime: (workspacePath, preferredModelRouteId) =>
+        this.loadSessionModelRuntime(workspacePath, preferredModelRouteId),
+      pluginRuntimeSnapshotRegistry: this.pluginRuntimeSnapshotRegistry,
+      providerFactory: this.providerFactory,
+      picoHome: this.picoHome,
+      now: this.now,
+      requireSession: (workspacePath, sessionId) => this.requireSession(workspacePath, sessionId),
+      publishSession: (session) => this.publishSession(session),
+      publishTranscriptUpdate: (workspacePath, sessionId, mode) =>
+        this.publishTranscriptUpdate(workspacePath, sessionId, mode),
     });
     this.reviewQueries = new DesktopReviewQueryService({
       publishChangeEvent: (topic, workspacePath, sessionId, runId, payload) =>
@@ -1020,7 +1032,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         reorderQueuedInputs: this.sessionQueue.reorderQueuedInputs.bind(this.sessionQueue),
         moveQueuedInputToNext: this.sessionQueue.moveQueuedInputToNext.bind(this.sessionQueue),
         steerQueuedInput: this.sessionQueue.steerQueuedInput.bind(this.sessionQueue),
-        compactSession: this.compactSession.bind(this),
+        compactSession: this.compaction.compactSession.bind(this.compaction),
         getRuntimeSessionSettings: this.sessionSettings.getRuntimeSessionSettings.bind(
           this.sessionSettings,
         ),
@@ -1959,128 +1971,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         this.publishTranscriptUpdate(workspacePath, sessionId, "reload");
       })
       .catch((error: unknown) => this.publishConversationFailure(workspacePath, error));
-  }
-
-  private async compactSession(workspacePath: string, sessionId: string): Promise<JsonValue> {
-    const canonical = await this.requireIdleTrustedSession(workspacePath, sessionId, "压缩");
-    const result = await this.withSession(canonical, sessionId, async (session) => {
-      const settings = await this.getSessionSettings(canonical, session);
-      const effective = await this.loadSessionModelRuntime(canonical, settings.modelRouteId);
-      const active = effective.router.providerConfig(settings.modelRouteId);
-      active.config.sessionId = session.id;
-      const pluginSnapshot = await this.pluginRuntimeSnapshotRegistry.get(canonical);
-      const pluginActivationScope = new PluginCapabilityActivationScope();
-      let ledger: SqliteRuntimeControlStore | undefined;
-      let compactResult:
-        | { readonly beforeMessageCount: number; readonly afterMessageCount: number }
-        | undefined;
-      let operationError: unknown;
-      try {
-        const rawProvider = activatePluginProviderCapabilities(
-          pluginSnapshot,
-          this.pluginRuntimeSnapshotRegistry.capabilityRegistry,
-          this.providerFactory(active.provider, active.config),
-          pluginActivationScope,
-        );
-        ledger = new SqliteRuntimeControlStore({
-          storageRoot: resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root,
-          now: this.now,
-        });
-        const runtimeCapability = session.runtimeEventCapability;
-        if (!runtimeCapability) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.CONFLICT,
-            "当前会话没有 durable RuntimeEvent store，无法压缩",
-          );
-        }
-        await RuntimeRun.reconcileIncompleteRuns({
-          capability: runtimeCapability,
-        });
-        await RuntimeRun.repairSessionProjection(session, {
-          capability: runtimeCapability,
-        });
-        const provider = new CostTracker(
-          rawProvider,
-          {
-            provider: active.provider,
-            model: active.config.model,
-            baseUrl: active.config.baseURL,
-          },
-          session,
-          {
-            ledger,
-            contextFacts: requestContextForProvider(active.provider, active.config),
-            context: {
-              purpose: "compaction",
-              sessionId: session.id,
-              conversationId: session.conversationId,
-            },
-          },
-        );
-        const profile = resolveProviderProfile(active.provider, active.config.model);
-        const budget = createContextBudget(profile);
-        const runtimeRun = await RuntimeRun.start({
-          capability: runtimeCapability,
-          agentSwarmAuthorization: "none",
-        });
-        const checkpoint = await runtimeRun.run(async () => {
-          const result = await recordRuntimeCompactionCheckpoint({
-            logger,
-            session,
-            runtimeRun,
-            compactor: new FullCompactor({ provider, logger }),
-            request: {
-              protocol: active.provider,
-              inputBudgetTokens: budget.inputBudgetTokens,
-              phase: "standalone",
-              targetRetainedTokens: 0,
-              trigger: "manual",
-            },
-          });
-          if (!result) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.CONFLICT,
-              "当前会话没有可安全压缩的历史边界，或摘要模型未返回有效结果",
-            );
-          }
-          return result;
-        });
-        compactResult = {
-          beforeMessageCount: checkpoint.beforeMessageCount,
-          afterMessageCount: checkpoint.afterMessageCount,
-        };
-      } catch (error) {
-        operationError = error;
-      }
-      const cleanupFailures: unknown[] = [];
-      try {
-        ledger?.close();
-      } catch (error) {
-        cleanupFailures.push(error);
-      }
-      try {
-        await pluginActivationScope.dispose();
-      } catch (error) {
-        cleanupFailures.push(error);
-      }
-      if (operationError !== undefined && cleanupFailures.length > 0) {
-        throw new AggregateError(
-          [operationError, ...cleanupFailures],
-          "Desktop compaction and cleanup failed",
-          { cause: operationError },
-        );
-      }
-      if (operationError !== undefined) throw operationError;
-      if (cleanupFailures.length > 0) {
-        throw new AggregateError(cleanupFailures, "Desktop compaction cleanup failed");
-      }
-      if (!compactResult) throw new Error("Desktop compaction completed without a result");
-      return compactResult;
-    });
-    const session = await this.requireSession(canonical, sessionId);
-    this.publishSession(session);
-    this.publishTranscriptUpdate(canonical, sessionId, "truncate");
-    return { session, compacted: true, ...result };
   }
 
   private async sendSession(params: {
