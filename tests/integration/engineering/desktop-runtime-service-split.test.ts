@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import test from "node:test";
+
+/**
+ * GOV-25 phase 1：DesktopRuntimeService 只保留路由/生命周期/能力检查与 Run
+ * 执行核心；Session 目录、队列、会话设置、transcript subscription 与
+ * approval/plan/prompt 响应归各自域模块所有。
+ *
+ * 旧实现把上述方法体放在 god service 内（5,948 行）；回涨或把方法体搬回
+ * service 时此测试失败。
+ */
+
+const repositoryRoot = resolve(import.meta.dirname, "../../..");
+const hostSource = resolve(repositoryRoot, "packages/pico-host/src");
+const servicePath = resolve(hostSource, "desktop-runtime-service.ts");
+const SERVICE_LINE_BUDGET = 4_800;
+
+test("desktop-runtime-service 保持拆分后的行数预算", async () => {
+  const source = await readFile(servicePath, "utf8");
+  const lineCount = source.split(/\r?\n/u).length;
+  assert.ok(
+    lineCount <= SERVICE_LINE_BUDGET,
+    `desktop-runtime-service 现有 ${lineCount} 行，超过预算 ${SERVICE_LINE_BUDGET}；请把新增域方法下沉到 desktop-session-* / desktop-transcript-* 模块`,
+  );
+});
+
+test("service 不再承载已迁出的域方法实现", async () => {
+  const source = await readFile(servicePath, "utf8");
+  for (const method of [
+    "listSessions",
+    "getSession",
+    "createSession",
+    "setSessionArchived",
+    "setSessionPinned",
+    "deleteSession",
+    "renameSession",
+    "forkSession",
+    "updateQueuedInput",
+    "removeQueuedInput",
+    "reorderQueuedInputs",
+    "moveQueuedInputToNext",
+    "steerQueuedInput",
+    "getRuntimeSessionSettings",
+    "updateRuntimeSessionSettings",
+    "persistRuntimeNotification",
+    "querySessionTasks",
+    "commandSessionTasks",
+    "querySessionResearch",
+    "querySessionArtifacts",
+    "commandSessionArtifacts",
+    "querySessionExecutionSummary",
+    "querySessionExecution",
+    "querySessionTrace",
+    "querySessionGraph",
+    "stopSessionGraph",
+    "retrySessionGraphWake",
+  ]) {
+    assert.doesNotMatch(
+      source,
+      new RegExp(`private (async )?${method}\\(`, "u"),
+      `${method} 应由域模块实现，service 只转发`,
+    );
+  }
+  assert.doesNotMatch(source, /"approval\.respond":/u);
+  assert.doesNotMatch(source, /"plan\.respond":/u);
+  assert.doesNotMatch(source, /"prompt\.respond":/u);
+});
+
+test("service 组合域模块，域模块导出对应实现", async () => {
+  const source = await readFile(servicePath, "utf8");
+  for (const composition of [
+    "new DesktopSessionCatalogService",
+    "new DesktopSessionQueueService",
+    "new DesktopSessionSettingsService",
+    "new DesktopWorkbarQueryService",
+    "new DesktopTranscriptSubscriptionService",
+    "createDesktopInteractionRequestHandlers",
+  ]) {
+    assert.match(source, new RegExp(composition.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "u"));
+  }
+
+  const modules: [string, RegExp][] = [
+    ["desktop-session-catalog-service.ts", /export class DesktopSessionCatalogService/u],
+    ["desktop-session-queue-service.ts", /export class DesktopSessionQueueService/u],
+    ["desktop-session-settings-service.ts", /export class DesktopSessionSettingsService/u],
+    ["desktop-workbar-query-service.ts", /export class DesktopWorkbarQueryService/u],
+    [
+      "desktop-transcript-subscription-service.ts",
+      /export class DesktopTranscriptSubscriptionService/u,
+    ],
+    [
+      "desktop-interaction-request-handlers.ts",
+      /export function createDesktopInteractionRequestHandlers/u,
+    ],
+  ];
+  for (const [file, pattern] of modules) {
+    const moduleSource = await readFile(resolve(hostSource, file), "utf8");
+    assert.match(moduleSource, pattern, `${file} 应导出域实现`);
+  }
+});

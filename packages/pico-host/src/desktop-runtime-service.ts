@@ -1,12 +1,6 @@
 import { requestContextForProvider } from "./runtime-assembly.js";
 import { getLatestContextRequest, readLastRequestAnchor } from "./session-context-composition.js";
-import { querySessionExecution, querySessionExecutionSummary } from "./session-execution-query.js";
-import { projectDeepResearchProgress } from "@pico/core/deep-research";
-import { SqliteDeepResearchStore } from "@pico/storage";
-import {
-  configuredSubagentParent,
-  readConfiguredSubagentAdmission,
-} from "@pico/runtime/configured-subagent-session";
+import { configuredSubagentParent } from "@pico/runtime/configured-subagent-session";
 import { DesktopProviderConfigService } from "./desktop-provider-config-service.js";
 import { toJsonValue, requireJsonRecord, requireText, isJsonRecord } from "./index.js";
 import { errorMessage, isNodeCode } from "@pico/core/errors";
@@ -24,18 +18,13 @@ import { listRewindPointSummaries } from "./file-history.js";
 import {
   createCliSessionId,
   findCliSessionCatalogEntry,
-  listCliSessionCatalogEntries,
   removeCliSessionFile,
 } from "@pico/storage/session-resolver";
 import { createContextBudget, estimateMessagesTokens } from "@pico/runtime/context-budget";
 import { FullCompactor } from "@pico/runtime/full-compactor";
 import { recordRuntimeCompactionCheckpoint } from "@pico/runtime/runtime-compaction-checkpoint";
 import { SkillLoader } from "./skill-catalog.js";
-import { createSqliteAgentGraphRuntimeEventQueryPort } from "./product-agent-graph-query-service.js";
-import { AgentGraphReadOnlyQueryService } from "@pico/runtime";
 import { findAgentProfile, loadAgentCatalog } from "./agent-catalog.js";
-import { globalSessionPermissionGrants } from "./session-permissions.js";
-import { globalDurableClientCapabilityGrants } from "./client-capability-grants.js";
 import {
   managedProcessLauncher,
   WindowsTaskNetworkAuthority,
@@ -53,16 +42,9 @@ import { resolveSessionInputAttachments } from "./session-input-attachments.js";
 import { canonicalResourceName, type PersistedSessionSettings } from "@pico/core";
 import {
   getOrCreateSessionSettings,
-  migrateSessionModelRoute,
-  sessionReasoningCandidates,
-  setSessionCollaborationMode,
-  setSessionOrchestrationMode,
-  setSessionPermissionMode,
   setSessionSideConversation,
-  setSessionThinkingEffort,
   setSessionTitle,
   addSessionAdditionalDirectory,
-  type SessionSettings,
 } from "./config/session-settings.js";
 import { loadPicoProjectConfig } from "./config/pico-config.js";
 import type { EffectiveConfigResolver } from "./config/effective-config.js";
@@ -79,7 +61,7 @@ import { logger } from "./logger.js";
 import { summarizeCacheEffectiveness } from "@pico/runtime/cache-effectiveness";
 import { createProvider } from "./provider/factory.js";
 import type { ProviderKind } from "@pico/core";
-import { type ModelRoute, type ModelRouter } from "./provider/model-router.js";
+import { type ModelRouter } from "./provider/model-router.js";
 import {
   loadEffectiveModelRuntime,
   type EffectiveModelRuntime,
@@ -106,7 +88,6 @@ import { resolvePicoHome, resolvePicoPaths } from "@pico/storage/pico-paths";
 import {
   readExistingSqliteSessionEventSlice,
   SqliteRuntimeEventStore,
-  type SqliteSessionCatalogEntry,
 } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 import { SqliteRuntimeControlStore } from "@pico/storage/sqlite/sqlite-runtime-control-store";
 import { SqliteAgentGraphControlStore } from "@pico/storage/sqlite/agent-graph-control-store";
@@ -148,8 +129,6 @@ import {
   type RuntimeSkillReference,
   type RuntimeInputAttachment,
   type RuntimeRequest,
-  type RuntimeQueuedInput,
-  type RuntimeRun as RuntimeRunRecord,
   type RuntimeSession,
   type RuntimeUserDefaults,
   type RuntimeUserInput,
@@ -160,10 +139,7 @@ import type {
   RuntimeNotificationCursor,
   ShutdownOwnershipFence,
 } from "./local-runtime-service.js";
-import type {
-  DesktopConversationStateStoreLike,
-  DesktopQueuedInput,
-} from "./desktop-conversation-state.js";
+import type { DesktopConversationStateStoreLike } from "./desktop-conversation-state.js";
 import { SqliteDesktopConversationStateStore } from "./sqlite-desktop-conversation-state-store.js";
 import type { PlanControlPort } from "./plan-control-port.js";
 import { PlanCoordinator } from "@pico/runtime/plan-coordinator";
@@ -195,7 +171,6 @@ function unavailableWorkspaceStatus(workspacePath: string): WorkspaceStatusResul
   };
 }
 import { WorkspaceRegistrationStore } from "./workspace-registration.js";
-import { agentGraphLaunchStateFromWorkspaceRun } from "./agent-graph-launch-state.js";
 import {
   WorkspaceRuntimeService,
   workspaceStatusResult,
@@ -209,15 +184,8 @@ import {
   projectDesktopCheckpoint,
   type DesktopCheckpointProjection,
 } from "./desktop-review.js";
-import {
-  ingestDesktopRuntimeNotification,
-  isDesktopRunBoundaryNotification,
-  isDesktopTranscriptNotification,
-} from "./desktop-transcript-persistence.js";
-import {
-  projectTranscriptEvents,
-  type TranscriptEvent,
-} from "@pico/transcript-replica/transcript-event-store";
+import { isDesktopTranscriptNotification } from "./desktop-transcript-persistence.js";
+import type { TranscriptEvent } from "@pico/transcript-replica/transcript-event-store";
 import { PluginRuntimeSnapshotRegistry } from "./plugins/plugin-runtime-snapshot-registry.js";
 import { PluginCapabilityActivationScope } from "./plugins/plugin-capability.js";
 import { activatePluginProviderCapabilities } from "./plugins/plugin-provider-activation.js";
@@ -240,8 +208,6 @@ import {
 import { WorkbarGitReviewError } from "./workbar-git-review.js";
 import { SideChatAuthority, SideChatNoSettledTurnError } from "./side-chat-authority.js";
 import { DesktopAtomicMemoryService } from "./desktop-atomic-memory-service.js";
-import { sessionMemoryLane } from "@pico/runtime/atomic-memory/session-lane";
-import { memorySessionKey } from "@pico/core/atomic-memory-runtime-contracts";
 import type { ImagePart } from "@pico/core";
 import { readRuntimeModelHistorySnapshot } from "@pico/runtime/session-runtime-read-model";
 import { createSessionHookRuntime } from "./hooks/runtime.js";
@@ -253,6 +219,24 @@ import {
 import { ClientCapabilityCommandBroker } from "./client-capability-command-broker.js";
 import { loadDesktopClientToken } from "./desktop-client-token.js";
 import { DesktopRewindService } from "./desktop-rewind-service.js";
+import {
+  createDesktopInteractionRequestHandlers,
+  type DesktopRuntimeInteractions,
+} from "./desktop-interaction-request-handlers.js";
+import { SessionAdmissionScheduler } from "./desktop-session-admission.js";
+import { DesktopSessionQueueService } from "./desktop-session-queue-service.js";
+import { DesktopSessionSettingsService } from "./desktop-session-settings-service.js";
+import {
+  resolveRequestedModelRoute,
+  validateRequestedSessionSettings,
+  validateRequestedThinkingEffort,
+} from "./desktop-session-settings-service.js";
+import { DesktopTranscriptSubscriptionService } from "./desktop-transcript-subscription-service.js";
+import type { DesktopSessionContinuityMetadata } from "./desktop-transcript-subscription-service.js";
+import { DesktopSessionCatalogService } from "./desktop-session-catalog-service.js";
+import { revokeDurableSessionGrants } from "./desktop-session-catalog-service.js";
+import { DesktopWorkbarQueryService } from "./desktop-workbar-query-service.js";
+import { sessionPayload } from "./desktop-session-payload.js";
 
 const UNSUPPORTED_DESKTOP_METHODS: ReadonlySet<string> = new Set([
   "approval.respond",
@@ -312,37 +296,6 @@ export interface DesktopRuntimeServiceOptions {
   ) => Promise<boolean>;
 }
 
-export interface DesktopRuntimeInteractions {
-  respondApproval(input: {
-    readonly workspacePath: string;
-    readonly approvalId: string;
-    readonly runId?: string;
-    readonly sessionId?: string;
-    readonly decision: "allow_once" | "allow_session" | "deny";
-    readonly reason?: string;
-    readonly idempotencyKey?: string;
-  }):
-    | { readonly accepted: boolean; readonly alreadyResolved: boolean }
-    | Promise<{ readonly accepted: boolean; readonly alreadyResolved: boolean }>;
-  respondPrompt(input: {
-    readonly workspacePath: string;
-    readonly promptId: string;
-    readonly runId?: string;
-    readonly sessionId?: string;
-    readonly answer: JsonValue;
-    readonly idempotencyKey?: string;
-  }):
-    | { readonly accepted: boolean; readonly alreadyResolved: boolean }
-    | Promise<{ readonly accepted: boolean; readonly alreadyResolved: boolean }>;
-  cancelPrompt(input: {
-    readonly workspacePath: string;
-    readonly promptId: string;
-    readonly runId?: string;
-    readonly sessionId?: string;
-    readonly reason?: string;
-  }): { readonly cancelled: boolean } | Promise<{ readonly cancelled: boolean }>;
-}
-
 /**
  * Desktop control-plane adapter. It composes existing CLI/daemon persistence instead
  * of creating a renderer-owned cache or a second Agent runtime.
@@ -389,11 +342,12 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   private transcriptPersistenceTail: Promise<void> = Promise.resolve();
   private lifecycleState: "open" | "closing" | "closed" = "open";
   private closePromise?: Promise<void>;
-  private readonly sessionAdmissionTails = new Map<string, Promise<void>>();
-  private readonly acceptedQueueSteers = new Map<
-    string,
-    { requestFingerprint: string; result: JsonObject }
-  >();
+  private readonly sessionAdmission: SessionAdmissionScheduler;
+  private readonly sessionCatalog: DesktopSessionCatalogService;
+  private readonly sessionQueue: DesktopSessionQueueService;
+  private readonly sessionSettings: DesktopSessionSettingsService;
+  private readonly workbarQueries: DesktopWorkbarQueryService;
+  private readonly transcriptSubscription: DesktopTranscriptSubscriptionService;
   private goalRecoveryPromise: Promise<void> = Promise.resolve();
   private resourceVersion = 0;
   private readonly browserAgentBroker: BrowserAgentCommandBroker;
@@ -526,13 +480,145 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       onNotificationError: (error) =>
         logger.warn({ err: error }, "Subagent presets committed but refresh notification failed"),
     });
+    this.sessionAdmission = new SessionAdmissionScheduler();
+    this.sessionCatalog = new DesktopSessionCatalogService({
+      picoHome: this.picoHome,
+      now: this.now,
+      createSessionId: this.createSessionId,
+      resolveWorkspaceTopLevel: (workspacePath) =>
+        this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath),
+      requireSession: (workspacePath, sessionId) => this.requireSession(workspacePath, sessionId),
+      requireIdleTrustedSession: (workspacePath, sessionId, operation) =>
+        this.requireIdleTrustedSession(workspacePath, sessionId, operation),
+      withSession: (workspacePath, sessionId, operation) =>
+        this.withSession(workspacePath, sessionId, operation),
+      withWorkspaceSessionStore: (workspacePath, write) =>
+        this.withWorkspaceSessionStore(workspacePath, write),
+      initializeSessionSettings: (workspacePath, session, modelRouteId) =>
+        this.initializeSessionSettings(workspacePath, session, modelRouteId),
+      getSessionSettings: (workspacePath, session) =>
+        this.getSessionSettings(workspacePath, session),
+      getForkSourceSettings: (workspacePath, session) =>
+        this.getForkSourceSettings(workspacePath, session),
+      agentGraphStore: (workspacePath) => this.agentGraphStore(workspacePath),
+      sideChatAuthority: (workspacePath, context) => this.sideChatAuthority(workspacePath, context),
+      terminalService: this.terminalService,
+      workbarRepository: (workspacePath) => this.workbarRepository(workspacePath),
+      conversationStateStore: this.conversationStateStore,
+      browserAgentBroker: this.browserAgentBroker,
+      clientCapabilityBroker: this.clientCapabilityBroker,
+      ...(this.options.retireAgentGraphRootSession
+        ? { retireAgentGraphRootSession: this.options.retireAgentGraphRootSession }
+        : {}),
+      publishSession: (session) => this.publishSession(session),
+      publishTranscriptUpdate: (workspacePath, sessionId) =>
+        this.publishTranscriptUpdate(workspacePath, sessionId, "reload"),
+      revokeWindowsTaskNetwork: (sessionId) => this.revokeWindowsTaskNetwork(sessionId),
+    });
+    this.workbarQueries = new DesktopWorkbarQueryService({
+      picoHome: this.picoHome,
+      now: this.now,
+      requireTrustedSession: (workspacePath, sessionId) =>
+        this.requireTrustedSession(workspacePath, sessionId),
+      workbarRepository: (workspacePath) => this.workbarRepository(workspacePath),
+      withWorkbarErrors: (operation) => this.withWorkbarErrors(operation),
+      publishWorkbarResource: (workspacePath, sessionId, resource, value) =>
+        this.publishWorkbarResource(workspacePath, sessionId, resource, value),
+      peekWorkspaceRun: (workspacePath, runId) =>
+        this.options.runtimeService.peekWorkspaceRun(workspacePath, runId),
+      ensureWorkspaceRuntime: async (workspacePath) => {
+        await this.options.runtimeService.getWorkspaceRuntime(workspacePath);
+      },
+      getAgentGraphApplicationService: (workspacePath) =>
+        this.options.runtimeService.getWorkspaceAgentGraphApplicationService(workspacePath),
+      ...(this.options.stopAgentGraph ? { stopAgentGraph: this.options.stopAgentGraph } : {}),
+    });
+    this.sessionSettings = new DesktopSessionSettingsService({
+      picoHome: this.picoHome,
+      now: this.now,
+      requireTrustedSession: (workspacePath, sessionId) =>
+        this.requireTrustedSession(workspacePath, sessionId),
+      requireIdleTrustedSession: (workspacePath, sessionId, operation) =>
+        this.requireIdleTrustedSession(workspacePath, sessionId, operation),
+      withSession: (workspacePath, sessionId, operation) =>
+        this.withSession(workspacePath, sessionId, operation),
+      withPinnedSession: (workspacePath, sessionId, operation) =>
+        this.withPinnedSession(workspacePath, sessionId, operation),
+      getSessionSettings: (workspacePath, session, options) =>
+        this.getSessionSettings(workspacePath, session, options),
+      getSessionModelRouter: (workspacePath, preferredModelRouteId) =>
+        this.getSessionModelRouter(workspacePath, preferredModelRouteId),
+      revokeWindowsTaskNetwork: (sessionId) => this.revokeWindowsTaskNetwork(sessionId),
+      invalidateCapabilitySession: (sessionId, reason) =>
+        this.clientCapabilityBroker.invalidateSession(sessionId, reason),
+      revokeSessionGrants: (sessionId, workspacePath) =>
+        revokeDurableSessionGrants(sessionId, workspacePath, this.picoHome),
+      publishSettingsUpdated: (workspacePath, sessionId, settings) =>
+        this.publish(
+          createRuntimeNotification({
+            topic: "session.settingsUpdated",
+            scope: { workspacePath, sessionId },
+            resourceVersion: this.nextResourceVersion(),
+            at: this.now(),
+            payload: { sessionId, settings },
+          }),
+        ),
+    });
+    this.sessionQueue = new DesktopSessionQueueService({
+      conversationStateStore: this.conversationStateStore,
+      admission: this.sessionAdmission,
+      isOpen: () => this.lifecycleState === "open",
+      requireTrustedSession: (workspacePath, sessionId) =>
+        this.requireTrustedSession(workspacePath, sessionId),
+      normalizeUserInput: normalizeRuntimeUserInput,
+      validateUserInput: async (workspacePath, input, sessionId) => {
+        await this.resolveRuntimeUserInput(workspacePath, input, sessionId);
+      },
+      findActiveSessionRun: (workspacePath, sessionId) =>
+        this.findActiveSessionRun(workspacePath, sessionId),
+      findActiveWorkspaceRun: (workspacePath) => this.findActiveWorkspaceRun(workspacePath),
+      startSessionRun: (workspacePath, sessionId, input, identity) =>
+        this.startSessionRun(workspacePath, sessionId, input, undefined, identity),
+      steerRun: (workspacePath, runId, message) =>
+        this.options.runtimeService.handle(
+          createRuntimeRequest("run.steer", { workspacePath, runId, message }),
+        ),
+      publishTranscriptUpdate: (workspacePath, sessionId) =>
+        this.publishTranscriptUpdate(workspacePath, sessionId, "reload"),
+      listSessions: (workspacePath) => this.sessionCatalog.listSessions(workspacePath),
+      isGoalSettling: (workspacePath, sessionId) =>
+        this.goalCoordinator.isSettling(workspacePath, sessionId),
+      runStartKey: desktopRunStartIdempotencyKey,
+    });
+    this.transcriptSubscription = new DesktopTranscriptSubscriptionService({
+      resolveWorkspaceTopLevel: (workspacePath) =>
+        this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath),
+      ...(this.options.reconcilePlanControl
+        ? { reconcilePlanControl: this.options.reconcilePlanControl }
+        : {}),
+      requireSession: (workspacePath, sessionId) => this.requireSession(workspacePath, sessionId),
+      findActiveSessionRun: (workspacePath, sessionId) =>
+        this.findActiveSessionRun(workspacePath, sessionId),
+      listQueued: (workspacePath, sessionId) =>
+        this.conversationStateStore.listQueued(workspacePath, sessionId),
+      listPlanReviewRunIntents: (workspacePath, sessionId) =>
+        this.options.runtimeService.listPlanReviewRunIntents(workspacePath, sessionId),
+      getWorkspaceRun: (workspacePath, runId) =>
+        this.options.runtimeService.getWorkspaceRun(workspacePath, runId),
+      withPinnedSession: (workspacePath, sessionId, operation) =>
+        this.withPinnedSession(workspacePath, sessionId, operation),
+      isInternalAgentGraphRun: (workspacePath, rootSessionId, runId) =>
+        this.isInternalAgentGraphRun(workspacePath, rootSessionId, runId),
+      publishTranscriptUpdate: (workspacePath, sessionId) =>
+        this.publishTranscriptUpdate(workspacePath, sessionId, "reload"),
+    });
     this.goalCoordinator = new GoalContinuationCoordinator({
       withSession: (workspace, sessionId, work) => this.withGoalSession(workspace, sessionId, work),
       evaluate: (workspace, session, goal, execution, signal) =>
         this.evaluateGoalForSession(workspace, session, goal, execution, signal),
       admit: (workspace, sessionId, intent) =>
         this.admitGoalContinuation(workspace, sessionId, intent),
-      dispatchUser: (workspace) => this.consumeWorkspaceQueued(workspace),
+      dispatchUser: (workspace) => this.sessionQueue.consumeWorkspaceQueued(workspace),
       getRun: async (workspace, runId) => {
         const run = await this.options.runtimeService.getWorkspaceRun(workspace, runId);
         return run ? goalRunCompletion(run as unknown as JsonObject) : undefined;
@@ -547,8 +633,8 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
 
       if (isDesktopTranscriptNotification(event.topic)) {
         this.transcriptPersistenceTail = this.transcriptPersistenceTail.then(
-          () => this.persistRuntimeNotification(event),
-          () => this.persistRuntimeNotification(event),
+          () => this.transcriptSubscription.persistRuntimeNotification(event),
+          () => this.transcriptSubscription.persistRuntimeNotification(event),
         );
         void this.transcriptPersistenceTail.catch((error: unknown) =>
           this.publishConversationFailure(event.scope.workspacePath, error),
@@ -676,11 +762,15 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       switch (request.method) {
         case "session.delete": {
           const params = parseRuntimeParams("session.delete", request.params);
-          return this.deleteSession(params.workspacePath, params.sessionId, context);
+          return this.sessionCatalog.deleteSession(params.workspacePath, params.sessionId, context);
         }
         case "session.list": {
           const params = parseRuntimeParams("session.list", request.params);
-          return this.listSessions(params.workspacePath, params.includeArchived, context);
+          return this.sessionCatalog.listSessions(
+            params.workspacePath,
+            params.includeArchived,
+            context,
+          );
         }
         case "sideChat.close":
           return this.closeSideChat(parseRuntimeParams("sideChat.close", request.params), context);
@@ -794,50 +884,11 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       "hooks.manage": (request) => this.manageHooks(request.params),
       "operations.manage": (request) => this.manageOperations(request.params),
       "plugin.manage": (request) => this.managePlugins(request.params),
-      "approval.respond": async (request) => {
-        if (!this.options.interactions) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.METHOD_NOT_FOUND,
-            `${request.method} 尚未连接可验证的 Runtime 能力，本次请求未执行`,
-          );
-        }
-        const result = await this.options.interactions.respondApproval(request.params);
-        this.goalCoordinator.wakeWorkspace(request.params.workspacePath);
-        return result;
-      },
-      "plan.respond": async (request) => {
-        if (!this.options.planControl) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.METHOD_NOT_FOUND,
-            `${request.method} 尚未连接持久化 PlanControlPort，本次请求未执行`,
-          );
-        }
-        const result = await this.options.planControl.respond(request.params);
-        this.goalCoordinator.wakeWorkspace(request.params.workspacePath);
-        return {
-          accepted: result.accepted,
-          projection: toJsonValue(result.projection),
-          ...(result.run ? { run: toJsonValue(result.run) } : {}),
-        };
-      },
-      "prompt.respond": (request) => {
-        if (!this.options.interactions) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.METHOD_NOT_FOUND,
-            `${request.method} 尚未连接可验证的 Runtime 能力，本次请求未执行`,
-          );
-        }
-        return this.options.interactions.respondPrompt(request.params);
-      },
-      "prompt.cancel": (request) => {
-        if (!this.options.interactions) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.METHOD_NOT_FOUND,
-            `${request.method} 尚未连接可验证的 Runtime 能力，本次请求未执行`,
-          );
-        }
-        return this.options.interactions.cancelPrompt(request.params);
-      },
+      ...createDesktopInteractionRequestHandlers({
+        ...(this.options.interactions ? { interactions: this.options.interactions } : {}),
+        ...(this.options.planControl ? { planControl: this.options.planControl } : {}),
+        wakeWorkspace: (workspacePath) => this.goalCoordinator.wakeWorkspace(workspacePath),
+      }),
       ...createDesktopProviderRequestHandlers({
         getUserConfig: this.providerConfig.getUserConfig.bind(this.providerConfig),
         updateUserConfig: this.providerConfig.updateUserConfig.bind(this.providerConfig),
@@ -893,25 +944,29 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         trustStatus: this.trustStatus.bind(this),
         setTrust: this.setTrust.bind(this),
         unregisterWorkspace: this.unregisterWorkspace.bind(this),
-        listSessions: this.listSessions.bind(this),
-        getSession: this.getSession.bind(this),
-        createSession: this.createSession.bind(this),
-        setSessionArchived: this.setSessionArchived.bind(this),
-        setSessionPinned: this.setSessionPinned.bind(this),
-        deleteSession: this.deleteSession.bind(this),
-        renameSession: this.renameSession.bind(this),
-        forkSession: this.forkSession.bind(this),
+        listSessions: this.sessionCatalog.listSessions.bind(this.sessionCatalog),
+        getSession: this.sessionCatalog.getSession.bind(this.sessionCatalog),
+        createSession: this.sessionCatalog.createSession.bind(this.sessionCatalog),
+        setSessionArchived: this.sessionCatalog.setSessionArchived.bind(this.sessionCatalog),
+        setSessionPinned: this.sessionCatalog.setSessionPinned.bind(this.sessionCatalog),
+        deleteSession: this.sessionCatalog.deleteSession.bind(this.sessionCatalog),
+        renameSession: this.sessionCatalog.renameSession.bind(this.sessionCatalog),
+        forkSession: this.sessionCatalog.forkSession.bind(this.sessionCatalog),
         reviseSession: this.reviseSession.bind(this),
-        updateQueuedInput: this.updateQueuedInput.bind(this),
-        removeQueuedInput: this.removeQueuedInput.bind(this),
-        reorderQueuedInputs: this.reorderQueuedInputs.bind(this),
-        moveQueuedInputToNext: this.moveQueuedInputToNext.bind(this),
-        steerQueuedInput: this.steerQueuedInput.bind(this),
+        updateQueuedInput: this.sessionQueue.updateQueuedInput.bind(this.sessionQueue),
+        removeQueuedInput: this.sessionQueue.removeQueuedInput.bind(this.sessionQueue),
+        reorderQueuedInputs: this.sessionQueue.reorderQueuedInputs.bind(this.sessionQueue),
+        moveQueuedInputToNext: this.sessionQueue.moveQueuedInputToNext.bind(this.sessionQueue),
+        steerQueuedInput: this.sessionQueue.steerQueuedInput.bind(this.sessionQueue),
         compactSession: this.compactSession.bind(this),
-        getRuntimeSessionSettings: this.getRuntimeSessionSettings.bind(this),
+        getRuntimeSessionSettings: this.sessionSettings.getRuntimeSessionSettings.bind(
+          this.sessionSettings,
+        ),
         getSessionContextReport: this.getSessionContextReport.bind(this),
         addSessionDirectory: this.addSessionDirectory.bind(this),
-        updateRuntimeSessionSettings: this.updateRuntimeSessionSettings.bind(this),
+        updateRuntimeSessionSettings: this.sessionSettings.updateRuntimeSessionSettings.bind(
+          this.sessionSettings,
+        ),
         getGoal: this.getGoal.bind(this),
         controlGoal: this.controlGoal.bind(this),
         sendSession: this.sendSession.bind(this),
@@ -921,17 +976,29 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         runStart: (request) => this.options.runtimeService.handle(request),
       }),
       ...createDesktopWorkbarRequestHandlers({
-        "session.research.query": this.querySessionResearch.bind(this),
-        "session.tasks.query": this.querySessionTasks.bind(this),
-        "session.tasks.command": this.commandSessionTasks.bind(this),
-        "session.artifacts.query": this.querySessionArtifacts.bind(this),
-        "session.artifacts.command": this.commandSessionArtifacts.bind(this),
-        "session.trace.query": this.querySessionTrace.bind(this),
-        "session.execution.query": this.querySessionExecution.bind(this),
-        "session.execution.summary": this.querySessionExecutionSummary.bind(this),
-        "session.graph.query": this.querySessionGraph.bind(this),
-        "session.graph.retryWake": this.retrySessionGraphWake.bind(this),
-        "session.graph.stop": this.stopSessionGraph.bind(this),
+        "session.research.query": this.workbarQueries.querySessionResearch.bind(
+          this.workbarQueries,
+        ),
+        "session.tasks.query": this.workbarQueries.querySessionTasks.bind(this.workbarQueries),
+        "session.tasks.command": this.workbarQueries.commandSessionTasks.bind(this.workbarQueries),
+        "session.artifacts.query": this.workbarQueries.querySessionArtifacts.bind(
+          this.workbarQueries,
+        ),
+        "session.artifacts.command": this.workbarQueries.commandSessionArtifacts.bind(
+          this.workbarQueries,
+        ),
+        "session.trace.query": this.workbarQueries.querySessionTrace.bind(this.workbarQueries),
+        "session.execution.query": this.workbarQueries.querySessionExecution.bind(
+          this.workbarQueries,
+        ),
+        "session.execution.summary": this.workbarQueries.querySessionExecutionSummary.bind(
+          this.workbarQueries,
+        ),
+        "session.graph.query": this.workbarQueries.querySessionGraph.bind(this.workbarQueries),
+        "session.graph.retryWake": this.workbarQueries.retrySessionGraphWake.bind(
+          this.workbarQueries,
+        ),
+        "session.graph.stop": this.workbarQueries.stopSessionGraph.bind(this.workbarQueries),
       }),
       ...createDesktopMemoryRequestHandlers({
         queryExperienceUses: (params) =>
@@ -1103,7 +1170,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       .update(params.sourceSessionId)
       .digest("hex")
       .slice(0, 32)}`;
-    return this.withSessionAdmission(workspacePath, sessionId, async () => {
+    return this.sessionAdmission.withSessionAdmission(workspacePath, sessionId, async () => {
       const existing = await findCliSessionCatalogEntry(workspacePath, sessionId, {
         picoHome: this.picoHome,
       });
@@ -1162,62 +1229,11 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   }
 
   /** Metadata half of the atomic Runtime Host session subscription snapshot. */
-  async readSessionContinuityMetadata(
+  readSessionContinuityMetadata(
     workspacePath: string,
     sessionId: string,
-  ): Promise<{
-    readonly session: RuntimeSession;
-    readonly queuedInputs: readonly RuntimeQueuedInput[];
-    readonly activeRun?: RuntimeRunRecord;
-    readonly planIntents?: readonly {
-      readonly runId: string;
-      readonly operationId: string;
-      readonly controlEpoch: string;
-      readonly planId: string;
-      readonly revision: number;
-      readonly action: "execute" | "continue_editing" | "resume_execution" | "replan_execution";
-      readonly runStatus?: RuntimeRunRecord["status"];
-    }[];
-  }> {
-    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
-    await this.options.reconcilePlanControl?.(canonical, sessionId);
-    // The subscription reads a fixed durable watermark. Pending desktop entries
-    // publish their own advance when committed; waiting for the writer queue here
-    // can wait for an entire running Session (and block the live subscription lane).
-    const session = (await this.requireSession(canonical, sessionId)) as unknown as RuntimeSession;
-    const activeRun = (await this.findActiveSessionRun(canonical, sessionId)) as
-      | RuntimeRunRecord
-      | undefined;
-    const queuedInputs = (await this.conversationStateStore.listQueued(canonical, sessionId)).map(
-      (input) => ({
-        queueId: input.queueId,
-        sessionId: input.sessionId,
-        input: input.input,
-        createdAt: input.createdAt,
-      }),
-    );
-    const planIntents = await Promise.all(
-      (await this.options.runtimeService.listPlanReviewRunIntents(canonical, sessionId)).map(
-        async (intent) => {
-          const run = await this.options.runtimeService.getWorkspaceRun(canonical, intent.runId);
-          return {
-            runId: intent.runId,
-            operationId: intent.input.operationId,
-            controlEpoch: intent.input.controlEpoch,
-            planId: intent.input.planId,
-            revision: intent.input.revision,
-            action: intent.input.action,
-            ...(run ? { runStatus: run.status } : {}),
-          };
-        },
-      ),
-    );
-    return {
-      session,
-      queuedInputs,
-      ...(activeRun ? { activeRun } : {}),
-      ...(planIntents.length ? { planIntents } : {}),
-    };
+  ): Promise<DesktopSessionContinuityMetadata> {
+    return this.transcriptSubscription.readSessionContinuityMetadata(workspacePath, sessionId);
   }
 
   beginDrain(): void {
@@ -1258,7 +1274,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     await attempt(() => this.goalCoordinator.close());
     await Promise.allSettled([...this.goalEvaluationCalls]);
     await Promise.allSettled([...this.pendingSends.values()].map(({ promise }) => promise));
-    await Promise.allSettled([...this.sessionAdmissionTails.values()]);
+    await Promise.allSettled([...this.sessionAdmission.pendingTails()]);
     await Promise.allSettled([...this.inFlightHandles]);
     // Workspace shutdown emits the terminal boundary for every active foreground Run.
     // Keep the projection subscriber and RuntimeStore alive until those events are projected.
@@ -1476,122 +1492,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     return { workspacePath: canonical, trusted };
   }
 
-  private async listSessions(
-    workspacePath: string,
-    includeArchived = false,
-    context?: TerminalClientContext,
-  ): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
-    const sideChats = this.sideChatAuthority(canonical, context);
-    if (!isRemoteTerminalContext(context)) await sideChats.recover();
-    const hiddenSessionIds = new Set(sideChats.list().map((lease) => lease.targetSessionId));
-    for (const childSessionId of this.agentGraphStore(canonical).listOperatorSessionIds()) {
-      hiddenSessionIds.add(childSessionId);
-    }
-    // 归档/置顶已并入 sessions 表(catalog 投影行),desktop session-state.json 退役。
-    const entries = await listCliSessionCatalogEntries(canonical, { picoHome: this.picoHome });
-    await this.withWorkspaceSessionStore(canonical, async (store) => {
-      for (const entry of entries) {
-        if (await readConfiguredSubagentAdmission(store, entry.summary.id))
-          hiddenSessionIds.add(entry.summary.id);
-      }
-    });
-    const sessions = entries
-      .filter(
-        (entry) =>
-          !hiddenSessionIds.has(entry.summary.id) && (includeArchived || !entry.isArchived),
-      )
-      .map((entry) => sessionPayload(entry));
-    return { sessions };
-  }
-
-  private async getSession(workspacePath: string, sessionId: string): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
-    return { session: await this.requireSession(canonical, sessionId) };
-  }
-
-  private async createSession(
-    workspacePath: string,
-    title?: string,
-    sessionId = createCliSessionId(),
-    modelRouteId?: string,
-  ): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
-    const session = new Session(sessionId, canonical, {
-      persistence: true,
-      picoHome: this.picoHome,
-      runtimePort: createEngineRuntimePort(),
-    });
-    try {
-      await session.recover();
-      const settings = await this.initializeSessionSettings(canonical, session, modelRouteId);
-      if (title !== undefined) {
-        const result = setSessionTitle(settings, requireText(title, "title"));
-        if (!result.ok) {
-          throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.INVALID_PARAMS, result.message);
-        }
-      }
-      // recover() 已初始化 durable manifest；Usage 只由 model.call.settled 持久化。
-      await session.flushPersistence();
-    } finally {
-      await session.close();
-    }
-    const created = await this.requireSession(canonical, sessionId);
-    this.publishSession(created);
-    return { session: created };
-  }
-
-  private async setSessionArchived(
-    workspacePath: string,
-    sessionId: string,
-    archived: boolean,
-  ): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
-    await this.requireSession(canonical, sessionId);
-    await sessionMemoryLane.run(
-      this.memoryLaneKey(canonical, sessionId),
-      "foreground",
-      async () => {
-        if (archived) await this.revokeWindowsTaskNetwork(sessionId);
-        await this.withWorkspaceSessionStore(canonical, (store) =>
-          store.setSessionArchived(sessionId, archived, this.now),
-        );
-      },
-    );
-    if (archived) {
-      this.browserAgentBroker.invalidateSession(sessionId, "浏览器 Session 已归档");
-      this.clientCapabilityBroker.invalidateSession(sessionId, "Desktop 能力 Session 已归档");
-      globalSessionPermissionGrants.clear(sessionId, canonical, this.picoHome);
-      await globalDurableClientCapabilityGrants.revokeSession(
-        sessionId,
-        resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root,
-      );
-    }
-    const session = await this.requireSession(canonical, sessionId);
-    this.publishSession(session);
-    return { session };
-  }
-
-  private async setSessionPinned(
-    workspacePath: string,
-    sessionId: string,
-    pinned: boolean,
-  ): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
-    await this.requireSession(canonical, sessionId);
-    await this.withWorkspaceSessionStore(canonical, (store) =>
-      store.setSessionPinned(sessionId, pinned, this.now),
-    );
-    const session = await this.requireSession(canonical, sessionId);
-    this.publishSession(session);
-    return { session };
-  }
-
-  private memoryLaneKey(workspacePath: string, sessionId: string): string {
-    const paths = resolvePicoPaths(workspacePath, { picoHome: this.picoHome });
-    return `${this.picoHome}:${memorySessionKey(paths.workspace.id, sessionId)}`;
-  }
-
   private async revokeWindowsTaskNetwork(sessionId: string): Promise<void> {
     if (process.platform !== "win32") return;
     const controlRoot = windowsTaskNetworkControlRoot(this.picoHome, sessionId);
@@ -1605,139 +1505,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     await managedProcessLauncher.terminateWindowsNetworkProcesses(controlRoot);
     await authority.revoke();
     managedProcessLauncher.unblockWindowsNetworkTask(controlRoot);
-  }
-
-  private async deleteSession(
-    workspacePath: string,
-    sessionId: string,
-    context?: TerminalClientContext,
-  ): Promise<JsonValue> {
-    const canonical = await this.requireIdleTrustedSession(workspacePath, sessionId, "删除");
-    const sideChats = this.sideChatAuthority(canonical, context);
-    // Recovery can remove unrelated stale side conversations. Remote requests cannot trigger it.
-    if (!isRemoteTerminalContext(context)) await sideChats.recover();
-    const leases = sideChats.list();
-    const targets = new Set([sessionId]);
-    for (const target of targets) {
-      for (const lease of leases) {
-        if (lease.sourceSessionId === target) targets.add(lease.targetSessionId);
-      }
-    }
-    return this.terminalService.withSessionCleanup(canonical, [...targets], context, async () => {
-      await this.revokeWindowsTaskNetwork(sessionId);
-      await this.options.retireAgentGraphRootSession?.(
-        canonical,
-        sessionId,
-        "Root Session deleted",
-      );
-      const childLeases = [...targets]
-        .filter((target) => target !== sessionId)
-        .reverse()
-        .flatMap((target) => leases.filter((lease) => lease.targetSessionId === target));
-      for (const lease of childLeases) {
-        this.browserAgentBroker.invalidateSession(lease.targetSessionId);
-        this.clientCapabilityBroker.invalidateSession(lease.targetSessionId);
-        await sideChats.cleanup(lease.targetSessionId);
-      }
-      if (leases.some((lease) => lease.targetSessionId === sessionId)) {
-        this.browserAgentBroker.invalidateSession(sessionId);
-        this.clientCapabilityBroker.invalidateSession(sessionId);
-        await sideChats.cleanup(sessionId);
-        return { sessionId, deleted: true };
-      }
-      this.browserAgentBroker.invalidateSession(sessionId);
-      this.clientCapabilityBroker.invalidateSession(sessionId);
-      globalSessionPermissionGrants.clear(sessionId, canonical, this.picoHome);
-      await globalDurableClientCapabilityGrants.revokeSession(
-        sessionId,
-        resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root,
-      );
-      await this.terminalService.stopSession({ workspacePath: canonical, sessionId }, context);
-      await sessionMemoryLane.run(
-        this.memoryLaneKey(canonical, sessionId),
-        "foreground",
-        async () => {
-          const managed = globalSessionManager.delete(sessionId, canonical, {
-            picoHome: this.picoHome,
-          });
-          await managed?.close();
-          await Promise.all([
-            removeCliSessionFile(canonical, sessionId, { picoHome: this.picoHome }),
-            this.conversationStateStore.clearQueued(canonical, sessionId),
-          ]);
-          this.workbarRepository(canonical).purgeOrphanArtifactBlobs();
-        },
-      );
-      return {
-        sessionId,
-        deleted: true,
-        ...(childLeases.length > 0
-          ? { closedSessionIds: childLeases.map((lease) => lease.targetSessionId) }
-          : {}),
-      };
-    });
-  }
-
-  private async renameSession(
-    workspacePath: string,
-    sessionId: string,
-    title: string,
-  ): Promise<JsonValue> {
-    const canonical = await this.requireIdleTrustedSession(workspacePath, sessionId, "重命名");
-    const normalizedTitle = requireText(title, "title");
-    await this.withSession(canonical, sessionId, async (session) => {
-      const settings = await this.getSessionSettings(canonical, session);
-      const result = setSessionTitle(settings, normalizedTitle);
-      if (!result.ok) {
-        throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.INVALID_PARAMS, result.message);
-      }
-      await session.flushPersistence();
-    });
-    const session = await this.requireSession(canonical, sessionId);
-    this.publishSession(session);
-    return { session };
-  }
-
-  private async forkSession(workspacePath: string, sessionId: string): Promise<JsonValue> {
-    const canonical = await this.requireIdleTrustedSession(workspacePath, sessionId, "分叉");
-    const sourceLease = await globalSessionManager.getOrCreatePinned(sessionId, canonical, {
-      persistence: true,
-      picoHome: this.picoHome,
-      runtimePort: createEngineRuntimePort(),
-    });
-    const targetSessionId = this.createSessionId();
-    try {
-      await this.getForkSourceSettings(canonical, sourceLease.session);
-      await sourceLease.session.flushPersistence();
-      const forkService = new SessionForkService({
-        workDir: canonical,
-        picoHome: this.picoHome,
-        runtimePort: createSessionForkRuntimePort(),
-      });
-      try {
-        await forkService.fork({ sourceSessionId: sessionId, targetSessionId });
-      } finally {
-        forkService.close();
-      }
-    } finally {
-      sourceLease.release();
-    }
-    try {
-      this.workbarRepository(canonical).forkSessionData(sessionId, targetSessionId);
-    } catch (error) {
-      await removeCliSessionFile(canonical, targetSessionId, { picoHome: this.picoHome }).catch(
-        () => undefined,
-      );
-      throw error;
-    }
-    // Fork creates a new sessionId; the source session's Memory Sources and Facts
-    // remain valid (source RuntimeEvents unchanged). The target session starts with
-    // no Memory Sources of its own — extraction will create new Sources as the
-    // target session accumulates completed turns. No lifecycle Job is needed.
-    const session = await this.requireSession(canonical, targetSessionId);
-    this.publishSession(session);
-    this.publishTranscriptUpdate(canonical, targetSessionId, "reload");
-    return { session, sourceSessionId: sessionId };
   }
 
   private async reviseSession(
@@ -1781,7 +1548,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     }
 
     const targetSessionId = claim.targetSessionId;
-    const trustedPath = await this.withWorkspaceAdmission(canonical, async () => {
+    const trustedPath = await this.sessionAdmission.withWorkspaceAdmission(canonical, async () => {
       const idlePath = await this.requireIdleTrustedSession(
         canonical,
         sourceSessionId,
@@ -1980,180 +1747,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     });
   }
 
-  private async getRuntimeSessionSettings(
-    workspacePath: string,
-    sessionId: string,
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(workspacePath, sessionId);
-    return this.withPinnedSession(canonical, sessionId, async (session) => {
-      const settings = await this.getSessionSettings(canonical, session, { persist: false });
-      const router = await this.getSessionModelRouter(canonical, settings.modelRouteId);
-      return { settings: runtimeSessionSettings(settings, router) };
-    });
-  }
-
-  private async updateRuntimeSessionSettings(params: {
-    readonly workspacePath: string;
-    readonly sessionId: string;
-    readonly modelRouteId?: string;
-    readonly collaborationMode?: string;
-    readonly orchestrationMode?: string;
-    readonly permissionMode?: string;
-    readonly thinkingEffort?: string;
-  }): Promise<JsonValue> {
-    validateRequestedSessionSettings(params);
-    const requestedCollaborationMode = params.collaborationMode;
-    const requestedPermissionMode = params.permissionMode;
-    const requestedOrchestrationMode = params.orchestrationMode;
-
-    const canonical = await this.requireIdleTrustedSession(
-      params.workspacePath,
-      params.sessionId,
-      "修改会话设置",
-    );
-    const settings = await this.withSession(canonical, params.sessionId, async (session) => {
-      const current = await this.getSessionSettings(canonical, session);
-      if (
-        (requestedCollaborationMode ?? current.collaborationMode) === "research" &&
-        (requestedOrchestrationMode ?? current.orchestrationMode) !== "default"
-      ) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "研究模式只支持只读线性研究，请先关闭 Graph/Swarm。",
-        );
-      }
-      const permissionModeChanging =
-        requestedPermissionMode !== undefined && requestedPermissionMode !== current.permissionMode;
-      // A new authority epoch must not inherit process-local approvals from an
-      // earlier one. In particular, a network grant from before Full Access
-      // must not reappear when the durable boundary becomes managed again.
-      const revokeSessionGrants =
-        (permissionModeChanging &&
-          (current.permissionMode === "full-access" ||
-            requestedPermissionMode === "full-access" ||
-            (current.permissionMode === "auto" && requestedPermissionMode === "ask"))) ||
-        (requestedCollaborationMode !== undefined &&
-          requestedCollaborationMode !== current.collaborationMode &&
-          requestedCollaborationMode !== "agent");
-      const orchestrationModeChanging =
-        requestedOrchestrationMode !== undefined &&
-        requestedOrchestrationMode !== current.orchestrationMode &&
-        current.orchestrationMode !== "default";
-      if (permissionModeChanging || orchestrationModeChanging) {
-        const graphStore = new SqliteAgentGraphControlStore({
-          storageRoot: resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root,
-          now: this.now,
-        });
-        try {
-          const openGraph = graphStore.getOpenRootEpoch(params.sessionId);
-          if (permissionModeChanging) {
-            const hasOperatorAuthority = graphStore
-              .listGraphs()
-              .some((graph) =>
-                graphStore
-                  .listOperatorProvisions(graph.graphId)
-                  .some(
-                    (provision) =>
-                      provision.state !== "stopped" &&
-                      (graph.rootSessionId === params.sessionId ||
-                        provision.childSessionId === params.sessionId),
-                  ),
-              );
-            if (openGraph || hasOperatorAuthority) {
-              throw new RuntimeProtocolError(
-                RUNTIME_ERROR_CODES.CONFLICT,
-                "当前 Graph 周期或 Operator 权限仍未结束，请先结束 Graph 调度后再切换权限模式",
-              );
-            }
-          }
-          if (orchestrationModeChanging && openGraph) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.CONFLICT,
-              "当前 Graph 周期仍未结束，请先让根 Agent 完成调度后再切换为线性模式",
-            );
-          }
-        } finally {
-          graphStore.close();
-        }
-      }
-      if (
-        requestedCollaborationMode !== undefined &&
-        requestedCollaborationMode !== "plan" &&
-        current.collaborationMode === "plan" &&
-        session.runtimeEventStore
-      ) {
-        const projection = await new PlanCoordinator(session.runtimeEventStore, {
-          sessionId: params.sessionId,
-          invocationId: "desktop:settings",
-          runId: "desktop:settings",
-          turnId: "desktop:settings",
-        }).project();
-        if (projection.pendingProposal) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.CONFLICT,
-            "当前计划仍待审批，请先确认“拒绝并退出”以记录放弃事实",
-          );
-        }
-      }
-      const router = await this.getSessionModelRouter(
-        canonical,
-        params.modelRouteId ?? current.modelRouteId,
-      );
-      const selectedRoute = resolveRequestedModelRoute(router, params.modelRouteId);
-      if (params.thinkingEffort !== undefined) {
-        validateRequestedThinkingEffort(
-          selectedRoute ?? resolveCurrentModelRoute(router, current),
-          params.thinkingEffort,
-        );
-      }
-
-      if (revokeSessionGrants) await this.revokeWindowsTaskNetwork(params.sessionId);
-
-      if (selectedRoute) migrateSessionModelRoute(current, selectedRoute);
-      if (requestedCollaborationMode) {
-        const result = setSessionCollaborationMode(current, requestedCollaborationMode);
-        if (!result.ok) throw invalidSessionSetting(result.message);
-      }
-      if (requestedOrchestrationMode) {
-        const result = setSessionOrchestrationMode(
-          current,
-          requestedOrchestrationMode as "default" | "graph" | "swarm",
-        );
-        if (!result.ok) throw invalidSessionSetting(result.message);
-      }
-      if (requestedPermissionMode) {
-        const result = setSessionPermissionMode(current, requestedPermissionMode);
-        if (!result.ok) throw invalidSessionSetting(result.message);
-      }
-      if (params.thinkingEffort !== undefined) {
-        const result = setSessionThinkingEffort(current, params.thinkingEffort, router);
-        if (!result.ok) throw invalidSessionSetting(result.message);
-      }
-      await session.flushPersistence();
-      if (revokeSessionGrants) {
-        globalSessionPermissionGrants.clear(params.sessionId, canonical, this.picoHome);
-        await globalDurableClientCapabilityGrants.revokeSession(
-          params.sessionId,
-          resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root,
-        );
-      }
-      return runtimeSessionSettings(current, router);
-    });
-    if (requestedPermissionMode || requestedCollaborationMode) {
-      this.clientCapabilityBroker.invalidateSession(params.sessionId, "任务权限模式已变化");
-    }
-    this.publish(
-      createRuntimeNotification({
-        topic: "session.settingsUpdated",
-        scope: { workspacePath: canonical, sessionId: params.sessionId },
-        resourceVersion: this.nextResourceVersion(),
-        at: this.now(),
-        payload: { sessionId: params.sessionId, settings },
-      }),
-    );
-    return { settings };
-  }
-
   private async addSessionDirectory(
     workspacePath: string,
     sessionId: string,
@@ -2248,408 +1841,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     });
   }
 
-  private async querySessionTasks(
-    params: RuntimeRequest<"session.tasks.query">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    return this.withWorkbarErrors(() =>
-      toJsonValue(
-        this.workbarRepository(canonical).queryTasks({
-          sessionId: params.sessionId,
-          ...(params.taskId ? { taskId: params.taskId } : {}),
-          ...(params.cursor ? { cursor: params.cursor } : {}),
-          ...(params.limit !== undefined ? { limit: params.limit } : {}),
-          ...(params.revision !== undefined ? { revision: params.revision } : {}),
-        }),
-      ),
-    );
-  }
-
-  private async commandSessionTasks(
-    params: RuntimeRequest<"session.tasks.command">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const result = this.withWorkbarErrors(() => {
-      const repository = this.workbarRepository(canonical);
-      if (params.action === "create") {
-        if (!params.title || params.detail === null) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.INVALID_PARAMS,
-            "task create 需要 title，detail 不能为 null",
-          );
-        }
-        return repository.createTask({
-          sessionId: params.sessionId,
-          title: params.title,
-          ...(params.detail ? { detail: params.detail } : {}),
-          expectedRevision: params.expectedRevision,
-          idempotencyKey: params.idempotencyKey,
-          ...(params.taskId ? { taskId: params.taskId } : {}),
-        });
-      }
-      if (
-        !params.taskId ||
-        (params.title === undefined && params.detail === undefined && params.status === undefined)
-      ) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.INVALID_PARAMS,
-          "task update 需要 taskId 和至少一个更新字段",
-        );
-      }
-      return repository.updateTask({
-        sessionId: params.sessionId,
-        taskId: params.taskId,
-        expectedRevision: params.expectedRevision,
-        idempotencyKey: params.idempotencyKey,
-        ...(params.title !== undefined ? { title: params.title } : {}),
-        ...(params.detail !== undefined ? { detail: params.detail } : {}),
-        ...(params.status !== undefined ? { status: params.status } : {}),
-      });
-    });
-    this.publishWorkbarResource(canonical, params.sessionId, "tasks", {
-      revision: result.revision,
-    });
-    return toJsonValue(result);
-  }
-
-  private async querySessionResearch(
-    params: RuntimeRequest<"session.research.query">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const store = new SqliteDeepResearchStore({
-      storageRoot: resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root,
-    });
-    const run = store.read(params.sessionId);
-    return toJsonValue({ run: run ? projectDeepResearchProgress(run) : null });
-  }
-
-  private async querySessionArtifacts(
-    params: RuntimeRequest<"session.artifacts.query">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    return this.withWorkbarErrors(() => {
-      const repository = this.workbarRepository(canonical);
-      if (params.action === "read_chunk") {
-        if (!params.artifactId) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.INVALID_PARAMS,
-            "read_chunk 需要 artifactId",
-          );
-        }
-        return toJsonValue(
-          repository.readArtifactChunk({
-            sessionId: params.sessionId,
-            artifactId: params.artifactId,
-            ...(params.offsetBytes !== undefined ? { offsetBytes: params.offsetBytes } : {}),
-            ...(params.limitBytes !== undefined ? { limitBytes: params.limitBytes } : {}),
-          }),
-        );
-      }
-      if (params.action === "get" && !params.artifactId) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.INVALID_PARAMS,
-          "artifact get 需要 artifactId",
-        );
-      }
-      return toJsonValue(
-        repository.queryArtifacts({
-          sessionId: params.sessionId,
-          ...(params.artifactId ? { artifactId: params.artifactId } : {}),
-          ...(params.cursor ? { cursor: params.cursor } : {}),
-          ...(params.limit !== undefined ? { limit: params.limit } : {}),
-          ...(params.revision !== undefined ? { revision: params.revision } : {}),
-        }),
-      );
-    });
-  }
-
-  private async commandSessionArtifacts(
-    params: RuntimeRequest<"session.artifacts.command">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const repository = this.workbarRepository(canonical);
-    const requiredRevision = (): number => {
-      if (params.expectedRevision === undefined) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.INVALID_PARAMS,
-          `${params.action} 需要 expectedRevision`,
-        );
-      }
-      return params.expectedRevision;
-    };
-    const requiredKey = (): string => {
-      if (!params.idempotencyKey) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.INVALID_PARAMS,
-          `${params.action} 需要 idempotencyKey`,
-        );
-      }
-      return params.idempotencyKey;
-    };
-    const result = this.withWorkbarErrors(() => {
-      switch (params.action) {
-        case "begin":
-          if (!params.title || !params.mimeType) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.INVALID_PARAMS,
-              "begin 需要 title 和 mimeType",
-            );
-          }
-          return repository.beginArtifact({
-            sessionId: params.sessionId,
-            title: params.title,
-            mimeType: params.mimeType,
-            expectedRevision: requiredRevision(),
-            idempotencyKey: requiredKey(),
-            ...(params.artifactId ? { artifactId: params.artifactId } : {}),
-          });
-        case "append":
-          if (!params.ingestId || params.offsetBytes === undefined || !params.contentBase64) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.INVALID_PARAMS,
-              "append 需要 ingestId、offsetBytes 和 contentBase64",
-            );
-          }
-          return repository.appendArtifactChunk({
-            sessionId: params.sessionId,
-            ingestId: params.ingestId,
-            offsetBytes: params.offsetBytes,
-            content: decodeCanonicalBase64(params.contentBase64),
-          });
-        case "commit":
-          if (!params.ingestId) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.INVALID_PARAMS,
-              "commit 需要 ingestId",
-            );
-          }
-          return repository.commitArtifact({
-            sessionId: params.sessionId,
-            ingestId: params.ingestId,
-            expectedRevision: requiredRevision(),
-            idempotencyKey: requiredKey(),
-            ...(params.expectedDigest ? { expectedDigest: params.expectedDigest } : {}),
-            ...(params.expectedSizeBytes !== undefined
-              ? { expectedSizeBytes: params.expectedSizeBytes }
-              : {}),
-          });
-        case "abort":
-          if (!params.ingestId) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.INVALID_PARAMS,
-              "abort 需要 ingestId",
-            );
-          }
-          return repository.abortArtifact({
-            sessionId: params.sessionId,
-            ingestId: params.ingestId,
-          });
-        case "delete":
-          if (!params.artifactId) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.INVALID_PARAMS,
-              "delete 需要 artifactId",
-            );
-          }
-          return repository.deleteArtifact({
-            sessionId: params.sessionId,
-            artifactId: params.artifactId,
-            expectedRevision: requiredRevision(),
-            idempotencyKey: requiredKey(),
-          });
-      }
-    });
-    if ("revision" in result) {
-      this.publishWorkbarResource(
-        canonical,
-        params.sessionId,
-        "artifacts",
-        typeof result.revision === "number" ? { revision: result.revision } : {},
-      );
-    }
-    return toJsonValue(result);
-  }
-
-  private async querySessionExecutionSummary(
-    params: RuntimeRequest<"session.execution.summary">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const storageRoot = resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root;
-    return this.withWorkbarErrors(() =>
-      toJsonValue(querySessionExecutionSummary(storageRoot, { sessionId: params.sessionId })),
-    );
-  }
-
-  private async querySessionExecution(
-    params: RuntimeRequest<"session.execution.query">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const paths = resolvePicoPaths(canonical, { picoHome: this.picoHome });
-    return this.withWorkbarErrors(() => {
-      const page = querySessionExecution(
-        paths.workspace.root,
-        {
-          sessionId: params.sessionId,
-          ...(params.cursor === undefined ? {} : { cursor: params.cursor }),
-          ...(params.runId === undefined ? {} : { runId: params.runId }),
-        },
-        {
-          memoryDatabasePath: join(this.picoHome, "memory.sqlite"),
-          workspaceKey: paths.workspace.id,
-        },
-      );
-      if (params.learningVersion === 2 || params.learningVersion === 3) return toJsonValue(page);
-      // Old trace decoders cannot represent the new provenance enum. Omit only its detail.
-      return toJsonValue({
-        ...page,
-        runs: page.runs.map((run) => ({
-          ...run,
-          steps: run.steps.map((step) => {
-            if (!step.memory?.trace.selected.some((item) => item.source === "reviewed-reference"))
-              return step;
-            const { memory: _unsupported, ...legacy } = step;
-            return { ...legacy, truncated: true };
-          }),
-        })),
-      });
-    });
-  }
-
-  private async querySessionTrace(
-    params: RuntimeRequest<"session.trace.query">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    return this.withWorkbarErrors(() =>
-      toJsonValue(
-        this.workbarRepository(canonical).queryTrace({
-          sessionId: params.sessionId,
-          ...(params.throughSequence !== undefined
-            ? { throughSequence: params.throughSequence }
-            : {}),
-          ...(params.afterSequence !== undefined ? { afterSequence: params.afterSequence } : {}),
-          ...(params.limit !== undefined ? { limit: params.limit } : {}),
-        }),
-      ),
-    );
-  }
-
-  private async querySessionGraph(
-    params: RuntimeRequest<"session.graph.query">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const storageRoot = resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root;
-    const store = new SqliteAgentGraphControlStore({
-      storageRoot,
-      now: this.now,
-    });
-    const runtimeStore = new SqliteRuntimeEventStore({ warningLogger: logger, storageRoot });
-    try {
-      const query = new AgentGraphReadOnlyQueryService(store);
-      const result = query.query({
-        rootSessionId: params.sessionId,
-        action: params.action,
-        ...(params.graphId === undefined ? {} : { graphId: params.graphId }),
-        ...(params.cursor === undefined ? {} : { cursor: params.cursor }),
-        ...(params.limit === undefined ? {} : { limit: params.limit }),
-      });
-      if (params.action !== "get" || !params.graphId) return toJsonValue(result);
-      return toJsonValue({
-        ...requireJsonRecord(result, "Graph detail"),
-        ...(await query.queryRuntimeFacts(
-          params.graphId,
-          createSqliteAgentGraphRuntimeEventQueryPort(runtimeStore),
-          {
-            inspect: async ({ sessionId, runId }) =>
-              agentGraphLaunchStateFromWorkspaceRun(
-                await this.options.runtimeService.peekWorkspaceRun(canonical, runId),
-                sessionId,
-              ),
-          },
-        )),
-      });
-    } catch (error) {
-      throw new RuntimeProtocolError(
-        error instanceof Error && /does not belong/u.test(error.message)
-          ? RUNTIME_ERROR_CODES.NOT_FOUND
-          : RUNTIME_ERROR_CODES.INVALID_PARAMS,
-        error instanceof Error ? error.message : String(error),
-      );
-    } finally {
-      runtimeStore.close();
-      store.close();
-    }
-  }
-
-  private async stopSessionGraph(
-    params: RuntimeRequest<"session.graph.stop">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const store = new SqliteAgentGraphControlStore({
-      storageRoot: resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root,
-      now: this.now,
-    });
-    let graph;
-    try {
-      graph = store.getGraph(params.graphId);
-      if (!graph || graph.rootSessionId !== params.sessionId) {
-        throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.NOT_FOUND, "Graph 不属于当前任务");
-      }
-    } finally {
-      store.close();
-    }
-    if (!this.options.stopAgentGraph) {
-      throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.CONFLICT, "Graph 停止服务尚未就绪");
-    }
-    await this.options.runtimeService.getWorkspaceRuntime(canonical);
-    return {
-      stopped: await this.options.stopAgentGraph(canonical, params.sessionId, {
-        graphId: graph.graphId,
-        epoch: graph.epoch,
-      }),
-    };
-  }
-
-  private async retrySessionGraphWake(
-    params: RuntimeRequest<"session.graph.retryWake">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const storageRoot = resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root;
-    const store = new SqliteAgentGraphControlStore({ storageRoot, now: this.now });
-    try {
-      const graph = store.getGraph(params.graphId);
-      const wake = store.getSupervisorWake(params.wakeId);
-      if (
-        !graph ||
-        graph.rootSessionId !== params.sessionId ||
-        !wake ||
-        wake.graphId !== graph.graphId
-      ) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.NOT_FOUND,
-          "Graph 或根唤醒不存在，或不属于当前 Session",
-        );
-      }
-      if (graph.phase !== "open") {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "Graph 已完成，不能重试根唤醒",
-        );
-      }
-    } finally {
-      store.close();
-    }
-    await this.options.runtimeService.getWorkspaceRuntime(canonical);
-    const application =
-      await this.options.runtimeService.getWorkspaceAgentGraphApplicationService(canonical);
-    if (!application) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.CONFLICT,
-        "Graph Supervisor 尚未就绪，无法重试根唤醒",
-      );
-    }
-    return toJsonValue({ retried: await application.retryRootWake(params.wakeId) });
-  }
-
   private async withGoalSession<T>(
     workspacePath: string,
     sessionId: string,
@@ -2672,61 +1863,67 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
 
   private async controlGoal(params: RuntimeRequest<"goal.control">["params"]): Promise<JsonValue> {
     const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const snapshot = await this.withSessionAdmission(canonical, params.sessionId, () =>
-      this.withGoalSession(canonical, params.sessionId, async (session, manager) => {
-        const current = manager.getCurrent();
-        if (
-          (current?.revision ?? 0) !== params.expectedRevision ||
-          (params.action !== "arm" && params.goalId !== current?.id)
-        )
-          throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.CONFLICT, "Goal 已变化，请刷新后重试");
-        try {
-          if (params.action === "arm") {
-            manager.create(
-              {
-                condition: params.condition!,
-                awaitingUserTurn: true,
-                ...(params.maxIterations === undefined
-                  ? {}
-                  : { maxIterations: params.maxIterations }),
-                ...(params.blockCap === undefined ? {} : { blockCap: params.blockCap }),
-                ...(params.tokenBudget === undefined ? {} : { tokenBudget: params.tokenBudget }),
-              },
-              params.expectedRevision,
+    const snapshot = await this.sessionAdmission.withSessionAdmission(
+      canonical,
+      params.sessionId,
+      () =>
+        this.withGoalSession(canonical, params.sessionId, async (session, manager) => {
+          const current = manager.getCurrent();
+          if (
+            (current?.revision ?? 0) !== params.expectedRevision ||
+            (params.action !== "arm" && params.goalId !== current?.id)
+          )
+            throw new RuntimeProtocolError(
+              RUNTIME_ERROR_CODES.CONFLICT,
+              "Goal 已变化，请刷新后重试",
             );
-          } else {
-            const accepted =
-              params.action === "pause"
-                ? manager.pause(current!.id, "用户暂停了 Goal", params.expectedRevision)
-                : params.action === "resume"
-                  ? manager.resume(current!.id, params.expectedRevision)
-                  : manager.clear(current!.id, params.expectedRevision);
-            if (!accepted)
-              throw new RuntimeProtocolError(
-                RUNTIME_ERROR_CODES.CONFLICT,
-                "当前 Goal 状态不支持该操作",
+          try {
+            if (params.action === "arm") {
+              manager.create(
+                {
+                  condition: params.condition!,
+                  awaitingUserTurn: true,
+                  ...(params.maxIterations === undefined
+                    ? {}
+                    : { maxIterations: params.maxIterations }),
+                  ...(params.blockCap === undefined ? {} : { blockCap: params.blockCap }),
+                  ...(params.tokenBudget === undefined ? {} : { tokenBudget: params.tokenBudget }),
+                },
+                params.expectedRevision,
               );
+            } else {
+              const accepted =
+                params.action === "pause"
+                  ? manager.pause(current!.id, "用户暂停了 Goal", params.expectedRevision)
+                  : params.action === "resume"
+                    ? manager.resume(current!.id, params.expectedRevision)
+                    : manager.clear(current!.id, params.expectedRevision);
+              if (!accepted)
+                throw new RuntimeProtocolError(
+                  RUNTIME_ERROR_CODES.CONFLICT,
+                  "当前 Goal 状态不支持该操作",
+                );
+            }
+          } catch (error) {
+            if (error instanceof RuntimeProtocolError) throw error;
+            throw new RuntimeProtocolError(
+              current &&
+                ![
+                  "achieved",
+                  "impossible",
+                  "stalled",
+                  "budget_limited",
+                  "max_iterations",
+                  "cleared",
+                ].includes(current.status)
+                ? RUNTIME_ERROR_CODES.CONFLICT
+                : RUNTIME_ERROR_CODES.INVALID_PARAMS,
+              errorMessage(error),
+            );
           }
-        } catch (error) {
-          if (error instanceof RuntimeProtocolError) throw error;
-          throw new RuntimeProtocolError(
-            current &&
-              ![
-                "achieved",
-                "impossible",
-                "stalled",
-                "budget_limited",
-                "max_iterations",
-                "cleared",
-              ].includes(current.status)
-              ? RUNTIME_ERROR_CODES.CONFLICT
-              : RUNTIME_ERROR_CODES.INVALID_PARAMS,
-            errorMessage(error),
-          );
-        }
-        await session.flushPersistence();
-        return manager.snapshot();
-      }),
+          await session.flushPersistence();
+          return manager.snapshot();
+        }),
     );
     if (params.action === "resume") this.goalCoordinator.wakeWorkspace(canonical);
     return { goal: toJsonValue(snapshot) };
@@ -3031,9 +2228,10 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         "发送结果已不可恢复，请刷新会话状态后决定是否重新发送",
       );
     }
-    const operation = this.withWorkspaceAdmission(canonical, () =>
-      this.sendSessionOnce({ ...params, workspacePath: canonical, input }),
-    )
+    const operation = this.sessionAdmission
+      .withWorkspaceAdmission(canonical, () =>
+        this.sendSessionOnce({ ...params, workspacePath: canonical, input }),
+      )
       .then(async (result) => {
         await this.conversationStateStore.rememberIdempotent(
           canonical,
@@ -3172,18 +2370,18 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     }
     const sessionRecord = requireJsonRecord(session, "session");
     const sessionId = requireText(sessionRecord["sessionId"], "session.sessionId");
-    return this.withSessionAdmission(params.workspacePath, sessionId, async () => {
+    return this.sessionAdmission.withSessionAdmission(params.workspacePath, sessionId, async () => {
       const activeRun = await this.findActiveSessionRun(params.workspacePath, sessionId);
 
       if (!params.sessionId && params.initialSettings && !activeRun) {
-        await this.updateRuntimeSessionSettings({
+        await this.sessionSettings.updateRuntimeSessionSettings({
           workspacePath: params.workspacePath,
           sessionId,
           ...params.initialSettings,
         });
       }
 
-      const admittedSettings = await this.getRuntimeSessionSettings(
+      const admittedSettings = await this.sessionSettings.getRuntimeSessionSettings(
         params.workspacePath,
         sessionId,
       );
@@ -3341,7 +2539,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     }
     const title = message.replace(/\s+/gu, " ").trim().slice(0, 80);
     const created = requireJsonRecord(
-      await this.createSession(workspacePath, title, sessionId, modelRouteId),
+      await this.sessionCatalog.createSession(workspacePath, title, sessionId, modelRouteId),
       "session.create result",
     );
     return requireJsonRecord(created["session"], "session.create session");
@@ -3480,328 +2678,13 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     return messageId;
   }
 
-  private async consumeNextQueued(workspacePath: string, sessionId: string): Promise<boolean> {
-    if (this.lifecycleState !== "open") return false;
-    const [next] = await this.conversationStateStore.listQueued(workspacePath, sessionId);
-    if (!next) return false;
-    const steerKey = queueSteerKey(sessionId, next.queueId);
-    const acceptedKey = `${workspacePath}\0${steerKey}`;
-    const accepted = this.acceptedQueueSteers.get(acceptedKey);
-    const steered = await this.conversationStateStore.getIdempotent(workspacePath, steerKey);
-    if (steered || accepted) {
-      if (!steered && accepted) {
-        await this.conversationStateStore.rememberIdempotent(
-          workspacePath,
-          steerKey,
-          accepted.requestFingerprint,
-          accepted.result,
-        );
-      }
-      await this.conversationStateStore.removeQueuedForSession(
-        workspacePath,
-        sessionId,
-        next.queueId,
-      );
-      this.acceptedQueueSteers.delete(acceptedKey);
-      this.publishTranscriptUpdate(workspacePath, sessionId, "reload");
-      return this.consumeNextQueued(workspacePath, sessionId);
-    }
-    if (await this.findActiveSessionRun(workspacePath, sessionId)) return true;
-    // Session admission lane prevents a Goal continuation racing a queued user Run.
-    if (this.lifecycleState !== "open") return true;
-    await this.startSessionRun(workspacePath, sessionId, next.input, undefined, {
-      inputKey: next.queueId,
-      runStartKey: desktopRunStartIdempotencyKey("queue", next.queueId),
-    });
-    await this.conversationStateStore.removeQueued(workspacePath, next.queueId);
-    return true;
-  }
-
-  private async updateQueuedInput(
-    params: RuntimeRequest<"session.queue.update">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const queueId = requireText(params.queueId, "queueId");
-    const input = normalizeRuntimeUserInput(params.input);
-    if (input.kind === "text" && input.attachments?.length) {
-      await this.resolveRuntimeUserInput(canonical, input, params.sessionId);
-    }
-    const queuedInput = await this.withSessionAdmission(canonical, params.sessionId, async () => {
-      const steerKey = queueSteerKey(params.sessionId, queueId);
-      if (
-        this.acceptedQueueSteers.has(`${canonical}\0${steerKey}`) ||
-        (await this.conversationStateStore.getIdempotent(canonical, steerKey))
-      ) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "这条消息已引导当前运行，不能再编辑；请发送新的消息。",
-        );
-      }
-      const updated = await this.conversationStateStore.updateQueued(
-        canonical,
-        params.sessionId,
-        queueId,
-        input,
-      );
-      if (!updated) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "该队列输入已被消费或移除，请刷新队列。",
-        );
-      }
-      this.publishTranscriptUpdate(canonical, params.sessionId, "reload");
-      return updated;
-    });
-    return { queuedInput: queuedInputResult(queuedInput) };
-  }
-
-  private async removeQueuedInput(
-    params: RuntimeRequest<"session.queue.remove">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const removed = await this.withSessionAdmission(canonical, params.sessionId, async () => {
-      const deleted = await this.conversationStateStore.removeQueuedForSession(
-        canonical,
-        params.sessionId,
-        requireText(params.queueId, "queueId"),
-      );
-      if (!deleted) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "该队列输入已被消费或移除，请刷新队列。",
-        );
-      }
-      this.publishTranscriptUpdate(canonical, params.sessionId, "reload");
-      return true;
-    });
-    return { removed };
-  }
-
-  private async reorderQueuedInputs(
-    params: RuntimeRequest<"session.queue.reorder">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const queuedInputs = await this.withSessionAdmission(canonical, params.sessionId, async () => {
-      const ordered = await this.conversationStateStore.reorderQueued(
-        canonical,
-        params.sessionId,
-        params.queueIds,
-      );
-      if (!ordered) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "队列已变化，请刷新后重新排序。",
-        );
-      }
-      this.publishTranscriptUpdate(canonical, params.sessionId, "reload");
-      return ordered;
-    });
-    return { queuedInputs: queuedInputs.map(queuedInputResult) };
-  }
-
-  private async moveQueuedInputToNext(
-    params: RuntimeRequest<"session.queue.moveToNext">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const queuedInputs = await this.withSessionAdmission(canonical, params.sessionId, async () => {
-      const ordered = await this.conversationStateStore.moveQueuedToNext(
-        canonical,
-        params.sessionId,
-        requireText(params.queueId, "queueId"),
-      );
-      if (!ordered) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "该队列输入已被消费或移除，请刷新队列。",
-        );
-      }
-      this.publishTranscriptUpdate(canonical, params.sessionId, "reload");
-      return ordered;
-    });
-    return { queuedInputs: queuedInputs.map(queuedInputResult) };
-  }
-
-  private async steerQueuedInput(
-    params: RuntimeRequest<"session.queue.steer">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const queueId = requireText(params.queueId, "queueId");
-    const expectedRunId = requireText(params.expectedRunId, "expectedRunId");
-    // Successful retries reuse the queue entry's receipt.
-    const key = queueSteerKey(params.sessionId, queueId);
-    const acceptedKey = `${canonical}\0${key}`;
-    const fingerprint = JSON.stringify([params.sessionId, queueId, expectedRunId]);
-    return this.withSessionAdmission(canonical, params.sessionId, async () => {
-      const persisted = await this.conversationStateStore.getIdempotent(canonical, key);
-      const stored = persisted ?? this.acceptedQueueSteers.get(acceptedKey);
-      if (stored) {
-        if (stored.requestFingerprint !== fingerprint) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.CONFLICT,
-            "这条消息已引导了另一轮运行，请刷新队列。",
-          );
-        }
-        if (!persisted) {
-          await this.conversationStateStore.rememberIdempotent(
-            canonical,
-            key,
-            fingerprint,
-            stored.result,
-          );
-        }
-        await this.conversationStateStore.removeQueuedForSession(
-          canonical,
-          params.sessionId,
-          queueId,
-        );
-        this.acceptedQueueSteers.delete(acceptedKey);
-        this.publishTranscriptUpdate(canonical, params.sessionId, "reload");
-        return stored.result;
-      }
-      const item = (await this.conversationStateStore.listQueued(canonical, params.sessionId)).find(
-        (candidate) => candidate.queueId === queueId,
-      );
-      if (!item) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "该队列输入已被消费或移除，请刷新队列。",
-        );
-      }
-      if (
-        item.input.kind !== "text" ||
-        item.input.attachments?.length ||
-        item.input.skills?.length ||
-        item.input.orchestrationMode
-      ) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "引导仅支持普通文本；包含附件、技能或子任务的消息需继续排队。",
-        );
-      }
-      const activeRun = await this.findActiveSessionRun(canonical, params.sessionId);
-      if (activeRun?.["runId"] !== expectedRunId || activeRun["status"] === "cancelling") {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "目标运行已结束或变化，消息仍保留在队列中。",
-        );
-      }
-      let run: JsonValue;
-      try {
-        run = await this.options.runtimeService.handle(
-          createRuntimeRequest("run.steer", {
-            workspacePath: canonical,
-            runId: expectedRunId,
-            message: item.input.text,
-          }),
-        );
-      } catch (error) {
-        const current = await this.findActiveSessionRun(canonical, params.sessionId);
-        if (current?.["runId"] !== expectedRunId || current["status"] === "cancelling") {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.CONFLICT,
-            "目标运行已结束，消息仍保留在队列中。",
-          );
-        }
-        throw error;
-      }
-      const result = { removed: true, run: requireJsonRecord(run, "run") };
-      // Retain acceptance in memory if writing the receipt fails: retrying in
-      // this Runtime must finish persistence without delivering again.
-      this.acceptedQueueSteers.set(acceptedKey, {
-        requestFingerprint: fingerprint,
-        result,
-      });
-      // Persist the receipt before removing the input, so a lost response or a
-      // failed deletion can be recovered without re-delivering the steer.
-      await this.conversationStateStore.rememberIdempotent(canonical, key, fingerprint, result);
-      await this.conversationStateStore.removeQueuedForSession(
-        canonical,
-        params.sessionId,
-        queueId,
-      );
-      this.acceptedQueueSteers.delete(acceptedKey);
-      this.publishTranscriptUpdate(canonical, params.sessionId, "reload");
-      return result;
-    });
-  }
-
-  private async withSessionAdmission<Result>(
-    workspacePath: string,
-    sessionId: string,
-    operation: () => Promise<Result>,
-  ): Promise<Result> {
-    const key = `${workspacePath}\0${sessionId}`;
-    const previous = this.sessionAdmissionTails.get(key) ?? Promise.resolve();
-    const admitted = previous.then(operation, operation);
-    const tail = admitted.then(
-      () => undefined,
-      () => undefined,
-    );
-    this.sessionAdmissionTails.set(key, tail);
-    try {
-      return await admitted;
-    } finally {
-      if (this.sessionAdmissionTails.get(key) === tail) this.sessionAdmissionTails.delete(key);
-    }
-  }
-
-  private async consumeWorkspaceQueued(workspacePath: string): Promise<boolean> {
-    return this.withWorkspaceAdmission(workspacePath, () =>
-      this.consumeWorkspaceQueuedOnce(workspacePath),
-    );
-  }
-
-  private withWorkspaceAdmission<Result>(
-    workspacePath: string,
-    operation: () => Promise<Result>,
-  ): Promise<Result> {
-    return this.withSessionAdmission(workspacePath, "\0workspace-admission", operation);
-  }
-
-  private async consumeWorkspaceQueuedOnce(workspacePath: string): Promise<boolean> {
-    while (this.lifecycleState === "open") {
-      if (await this.findActiveWorkspaceRun(workspacePath)) return true;
-      let queued;
-      if (this.conversationStateStore.listWorkspaceQueued) {
-        queued = await this.conversationStateStore.listWorkspaceQueued(workspacePath);
-      } else {
-        const listed = requireJsonRecord(await this.listSessions(workspacePath), "session.list");
-        const sessions = Array.isArray(listed["sessions"])
-          ? listed["sessions"].filter(isJsonRecord)
-          : [];
-        queued = (
-          await Promise.all(
-            sessions.map(async (session) =>
-              (
-                await this.conversationStateStore.listQueued(
-                  workspacePath,
-                  String(session["sessionId"]),
-                )
-              ).slice(0, 1),
-            ),
-          )
-        )
-          .flat()
-          .sort((a, b) => a.createdAt - b.createdAt || a.queueId.localeCompare(b.queueId));
-      }
-      const next = queued[0];
-      if (!next) return false;
-      if (this.goalCoordinator.isSettling(workspacePath, next.sessionId)) return true;
-      const consumed = await this.withSessionAdmission(workspacePath, next.sessionId, () =>
-        this.consumeNextQueued(workspacePath, next.sessionId),
-      );
-      // A queued item can be removed after workspace selection but before its
-      // session admission. Re-select while holding the workspace drain lane so
-      // another session's pending input is not stranded behind the stale pick.
-      if (consumed) return true;
-    }
-    return true;
-  }
-
   private async reconcileGoalContinuations(): Promise<void> {
     for (const workspacePath of await this.registrationStore.list()) {
       if (this.lifecycleState !== "open") return;
-      const listed = requireJsonRecord(await this.listSessions(workspacePath), "session.list");
+      const listed = requireJsonRecord(
+        await this.sessionCatalog.listSessions(workspacePath),
+        "session.list",
+      );
       const sessions = Array.isArray(listed["sessions"])
         ? listed["sessions"].filter(isJsonRecord)
         : [];
@@ -3824,7 +2707,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     sessionId: string,
     intent: GoalContinuationIntent,
   ): Promise<GoalAdmissionResult> {
-    return this.withWorkspaceAdmission(workspacePath, () =>
+    return this.sessionAdmission.withWorkspaceAdmission(workspacePath, () =>
       this.admitGoalContinuationOnce(workspacePath, sessionId, intent),
     );
   }
@@ -3834,7 +2717,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     sessionId: string,
     intent: GoalContinuationIntent,
   ): Promise<GoalAdmissionResult> {
-    return this.withSessionAdmission(workspacePath, sessionId, async () => {
+    return this.sessionAdmission.withSessionAdmission(workspacePath, sessionId, async () => {
       if (this.lifecycleState !== "open") return { kind: "busy" };
       if (!(await this.trustStore.isTrusted(workspacePath)))
         return { kind: "unavailable", reason: "工作区信任已撤销" };
@@ -3936,33 +2819,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         return { kind: "unavailable", reason: errorMessage(error) };
       }
     });
-  }
-
-  private async persistRuntimeNotification(event: RuntimeNotification): Promise<void> {
-    const sessionId = event.scope.sessionId;
-    if (!sessionId) return;
-    const runId = event.scope.runId;
-    if (
-      runId &&
-      isDesktopRunBoundaryNotification(event.topic) &&
-      (await this.isInternalAgentGraphRun(event.scope.workspacePath, sessionId, runId))
-    ) {
-      // Graph messages already live in the Runtime ledger. Hide the internal Run
-      // boundary, but publish its final durable watermark so clients can advance.
-      if (event.topic === "run.finished") {
-        this.publishTranscriptUpdate(event.scope.workspacePath, sessionId, "reload");
-      }
-      return;
-    }
-    // These facts only touch the durable transcript, whose append queue owns
-    // sequence allocation, deduplication and fencing. Waiting for engine.run's
-    // execution lock would delay external interaction resolutions until Run end.
-    const persisted = await this.withPinnedSession(
-      event.scope.workspacePath,
-      sessionId,
-      (session) => ingestDesktopRuntimeNotification(session, event, projectTranscriptEvents),
-    );
-    if (persisted) this.publishTranscriptUpdate(event.scope.workspacePath, sessionId, "reload");
   }
 
   private async isInternalAgentGraphRun(
@@ -4533,58 +3389,60 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       return pending.promise;
     }
     // Own the operation before the first asynchronous projection; concurrent retransmissions join it.
-    const operation = this.withWorkspaceAdmission(canonical, async () => {
-      const revisionPrompt =
-        params.decision === "request_changes" ? requireRevisionPrompt(message) : undefined;
-      const projection = await this.projectRunChanges(canonical, params.runId);
-      assertDesktopChangesComplete(projection.changes, "Changes 审阅");
-      assertDesktopChangesFingerprint(
-        params.expectedFingerprint,
-        projection.fingerprint,
-        "Changes",
-      );
-      const prepared = revisionPrompt
-        ? await this.options.runtimeService.prepareForegroundRun({
-            workspacePath: canonical,
-            sessionId: projection.sessionId,
-            prompt: revisionPrompt,
-          })
-        : undefined;
-      let startedRunId: string | undefined;
-      const accept = () => {
-        if (prepared) startedRunId = prepared.start().resourceId;
-        this.publish(
-          createRuntimeNotification({
-            topic: "changes.updated",
-            scope: {
+    const operation = this.sessionAdmission
+      .withWorkspaceAdmission(canonical, async () => {
+        const revisionPrompt =
+          params.decision === "request_changes" ? requireRevisionPrompt(message) : undefined;
+        const projection = await this.projectRunChanges(canonical, params.runId);
+        assertDesktopChangesComplete(projection.changes, "Changes 审阅");
+        assertDesktopChangesFingerprint(
+          params.expectedFingerprint,
+          projection.fingerprint,
+          "Changes",
+        );
+        const prepared = revisionPrompt
+          ? await this.options.runtimeService.prepareForegroundRun({
               workspacePath: canonical,
               sessionId: projection.sessionId,
-              runId: params.runId,
-            },
-            resourceVersion: this.nextResourceVersion(),
-            at: this.now(),
-            payload: { runId: params.runId, fingerprint: projection.fingerprint },
-          }),
-        );
-        return {
-          result: { accepted: true, fingerprint: projection.fingerprint },
-          ...(startedRunId ? { resourceId: startedRunId } : {}),
+              prompt: revisionPrompt,
+            })
+          : undefined;
+        let startedRunId: string | undefined;
+        const accept = () => {
+          if (prepared) startedRunId = prepared.start().resourceId;
+          this.publish(
+            createRuntimeNotification({
+              topic: "changes.updated",
+              scope: {
+                workspacePath: canonical,
+                sessionId: projection.sessionId,
+                runId: params.runId,
+              },
+              resourceVersion: this.nextResourceVersion(),
+              at: this.now(),
+              payload: { runId: params.runId, fingerprint: projection.fingerprint },
+            }),
+          );
+          return {
+            result: { accepted: true, fingerprint: projection.fingerprint },
+            ...(startedRunId ? { resourceId: startedRunId } : {}),
+          };
         };
-      };
-      if (!command) return accept().result;
-      // run.started, its daemon_runs projection, review receipt and changes.updated commit together.
-      const outcome = await this.options.runtimeService.executeIdempotentDaemonCommand(
-        canonical,
-        command,
-        accept,
-        () => {
-          if (startedRunId) prepared?.abort(startedRunId);
-        },
-      );
-      return outcome.result;
-    }).finally(() => {
-      if (pendingKey) this.pendingReviews.delete(pendingKey);
-    });
+        if (!command) return accept().result;
+        // run.started, its daemon_runs projection, review receipt and changes.updated commit together.
+        const outcome = await this.options.runtimeService.executeIdempotentDaemonCommand(
+          canonical,
+          command,
+          accept,
+          () => {
+            if (startedRunId) prepared?.abort(startedRunId);
+          },
+        );
+        return outcome.result;
+      })
+      .finally(() => {
+        if (pendingKey) this.pendingReviews.delete(pendingKey);
+      });
     if (pendingKey) this.pendingReviews.set(pendingKey, { payload, promise: operation });
     return operation;
   }
@@ -5325,11 +4183,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   ): Promise<void> {
     await this.terminalService.stopSession({ workspacePath, sessionId }, context);
     await this.revokeWindowsTaskNetwork(sessionId);
-    globalSessionPermissionGrants.clear(sessionId, workspacePath, this.picoHome);
-    await globalDurableClientCapabilityGrants.revokeSession(
-      sessionId,
-      resolvePicoPaths(workspacePath, { picoHome: this.picoHome }).workspace.root,
-    );
+    await revokeDurableSessionGrants(sessionId, workspacePath, this.picoHome);
     const managed = globalSessionManager.delete(sessionId, workspacePath, {
       picoHome: this.picoHome,
     });
@@ -5439,17 +4293,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   }
 }
 
-function decodeCanonicalBase64(value: string): Buffer {
-  const decoded = Buffer.from(value, "base64");
-  if (decoded.toString("base64") !== value) {
-    throw new RuntimeProtocolError(
-      RUNTIME_ERROR_CODES.INVALID_PARAMS,
-      "contentBase64 不是规范 Base64",
-    );
-  }
-  return decoded;
-}
-
 function firstSendRequestFingerprint(params: {
   readonly sessionId?: string;
   readonly input: RuntimeUserInput;
@@ -5473,135 +4316,6 @@ function firstSendRequestFingerprint(params: {
 function desktopRunStartIdempotencyKey(source: "send" | "queue" | "goal", key: string): string {
   const digest = createHash("sha256").update(key).digest("hex");
   return `desktop-${source}-run:${digest}`;
-}
-
-function sessionPayload(entry: SqliteSessionCatalogEntry): JsonObject {
-  const summary = entry.summary;
-  return {
-    sessionId: summary.id,
-    workspacePath: summary.cwd,
-    title: summary.title ?? summary.firstMessage ?? "未命名会话",
-    status: entry.isArchived ? "archived" : "active",
-    pinned: entry.isPinned,
-    createdAt: summary.createdAt.getTime(),
-    updatedAt: summary.updatedAt.getTime(),
-    ...(summary.messageCount !== undefined ? { messageCount: summary.messageCount } : {}),
-    ...(summary.lastMessage ? { lastMessage: summary.lastMessage } : {}),
-    ...(summary.forkFrom ? { forkFrom: summary.forkFrom } : {}),
-  };
-}
-
-function runtimeSessionSettings(settings: SessionSettings, router: ModelRouter): JsonObject {
-  if (!settings.modelRouteId) {
-    throw new RuntimeProtocolError(
-      RUNTIME_ERROR_CODES.CONFLICT,
-      "Durable Session settings are missing modelRouteId",
-    );
-  }
-  return {
-    sessionId: settings.sessionId,
-    provider: settings.provider,
-    model: settings.model,
-    modelRouteId: settings.modelRouteId,
-    collaborationMode: settings.collaborationMode,
-    orchestrationMode: settings.orchestrationMode,
-    permissionMode: settings.permissionMode,
-    thinkingEffort: settings.thinkingEffort,
-    thinkingEffortExplicit: settings.thinkingEffortExplicit,
-    reasoningLevels: [...sessionReasoningCandidates(settings, router)],
-    ...(settings.additionalDirectories.length > 0
-      ? { additionalDirectories: settings.additionalDirectories }
-      : {}),
-  };
-}
-
-function resolveRequestedModelRoute(
-  router: ModelRouter,
-  modelRouteId: string | undefined,
-): ModelRoute | undefined {
-  if (modelRouteId === undefined) return undefined;
-  const normalized = modelRouteId.trim();
-  const route = router.routes.find((candidate) => candidate.id === normalized);
-  if (!route) {
-    const available = router.routes.map((candidate) => candidate.id).join(", ") || "none";
-    throw new RuntimeProtocolError(
-      RUNTIME_ERROR_CODES.INVALID_PARAMS,
-      `模型路由 ${normalized || "(empty)"} 不可用。可用模型: ${available}。`,
-    );
-  }
-  if (!route.baseURL.trim()) {
-    throw new RuntimeProtocolError(
-      RUNTIME_ERROR_CODES.INVALID_PARAMS,
-      `模型路由 ${route.id} 缺少 baseURL`,
-    );
-  }
-  return route;
-}
-
-function resolveCurrentModelRoute(router: ModelRouter, settings: SessionSettings): ModelRoute {
-  const route = router.routes.find((candidate) => candidate.id === settings.modelRouteId);
-  if (route) return route;
-  throw new RuntimeProtocolError(
-    RUNTIME_ERROR_CODES.CONFLICT,
-    `当前模型路由 ${settings.modelRouteId ?? "(missing)"} 已不可用，请先选择有效模型`,
-  );
-}
-
-function validateRequestedThinkingEffort(route: ModelRoute, thinkingEffort: string): void {
-  const normalized = thinkingEffort.trim().toLowerCase();
-  if (!route.capabilities.reasoningProfile.levels.includes(normalized)) {
-    const levels = route.capabilities.reasoningProfile.levels.join(", ") || "none";
-    throw new RuntimeProtocolError(
-      RUNTIME_ERROR_CODES.INVALID_PARAMS,
-      `模型路由 ${route.id} 不支持 thinking=${normalized || "(empty)"}；可选档位: ${levels}`,
-    );
-  }
-}
-
-function validateRequestedSessionSettings(params: {
-  readonly modelRouteId?: string;
-  readonly collaborationMode?: string;
-  readonly orchestrationMode?: string;
-  readonly permissionMode?: string;
-  readonly thinkingEffort?: string;
-}): asserts params is RuntimeUserDefaults {
-  if (
-    params.modelRouteId === undefined &&
-    params.collaborationMode === undefined &&
-    params.orchestrationMode === undefined &&
-    params.permissionMode === undefined &&
-    params.thinkingEffort === undefined
-  ) {
-    throw invalidSessionSetting("session.settings.update 至少需要一个设置字段");
-  }
-  if (
-    params.collaborationMode !== undefined &&
-    params.collaborationMode !== "agent" &&
-    params.collaborationMode !== "plan" &&
-    params.collaborationMode !== "research"
-  ) {
-    throw invalidSessionSetting("collaborationMode 必须是 agent、plan 或 research");
-  }
-  if (
-    params.orchestrationMode !== undefined &&
-    params.orchestrationMode !== "default" &&
-    params.orchestrationMode !== "graph" &&
-    params.orchestrationMode !== "swarm"
-  ) {
-    throw invalidSessionSetting("orchestrationMode 必须是 default、graph 或 swarm");
-  }
-  if (
-    params.permissionMode !== undefined &&
-    params.permissionMode !== "ask" &&
-    params.permissionMode !== "auto" &&
-    params.permissionMode !== "full-access"
-  ) {
-    throw invalidSessionSetting("permissionMode 必须是 ask、auto 或 full-access");
-  }
-}
-
-function invalidSessionSetting(message: string): RuntimeProtocolError {
-  return new RuntimeProtocolError(RUNTIME_ERROR_CODES.INVALID_PARAMS, message);
 }
 
 function effectiveSessionSettingDefaults(
@@ -5844,19 +4558,6 @@ function normalizeRuntimeUserInput(value: RuntimeUserInput): RuntimeUserInput {
     RUNTIME_ERROR_CODES.INVALID_PARAMS,
     `input.kind 不支持: ${String(kind)}`,
   );
-}
-
-function queueSteerKey(sessionId: string, queueId: string): string {
-  return `queue-steer:${JSON.stringify([sessionId, queueId])}`;
-}
-
-function queuedInputResult(value: DesktopQueuedInput): RuntimeQueuedInput {
-  return {
-    queueId: value.queueId,
-    sessionId: value.sessionId,
-    input: value.input,
-    createdAt: value.createdAt,
-  };
 }
 
 function runtimeInputForRevisedMessage(
