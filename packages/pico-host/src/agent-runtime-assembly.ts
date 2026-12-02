@@ -24,10 +24,7 @@ import type { ToolExecutionContext } from "@pico/pico-host/tool-registry-contrac
 import type { WorkspaceRoots } from "@pico/pico-host/workspace-roots";
 import { FetchURLTool } from "@pico/pico-host/web-tools";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
-import {
-  createContextBudget,
-  type ContextBudget,
-} from "@pico/runtime/context-budget";
+import { createContextBudget, type ContextBudget } from "@pico/runtime/context-budget";
 import type { ProviderConfig } from "@pico/runtime/provider-config";
 import { resolveProviderProfile } from "@pico/runtime";
 import type { RequestSandboxBoundaryHandler } from "@pico/runtime/request-sandbox-boundary";

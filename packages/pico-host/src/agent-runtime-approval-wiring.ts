@@ -6,11 +6,7 @@ import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import type { RuntimePermissionMode, ToolCall } from "@pico/core";
-import {
-  canReadPath,
-  canWritePath,
-  type ExecutionBoundary,
-} from "@pico/core/permission-profile";
+import { canReadPath, canWritePath, type ExecutionBoundary } from "@pico/core/permission-profile";
 import {
   classifyToolPermission,
   evaluateToolPermission,

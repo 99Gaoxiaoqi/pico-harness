@@ -41,13 +41,20 @@ test("root src contains only process entrypoints and consumers use package bound
   );
   const lineCount = agentRuntime.split(/\r?\n/u).filter((line) => line.length > 0).length;
   assert.ok(
-    lineCount <= 3560,
-    `agent-runtime 现有 ${lineCount} 行，超过预算 3560；请把新增装配下沉到 agent-runtime-* 模块`,
+    lineCount <= 3260,
+    `agent-runtime 现有 ${lineCount} 行，超过预算 3260；请把新增装配下沉到 agent-runtime-* 模块`,
   );
   for (const wiring of [
     "AgentMemoryWiring",
     "registerAgentGraphTools",
     "attachGraphBoundPlanExecution",
+    "buildPermissionMiddleware",
+    "buildForegroundSafetyMiddleware",
+    "resolveProviderConfig",
+    "buildRegistry",
+    "acquireRuntimeSession",
+    "reconcileConfiguredChildExecutionBoundary",
+    "sameExecutionBoundaryCapability",
   ])
     assert.match(
       agentRuntime,
@@ -64,6 +71,14 @@ test("root src contains only process entrypoints and consumers use package bound
     "buildMemoryTriggerTools(",
     "createAgentGraphSupervisorTools(",
     "createAgentOutputTool(",
+    "function buildPermissionMiddleware(",
+    "function buildForegroundSafetyMiddleware(",
+    "function computeHostApprovalDiff(",
+    "function buildRegistry(",
+    "function prepareBackgroundExecution(",
+    "function acquireRuntimeSession(",
+    "function reconcileConfiguredChildExecutionBoundary(",
+    "function readInheritedRunSwarmAuthorization(",
   ])
     assert.equal(
       agentRuntime.includes(inline),
