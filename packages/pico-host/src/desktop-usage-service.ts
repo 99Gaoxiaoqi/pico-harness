@@ -11,7 +11,7 @@ import { MODEL_PRICING } from "./catalog-pricing.js";
 import { errorMessage } from "@pico/core/errors";
 import { logger } from "./logger.js";
 import { toJsonValue } from "./desktop-protocol-values.js";
-import type { UserConfigSnapshot } from "./input/user-config-store.js";
+import type { UserConfigSnapshot } from "./config/user-config-store.js";
 
 /**
  * Usage reporting only needs trusted-workspace resolution and read access to the
