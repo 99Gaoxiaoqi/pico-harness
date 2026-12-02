@@ -12,6 +12,7 @@ export * from "./desktop-atomic-memory-service.js";
 export * from "./desktop-provider-request-handlers.js";
 export * from "./desktop-session-request-handlers.js";
 export * from "./desktop-workbar-request-handlers.js";
+export * from "./desktop-interaction-request-handlers.js";
 export * from "./agent-graph-execution-boundary.js";
 export * from "./agent-graph-exact-run-port.js";
 export * from "./agent-graph-root-retirement.js";
