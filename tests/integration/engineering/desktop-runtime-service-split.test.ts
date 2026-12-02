@@ -15,7 +15,7 @@ import test from "node:test";
 const repositoryRoot = resolve(import.meta.dirname, "../../..");
 const hostSource = resolve(repositoryRoot, "packages/pico-host/src");
 const servicePath = resolve(hostSource, "desktop-runtime-service.ts");
-const SERVICE_LINE_BUDGET = 4_800;
+const SERVICE_LINE_BUDGET = 4_300;
 
 test("desktop-runtime-service 保持拆分后的行数预算", async () => {
   const source = await readFile(servicePath, "utf8");
@@ -45,6 +45,15 @@ test("service 不再承载已迁出的域方法实现", async () => {
     "getRuntimeSessionSettings",
     "updateRuntimeSessionSettings",
     "persistRuntimeNotification",
+    "getUsage",
+    "listChanges",
+    "getChangeDiff",
+    "reviewChanges",
+    "applyChanges",
+    "listRewindPoints",
+    "previewRewind",
+    "listRewindFileChanges",
+    "restoreRewindFile",
     "querySessionTasks",
     "commandSessionTasks",
     "querySessionResearch",
@@ -75,6 +84,8 @@ test("service 组合域模块，域模块导出对应实现", async () => {
     "new DesktopSessionQueueService",
     "new DesktopSessionSettingsService",
     "new DesktopWorkbarQueryService",
+    "new DesktopUsageService",
+    "new DesktopReviewQueryService",
     "new DesktopTranscriptSubscriptionService",
     "createDesktopInteractionRequestHandlers",
   ]) {
@@ -86,6 +97,8 @@ test("service 组合域模块，域模块导出对应实现", async () => {
     ["desktop-session-queue-service.ts", /export class DesktopSessionQueueService/u],
     ["desktop-session-settings-service.ts", /export class DesktopSessionSettingsService/u],
     ["desktop-workbar-query-service.ts", /export class DesktopWorkbarQueryService/u],
+    ["desktop-usage-service.ts", /export class DesktopUsageService/u],
+    ["desktop-review-query-service.ts", /export class DesktopReviewQueryService/u],
     [
       "desktop-transcript-subscription-service.ts",
       /export class DesktopTranscriptSubscriptionService/u,

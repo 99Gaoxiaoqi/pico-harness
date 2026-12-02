@@ -5,16 +5,12 @@ import { DesktopProviderConfigService } from "./desktop-provider-config-service.
 import { toJsonValue, requireJsonRecord, requireText, isJsonRecord } from "./index.js";
 import { errorMessage, isNodeCode } from "@pico/core/errors";
 import { coordinateReasoningLevel, type AtomicMemoryLifecycle } from "@pico/runtime";
-import { usagePricing } from "./usage-pricing.js";
-import { MODEL_PRICING } from "./catalog-pricing.js";
 import type { HookTrustAuthority } from "./hooks/trust/store.js";
-import { buildUsageDashboard, type UsageDashboardInput } from "./usage-dashboard.js";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { access, realpath, stat } from "node:fs/promises";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { join, resolve } from "node:path";
 import { WorkbarTerminalError } from "@pico/runtime-host";
-import { listRewindPointSummaries } from "./file-history.js";
 import {
   createCliSessionId,
   findCliSessionCatalogEntry,
@@ -58,7 +54,6 @@ import { renderSkillActivation } from "./prompt/skill-activation.js";
 import { initializeProjectEntrypoints } from "./config/project-initializer.js";
 import { CostTracker } from "./cost-tracker.js";
 import { logger } from "./logger.js";
-import { summarizeCacheEffectiveness } from "@pico/runtime/cache-effectiveness";
 import { createProvider } from "./provider/factory.js";
 import type { ProviderKind } from "@pico/core";
 import { type ModelRouter } from "./provider/model-router.js";
@@ -104,13 +99,8 @@ import { RuntimeRun } from "./product-runtime-run.js";
 import { createEngineRuntimePort } from "./engine-runtime-port-adapter.js";
 import { createSessionForkRuntimePort } from "./session-fork-runtime-port-adapter.js";
 import { WorkspaceTrustStore } from "./workspace-trust.js";
-import type { FileHistoryFilePatch, FileHistoryState } from "./file-history-runtime.js";
-import {
-  fileHistoryChanges,
-  fileHistoryRestoreFile,
-  type FileHistoryChanges,
-} from "./file-history-runtime.js";
-import type { ProviderCallRecord, UsageLedgerTotals } from "@pico/storage/runtime-control-types";
+import type { FileHistoryState } from "./file-history-runtime.js";
+import { fileHistoryChanges } from "./file-history-runtime.js";
 import {
   createRuntimeNotification,
   createRuntimeRequest,
@@ -178,12 +168,6 @@ import {
 } from "./workspace-runtime-service.js";
 import type { WorkspaceStatusResult } from "@pico/protocol";
 import { DesktopAutomationService } from "./desktop-automation-service.js";
-import {
-  assertDesktopChangesComplete,
-  assertDesktopChangesFingerprint,
-  projectDesktopCheckpoint,
-  type DesktopCheckpointProjection,
-} from "./desktop-review.js";
 import { isDesktopTranscriptNotification } from "./desktop-transcript-persistence.js";
 import type { TranscriptEvent } from "@pico/transcript-replica/transcript-event-store";
 import { PluginRuntimeSnapshotRegistry } from "./plugins/plugin-runtime-snapshot-registry.js";
@@ -236,6 +220,8 @@ import type { DesktopSessionContinuityMetadata } from "./desktop-transcript-subs
 import { DesktopSessionCatalogService } from "./desktop-session-catalog-service.js";
 import { revokeDurableSessionGrants } from "./desktop-session-catalog-service.js";
 import { DesktopWorkbarQueryService } from "./desktop-workbar-query-service.js";
+import { DesktopUsageService } from "./desktop-usage-service.js";
+import { DesktopReviewQueryService } from "./desktop-review-query-service.js";
 import { sessionPayload } from "./desktop-session-payload.js";
 
 const UNSUPPORTED_DESKTOP_METHODS: ReadonlySet<string> = new Set([
@@ -331,10 +317,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     string,
     { readonly requestFingerprint: string; readonly promise: Promise<JsonObject> }
   >();
-  private readonly pendingReviews = new Map<
-    string,
-    { readonly payload: string; readonly promise: Promise<JsonValue> }
-  >();
   private readonly agentGraphStores = new Map<string, SqliteAgentGraphControlStore>();
   private readonly inFlightHandles = new Set<Promise<JsonValue>>();
   private readonly goalCoordinator: GoalContinuationCoordinator;
@@ -347,6 +329,8 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   private readonly sessionQueue: DesktopSessionQueueService;
   private readonly sessionSettings: DesktopSessionSettingsService;
   private readonly workbarQueries: DesktopWorkbarQueryService;
+  private readonly usage: DesktopUsageService;
+  private readonly reviewQueries: DesktopReviewQueryService;
   private readonly transcriptSubscription: DesktopTranscriptSubscriptionService;
   private goalRecoveryPromise: Promise<void> = Promise.resolve();
   private resourceVersion = 0;
@@ -480,7 +464,49 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       onNotificationError: (error) =>
         logger.warn({ err: error }, "Subagent presets committed but refresh notification failed"),
     });
+    this.usage = new DesktopUsageService({
+      picoHome: this.picoHome,
+      requireTrustedWorkspace: (workspacePath) => this.requireTrustedWorkspace(workspacePath),
+      listRegisteredWorkspaces: () => this.registrationStore.list(),
+      isTrusted: (workspacePath) => this.trustStore.isTrusted(workspacePath),
+      readUserConfig: () => this.providerConfig.userConfigStore.read(),
+    });
     this.sessionAdmission = new SessionAdmissionScheduler();
+    this.reviewQueries = new DesktopReviewQueryService({
+      publishChangeEvent: (topic, workspacePath, sessionId, runId, payload) =>
+        this.publish(
+          createRuntimeNotification({
+            topic,
+            scope: { workspacePath, sessionId, runId },
+            resourceVersion: this.nextResourceVersion(),
+            at: this.now(),
+            payload,
+          }),
+        ),
+      requireTrustedWorkspace: (workspacePath) => this.requireTrustedWorkspace(workspacePath),
+      requireTrustedSession: (workspacePath, sessionId) =>
+        this.requireTrustedSession(workspacePath, sessionId),
+      requireIdleTrustedSession: (workspacePath, sessionId, operation) =>
+        this.requireIdleTrustedSession(workspacePath, sessionId, operation),
+      withSession: (workspacePath, sessionId, operation) =>
+        this.withSession(workspacePath, sessionId, operation),
+      withPinnedSession: (workspacePath, sessionId, operation) =>
+        this.withPinnedSession(workspacePath, sessionId, operation),
+      withWorkspaceAdmission: (workspacePath, operation) =>
+        this.sessionAdmission.withWorkspaceAdmission(workspacePath, operation),
+      getWorkspaceRun: (workspacePath, runId) =>
+        this.options.runtimeService.getWorkspaceRun(workspacePath, runId),
+      replayDaemonCommand: (workspacePath, command) =>
+        this.options.runtimeService.replayIdempotentDaemonCommand(workspacePath, command),
+      executeDaemonCommand: (workspacePath, command, accept, abort) =>
+        this.options.runtimeService.executeIdempotentDaemonCommand(
+          workspacePath,
+          command,
+          accept,
+          abort,
+        ),
+      prepareForegroundRun: (input) => this.options.runtimeService.prepareForegroundRun(input),
+    });
     this.sessionCatalog = new DesktopSessionCatalogService({
       picoHome: this.picoHome,
       now: this.now,
@@ -811,14 +837,18 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       "catalog.models": (request) => this.providerConfig.listModels(request.params.workspacePath),
       "config.get": (request) => this.providerConfig.getConfig(request.params.workspacePath),
       "config.effective.get": (request) => this.providerConfig.getEffectiveConfig(request.params),
-      "usage.get": (request) => this.getUsage(request.params),
+      "usage.get": (request) => this.usage.getUsage(request.params),
       "changes.list": (request) =>
-        this.listChanges(request.params.workspacePath, request.params.runId),
+        this.reviewQueries.listChanges(request.params.workspacePath, request.params.runId),
       "changes.diff": (request) =>
-        this.getChangeDiff(request.params.workspacePath, request.params.runId, request.params.path),
-      "changes.review": (request) => this.reviewChanges(request.params),
+        this.reviewQueries.getChangeDiff(
+          request.params.workspacePath,
+          request.params.runId,
+          request.params.path,
+        ),
+      "changes.review": (request) => this.reviewQueries.reviewChanges(request.params),
       "changes.apply": (request) =>
-        this.applyChanges(
+        this.reviewQueries.applyChanges(
           request.params.workspacePath,
           request.params.runId,
           request.params.expectedFingerprint,
@@ -866,21 +896,21 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       "sideChat.create": (request) => this.createSideChat(request.params),
       "sideChat.close": (request) => this.closeSideChat(request.params),
       "rewind.list": (request) =>
-        this.listRewindPoints(request.params.workspacePath, request.params.sessionId),
+        this.reviewQueries.listRewindPoints(request.params.workspacePath, request.params.sessionId),
       "rewind.preview": (request) =>
-        this.previewRewind(
+        this.reviewQueries.previewRewind(
           request.params.workspacePath,
           request.params.sessionId,
           request.params.checkpointId,
         ),
       "rewind.apply": (request) => this.rewindService.apply(request.params),
       "rewind.changes": (request) =>
-        this.listRewindFileChanges(
+        this.reviewQueries.listRewindFileChanges(
           request.params.workspacePath,
           request.params.sessionId,
           request.params.checkpointId,
         ),
-      "rewind.restoreFile": (request) => this.restoreRewindFile(request.params),
+      "rewind.restoreFile": (request) => this.reviewQueries.restoreRewindFile(request.params),
       "hooks.manage": (request) => this.manageHooks(request.params),
       "operations.manage": (request) => this.manageOperations(request.params),
       "plugin.manage": (request) => this.managePlugins(request.params),
@@ -3223,403 +3253,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     }
   }
 
-  private async getUsage(params: {
-    readonly workspacePath?: string;
-    readonly sessionId?: string;
-    readonly from?: number;
-    readonly to?: number;
-  }): Promise<JsonValue> {
-    const from = optionalTimestamp(params.from, "from");
-    const to = optionalTimestamp(params.to, "to");
-    if (from !== undefined && to !== undefined && from > to) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.INVALID_PARAMS,
-        "usage.get 的 from 不能晚于 to",
-      );
-    }
-    if (params.sessionId && !params.workspacePath) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.INVALID_PARAMS,
-        "按会话查询用量时必须指定 workspacePath",
-      );
-    }
-    const workspacePaths = params.workspacePath
-      ? [await this.requireTrustedWorkspace(params.workspacePath)]
-      : await this.registrationStore.list();
-    const allCalls: ProviderCallRecord[] = [];
-    const workspaces: JsonValue[] = [];
-    const unavailableWorkspaces: { workspacePath: string; error: string }[] = [];
-    const sources: Array<UsageDashboardInput["sources"][number]> = [];
-    for (const workspacePath of workspacePaths) {
-      let store: SqliteRuntimeControlStore | undefined;
-      try {
-        if (!params.workspacePath && !(await this.trustStore.isTrusted(workspacePath))) {
-          unavailableWorkspaces.push({ workspacePath, error: "项目尚未信任" });
-          continue;
-        }
-        store = new SqliteRuntimeControlStore({
-          storageRoot: resolvePicoPaths(workspacePath, { picoHome: this.picoHome }).workspace.root,
-        });
-        const filter = params.sessionId ? { sessionId: params.sessionId } : {};
-        const calls = store
-          .listAccountingProviderCalls(filter)
-          .filter((record) => inTimeRange(record.createdAt, from, to));
-        sources.push({ workspacePath, storageRoot: store.storageRoot, calls });
-        allCalls.push(...calls);
-        workspaces.push(
-          toJsonValue({
-            workspacePath,
-            ...summarizeUsageRecords(calls),
-          }),
-        );
-      } catch (error) {
-        if (params.workspacePath) throw error;
-        unavailableWorkspaces.push({
-          workspacePath,
-          error: errorMessage(error),
-        });
-      } finally {
-        store?.close();
-      }
-    }
-    const summary = summarizeUsageRecords(allCalls);
-    const userConfig = await this.providerConfig.userConfigStore.read();
-    const pricing = usagePricing(userConfig.config.providers, MODEL_PRICING);
-    const dashboard = await buildUsageDashboard({
-      createRuntimeEventReader: (storageRoot) =>
-        new SqliteRuntimeEventStore({ warningLogger: logger, storageRoot }),
-      sources,
-      pricing,
-      unavailableWorkspaces,
-      ...(from !== undefined ? { from } : {}),
-      ...(to !== undefined ? { to } : {}),
-      ...(params.sessionId ? { sessionId: params.sessionId } : {}),
-    });
-    return toJsonValue({
-      usage: {
-        scope: params.workspacePath ? (params.sessionId ? "session" : "workspace") : "all",
-        ...(params.workspacePath ? { workspacePath: workspacePaths[0] } : {}),
-        ...(params.sessionId ? { sessionId: params.sessionId } : {}),
-        ...(from !== undefined ? { from } : {}),
-        ...(to !== undefined ? { to } : {}),
-        ...summary,
-        cache: summarizeCacheEffectiveness(allCalls),
-        details: dashboard,
-        workspaces,
-        ...(unavailableWorkspaces.length > 0 ? { unavailableWorkspaces } : {}),
-        rangeAccuracy: "provider_calls_only",
-      },
-    });
-  }
-
-  private async listChanges(workspacePath: string, runId: string): Promise<JsonValue> {
-    const projection = await this.projectRunChanges(workspacePath, runId);
-    return {
-      changes: projection.changes.files.map((file) =>
-        runtimeChange(file, projection.workspacePath),
-      ),
-      fingerprint: projection.fingerprint,
-    };
-  }
-
-  private async getChangeDiff(
-    workspacePath: string,
-    runId: string,
-    requestedPath: string,
-  ): Promise<JsonValue> {
-    const projection = await this.projectRunChanges(workspacePath, runId);
-    const file = projection.changes.files.find(
-      (candidate) =>
-        displayChangePath(candidate.filePath, projection.workspacePath) === requestedPath,
-    );
-    if (!file) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.NOT_FOUND,
-        `Run ${runId} 的 Changes 中不存在 ${requestedPath}`,
-      );
-    }
-    const truncated = truncateUtf8(file.patch, MAX_DESKTOP_PATCH_BYTES);
-    return {
-      path: requestedPath,
-      patch: truncated.value,
-      truncated: truncated.truncated,
-      fingerprint: projection.fingerprint,
-    };
-  }
-
-  private async reviewChanges(params: {
-    readonly workspacePath: string;
-    readonly runId: string;
-    readonly decision: "approve" | "request_changes";
-    readonly message?: string;
-    readonly expectedFingerprint: string;
-    readonly idempotencyKey?: string;
-  }): Promise<JsonValue> {
-    const canonical = await this.requireTrustedWorkspace(params.workspacePath);
-    const message = params.message?.trim();
-    const request = {
-      workspacePath: canonical,
-      runId: params.runId,
-      decision: params.decision,
-      ...(message !== undefined ? { message } : {}),
-      expectedFingerprint: params.expectedFingerprint,
-    };
-    const idempotencyKey = params.idempotencyKey?.trim();
-    if (params.idempotencyKey !== undefined && !idempotencyKey)
-      throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.INVALID_PARAMS, "idempotencyKey 不能为空");
-    const command = idempotencyKey
-      ? { commandType: "changes.review", idempotencyKey, request }
-      : undefined;
-    if (command) {
-      const replay = await this.options.runtimeService.replayIdempotentDaemonCommand(
-        canonical,
-        command,
-      );
-      if (replay) return toJsonValue(replay.result);
-    }
-    const pendingKey = command ? `${canonical}\0${idempotencyKey}` : undefined;
-    const payload = JSON.stringify(request);
-    const pending = pendingKey ? this.pendingReviews.get(pendingKey) : undefined;
-    if (pending) {
-      if (pending.payload !== payload)
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "审阅幂等键正在处理不同的参数",
-        );
-      return pending.promise;
-    }
-    // Own the operation before the first asynchronous projection; concurrent retransmissions join it.
-    const operation = this.sessionAdmission
-      .withWorkspaceAdmission(canonical, async () => {
-        const revisionPrompt =
-          params.decision === "request_changes" ? requireRevisionPrompt(message) : undefined;
-        const projection = await this.projectRunChanges(canonical, params.runId);
-        assertDesktopChangesComplete(projection.changes, "Changes 审阅");
-        assertDesktopChangesFingerprint(
-          params.expectedFingerprint,
-          projection.fingerprint,
-          "Changes",
-        );
-        const prepared = revisionPrompt
-          ? await this.options.runtimeService.prepareForegroundRun({
-              workspacePath: canonical,
-              sessionId: projection.sessionId,
-              prompt: revisionPrompt,
-            })
-          : undefined;
-        let startedRunId: string | undefined;
-        const accept = () => {
-          if (prepared) startedRunId = prepared.start().resourceId;
-          this.publish(
-            createRuntimeNotification({
-              topic: "changes.updated",
-              scope: {
-                workspacePath: canonical,
-                sessionId: projection.sessionId,
-                runId: params.runId,
-              },
-              resourceVersion: this.nextResourceVersion(),
-              at: this.now(),
-              payload: { runId: params.runId, fingerprint: projection.fingerprint },
-            }),
-          );
-          return {
-            result: { accepted: true, fingerprint: projection.fingerprint },
-            ...(startedRunId ? { resourceId: startedRunId } : {}),
-          };
-        };
-        if (!command) return accept().result;
-        // run.started, its daemon_runs projection, review receipt and changes.updated commit together.
-        const outcome = await this.options.runtimeService.executeIdempotentDaemonCommand(
-          canonical,
-          command,
-          accept,
-          () => {
-            if (startedRunId) prepared?.abort(startedRunId);
-          },
-        );
-        return outcome.result;
-      })
-      .finally(() => {
-        if (pendingKey) this.pendingReviews.delete(pendingKey);
-      });
-    if (pendingKey) this.pendingReviews.set(pendingKey, { payload, promise: operation });
-    return operation;
-  }
-
-  private async applyChanges(
-    workspacePath: string,
-    runId: string,
-    expectedFingerprint: string,
-  ): Promise<JsonValue> {
-    const projection = await this.projectRunChanges(workspacePath, runId);
-    assertDesktopChangesComplete(projection.changes, "Changes 应用");
-    assertDesktopChangesFingerprint(expectedFingerprint, projection.fingerprint, "Changes");
-    // Foreground Agent tools already commit directly into the trusted workspace. This call
-    // revalidates that the reviewed bytes are still current and records that fact;
-    // it never stages or copies renderer-owned content into the workspace.
-    this.publish(
-      createRuntimeNotification({
-        topic: "changes.applied",
-        scope: {
-          workspacePath: projection.workspacePath,
-          sessionId: projection.sessionId,
-          runId,
-        },
-        resourceVersion: this.nextResourceVersion(),
-        at: this.now(),
-        payload: { runId, fingerprint: projection.fingerprint },
-      }),
-    );
-    return { applied: true, fingerprint: projection.fingerprint };
-  }
-
-  private async listRewindPoints(workspacePath: string, sessionId: string): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(workspacePath, sessionId);
-    // Read-only previews must not wait for the active run's execution lease.
-    return this.withPinnedSession(canonical, sessionId, async (session) => ({
-      checkpoints: (await listRewindPointSummaries(session)).map((checkpoint) => ({
-        checkpointId: checkpoint.messageId,
-        label: checkpoint.userPrompt,
-        createdAt: Date.parse(checkpoint.timestamp),
-        changedFileCount: checkpoint.changedFileCount,
-        additions: checkpoint.addedLines ?? 0,
-        deletions: checkpoint.removedLines ?? 0,
-        ...(checkpoint.incomplete ? { incomplete: true } : {}),
-      })),
-    }));
-  }
-
-  private async previewRewind(
-    workspacePath: string,
-    sessionId: string,
-    checkpointId: string,
-  ): Promise<JsonValue> {
-    const projection = await this.projectSessionCheckpoint(workspacePath, sessionId, checkpointId);
-    return {
-      checkpointId,
-      changes: projection.changes.files.map((file) =>
-        runtimeChange(file, projection.workspacePath),
-      ),
-      fingerprint: projection.fingerprint,
-    };
-  }
-
-  /** /changes 单文件恢复（3-D tier2 收口）：checkpoint 维度逐文件 diff + 当前指纹。 */
-  private async listRewindFileChanges(
-    workspacePath: string,
-    sessionId: string,
-    checkpointId: string,
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(workspacePath, sessionId);
-    return this.withPinnedSession(canonical, sessionId, async (session) => {
-      const changes = await fileHistoryChanges(
-        session.fileHistory,
-        checkpointId,
-        sessionId,
-        session.fileHistoryBaseDir,
-      );
-      const meta = changes as FileHistoryChanges & {
-        incomplete?: boolean;
-        warnings?: readonly string[];
-      };
-      return {
-        checkpointId,
-        files: changes.files.map((file) => {
-          const truncated = truncateUtf8(file.patch ?? "", MAX_DESKTOP_PATCH_BYTES);
-          return {
-            path: displayChangePath(file.filePath, canonical),
-            status: file.status,
-            additions: file.addedLines,
-            deletions: file.removedLines,
-            fingerprint: file.currentFingerprint,
-            patch: truncated.value,
-            truncated: truncated.truncated,
-          };
-        }),
-        addedLines: changes.addedLines,
-        removedLines: changes.removedLines,
-        ...(meta.incomplete ? { partial: true } : {}),
-        ...(meta.warnings && meta.warnings.length > 0 ? { warnings: meta.warnings } : {}),
-      };
-    });
-  }
-
-  /** /changes 单文件恢复：只还原一个文件到 checkpoint 之前（指纹守卫 + idle 门）。 */
-  private async restoreRewindFile(params: {
-    readonly workspacePath: string;
-    readonly sessionId: string;
-    readonly checkpointId: string;
-    readonly path: string;
-    readonly expectedFingerprint: string;
-  }): Promise<JsonValue> {
-    const canonical = await this.requireIdleTrustedSession(
-      params.workspacePath,
-      params.sessionId,
-      "单文件恢复",
-    );
-    // wire 的 path 是 displayChangePath 的产物（工作区内正斜杠相对路径，或绝对
-    // 路径）；恢复侧必须还原成快照记录的绝对路径。
-    const absolute = isAbsolute(params.path) ? params.path : resolve(canonical, params.path);
-    return this.withSession(canonical, params.sessionId, async (session) => {
-      const result = await fileHistoryRestoreFile(
-        session.fileHistory,
-        params.checkpointId,
-        absolute,
-        params.expectedFingerprint,
-        params.sessionId,
-        session.fileHistoryBaseDir,
-      );
-      return { restored: true, path: params.path, status: result.status };
-    });
-  }
-
-  private async projectRunChanges(
-    workspacePath: string,
-    runId: string,
-  ): Promise<DesktopChangesProjection> {
-    const canonical = await this.requireTrustedWorkspace(workspacePath);
-    const run = await this.options.runtimeService.getWorkspaceRun(canonical, runId);
-    if (!run) {
-      throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.NOT_FOUND, `Run ${runId} 不存在`);
-    }
-    if (
-      run.status === "running" ||
-      run.status === "pause_requested" ||
-      run.status === "paused" ||
-      run.status === "cancelling"
-    ) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.CONFLICT,
-        `Run ${runId} 尚未结束，Changes 还未固化`,
-      );
-    }
-    if (!run.sessionId || !run.checkpointId) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.NOT_FOUND,
-        `Run ${runId} 没有可验证的 Session/Checkpoint 关联`,
-      );
-    }
-    const projection = await this.projectSessionCheckpoint(
-      canonical,
-      run.sessionId,
-      run.checkpointId,
-    );
-    return { ...projection, runId };
-  }
-
-  private async projectSessionCheckpoint(
-    workspacePath: string,
-    sessionId: string,
-    checkpointId: string,
-  ): Promise<DesktopChangesProjection> {
-    const canonical = await this.requireTrustedSession(workspacePath, sessionId);
-    return this.withPinnedSession(canonical, sessionId, async (session) => ({
-      workspacePath: canonical,
-      ...(await projectDesktopCheckpoint(session, checkpointId, fileHistoryChanges)),
-    }));
-  }
-
   private async requireTrustedSession(workspacePath: string, sessionId: string): Promise<string> {
     const canonical = await this.requireTrustedWorkspace(workspacePath);
     await this.requireSession(canonical, sessionId);
@@ -4341,138 +3974,6 @@ function effectiveSessionSettingDefaults(
       ? { thinkingEffort: reasoning.level }
       : {}),
   };
-}
-
-function optionalTimestamp(value: number | undefined, name: string): number | undefined {
-  if (value === undefined) return undefined;
-  if (!Number.isSafeInteger(value) || value < 0) {
-    throw new RuntimeProtocolError(
-      RUNTIME_ERROR_CODES.INVALID_PARAMS,
-      `${name} 必须是非负整数毫秒时间戳`,
-    );
-  }
-  return value;
-}
-
-function inTimeRange(at: number, from: number | undefined, to: number | undefined): boolean {
-  return (from === undefined || at >= from) && (to === undefined || at <= to);
-}
-
-function summarizeUsageRecords(calls: readonly ProviderCallRecord[]): JsonObject {
-  const providerCalls = sumUsage(calls);
-  const total = providerCalls;
-  let usageReportCount = 0;
-  let reasoningTokens = 0;
-  let estimatedCostCallCount = 0;
-  let includedCostCallCount = 0;
-  let unknownCostCallCount = 0;
-  for (const call of calls) {
-    const reported = call.reported ?? {};
-    const fields = reported["reportedFields"];
-    if (
-      reported["usageMetadata"] === "reported" &&
-      (!Array.isArray(fields) || (fields.includes("prompt") && fields.includes("completion")))
-    )
-      usageReportCount += 1;
-    const reasoning = reported["reasoningTokens"];
-    if (typeof reasoning === "number" && Number.isFinite(reasoning) && reasoning >= 0) {
-      reasoningTokens += reasoning;
-    }
-    if (reported["costStatus"] === "estimated") estimatedCostCallCount += 1;
-    else if (reported["costStatus"] === "included") includedCostCallCount += 1;
-    else unknownCostCallCount += 1;
-  }
-  const unknownCostRecordCount = unknownCostCallCount;
-  const pricedKinds = Number(estimatedCostCallCount > 0) + Number(includedCostCallCount > 0);
-  const costStatus =
-    calls.length === 0
-      ? "none"
-      : unknownCostRecordCount > 0 || pricedKinds > 1
-        ? estimatedCostCallCount > 0 || includedCostCallCount > 0
-          ? "partial"
-          : "unknown"
-        : estimatedCostCallCount > 0
-          ? "estimated"
-          : "included";
-  return {
-    providerCallCount: calls.length,
-    usageReportCount,
-    providerCalls: { ...providerCalls },
-    total: {
-      ...total,
-      costCNY: total.cost,
-      totalTokens:
-        total.inputTokens + total.cacheReadTokens + total.cacheWriteTokens + total.outputTokens,
-      reasoningTokens,
-    },
-    currency: "CNY",
-    costStatus,
-    estimatedCostCallCount,
-    includedCostCallCount,
-    unknownCostRecordCount,
-  };
-}
-
-function sumUsage(records: readonly ProviderCallRecord[]): UsageLedgerTotals {
-  return records.reduce<UsageLedgerTotals>(
-    (total, record) => ({
-      inputTokens: total.inputTokens + record.inputTokens,
-      outputTokens: total.outputTokens + record.outputTokens,
-      cacheReadTokens: total.cacheReadTokens + record.cacheReadTokens,
-      cacheWriteTokens: total.cacheWriteTokens + record.cacheWriteTokens,
-      cost: total.cost + record.cost,
-    }),
-    emptyUsage(),
-  );
-}
-
-function emptyUsage(): UsageLedgerTotals {
-  return { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, cost: 0 };
-}
-
-const MAX_DESKTOP_PATCH_BYTES = 512 * 1024;
-
-interface DesktopChangesProjection extends DesktopCheckpointProjection {
-  readonly workspacePath: string;
-  readonly runId?: string;
-}
-
-function runtimeChange(file: FileHistoryFilePatch, workspacePath: string): JsonObject {
-  return {
-    path: displayChangePath(file.filePath, workspacePath),
-    status:
-      file.status === "created" ? "added" : file.status === "deleted" ? "deleted" : "modified",
-    additions: file.addedLines,
-    deletions: file.removedLines,
-  };
-}
-
-function displayChangePath(filePath: string, workspacePath: string): string {
-  const absoluteFilePath = resolve(filePath);
-  const fromWorkspace = relative(resolve(workspacePath), absoluteFilePath);
-  if (
-    fromWorkspace &&
-    fromWorkspace !== ".." &&
-    !fromWorkspace.startsWith(`..${sep}`) &&
-    !isAbsolute(fromWorkspace)
-  ) {
-    return fromWorkspace.split("\\").join("/");
-  }
-  return absoluteFilePath;
-}
-
-function truncateUtf8(value: string, maxBytes: number): { value: string; truncated: boolean } {
-  const bytes = Buffer.from(value, "utf8");
-  if (bytes.byteLength <= maxBytes) return { value, truncated: false };
-  return { value: bytes.subarray(0, maxBytes).toString("utf8"), truncated: true };
-}
-
-function requireRevisionPrompt(value: string | undefined): string {
-  const normalized = value?.trim();
-  if (!normalized) {
-    throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.INVALID_PARAMS, "要求修改时必须说明原因");
-  }
-  return normalized;
 }
 
 /** Persist a user-triggered Skill card beside the display-only input message. */
