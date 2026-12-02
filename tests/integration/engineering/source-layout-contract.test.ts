@@ -33,16 +33,16 @@ test("root src contains only process entrypoints and consumers use package bound
     "root-source-path-reference",
   ]);
 
-  // GOV-26 phase 1：AgentRuntime 只保留构造与 execute；记忆/经验接线与 Graph
-  // 执行适配必须留在 agent-runtime-* 模块。旧 5,323 行的内联实现会让此断言失败。
+  // GOV-26：AgentRuntime 只保留构造与 execute；记忆/经验、Graph、审批链、装配与
+  // Session 生命周期必须留在 agent-runtime-* 模块。旧的内联实现会让此断言失败。
   const agentRuntime = await readFile(
     join(repositoryRoot, "packages/pico-host/src/agent-runtime.ts"),
     "utf8",
   );
   const lineCount = agentRuntime.split(/\r?\n/u).filter((line) => line.length > 0).length;
   assert.ok(
-    lineCount <= 4400,
-    `agent-runtime 现有 ${lineCount} 行，超过预算 4400；请把新增装配下沉到 agent-runtime-* 模块`,
+    lineCount <= 3800,
+    `agent-runtime 现有 ${lineCount} 行，超过预算 3800；请把新增装配下沉到 agent-runtime-* 模块`,
   );
   for (const wiring of [
     "AgentMemoryWiring",
