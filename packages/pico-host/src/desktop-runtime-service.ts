@@ -1,8 +1,5 @@
 import { requestContextForProvider } from "./runtime-assembly.js";
 import { getLatestContextRequest, readLastRequestAnchor } from "./session-context-composition.js";
-import { querySessionExecution, querySessionExecutionSummary } from "./session-execution-query.js";
-import { projectDeepResearchProgress } from "@pico/core/deep-research";
-import { SqliteDeepResearchStore } from "@pico/storage";
 import { configuredSubagentParent } from "@pico/runtime/configured-subagent-session";
 import { DesktopProviderConfigService } from "./desktop-provider-config-service.js";
 import { toJsonValue, requireJsonRecord, requireText, isJsonRecord } from "./index.js";
@@ -27,8 +24,6 @@ import { createContextBudget, estimateMessagesTokens } from "@pico/runtime/conte
 import { FullCompactor } from "@pico/runtime/full-compactor";
 import { recordRuntimeCompactionCheckpoint } from "@pico/runtime/runtime-compaction-checkpoint";
 import { SkillLoader } from "./skill-catalog.js";
-import { createSqliteAgentGraphRuntimeEventQueryPort } from "./product-agent-graph-query-service.js";
-import { AgentGraphReadOnlyQueryService } from "@pico/runtime";
 import { findAgentProfile, loadAgentCatalog } from "./agent-catalog.js";
 import {
   managedProcessLauncher,
@@ -176,7 +171,6 @@ function unavailableWorkspaceStatus(workspacePath: string): WorkspaceStatusResul
   };
 }
 import { WorkspaceRegistrationStore } from "./workspace-registration.js";
-import { agentGraphLaunchStateFromWorkspaceRun } from "./agent-graph-launch-state.js";
 import {
   WorkspaceRuntimeService,
   workspaceStatusResult,
@@ -241,6 +235,7 @@ import { DesktopTranscriptSubscriptionService } from "./desktop-transcript-subsc
 import type { DesktopSessionContinuityMetadata } from "./desktop-transcript-subscription-service.js";
 import { DesktopSessionCatalogService } from "./desktop-session-catalog-service.js";
 import { revokeDurableSessionGrants } from "./desktop-session-catalog-service.js";
+import { DesktopWorkbarQueryService } from "./desktop-workbar-query-service.js";
 import { sessionPayload } from "./desktop-session-payload.js";
 
 const UNSUPPORTED_DESKTOP_METHODS: ReadonlySet<string> = new Set([
@@ -351,6 +346,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   private readonly sessionCatalog: DesktopSessionCatalogService;
   private readonly sessionQueue: DesktopSessionQueueService;
   private readonly sessionSettings: DesktopSessionSettingsService;
+  private readonly workbarQueries: DesktopWorkbarQueryService;
   private readonly transcriptSubscription: DesktopTranscriptSubscriptionService;
   private goalRecoveryPromise: Promise<void> = Promise.resolve();
   private resourceVersion = 0;
@@ -518,6 +514,24 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       publishTranscriptUpdate: (workspacePath, sessionId) =>
         this.publishTranscriptUpdate(workspacePath, sessionId, "reload"),
       revokeWindowsTaskNetwork: (sessionId) => this.revokeWindowsTaskNetwork(sessionId),
+    });
+    this.workbarQueries = new DesktopWorkbarQueryService({
+      picoHome: this.picoHome,
+      now: this.now,
+      requireTrustedSession: (workspacePath, sessionId) =>
+        this.requireTrustedSession(workspacePath, sessionId),
+      workbarRepository: (workspacePath) => this.workbarRepository(workspacePath),
+      withWorkbarErrors: (operation) => this.withWorkbarErrors(operation),
+      publishWorkbarResource: (workspacePath, sessionId, resource, value) =>
+        this.publishWorkbarResource(workspacePath, sessionId, resource, value),
+      peekWorkspaceRun: (workspacePath, runId) =>
+        this.options.runtimeService.peekWorkspaceRun(workspacePath, runId),
+      ensureWorkspaceRuntime: async (workspacePath) => {
+        await this.options.runtimeService.getWorkspaceRuntime(workspacePath);
+      },
+      getAgentGraphApplicationService: (workspacePath) =>
+        this.options.runtimeService.getWorkspaceAgentGraphApplicationService(workspacePath),
+      ...(this.options.stopAgentGraph ? { stopAgentGraph: this.options.stopAgentGraph } : {}),
     });
     this.sessionSettings = new DesktopSessionSettingsService({
       picoHome: this.picoHome,
@@ -962,17 +976,29 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         runStart: (request) => this.options.runtimeService.handle(request),
       }),
       ...createDesktopWorkbarRequestHandlers({
-        "session.research.query": this.querySessionResearch.bind(this),
-        "session.tasks.query": this.querySessionTasks.bind(this),
-        "session.tasks.command": this.commandSessionTasks.bind(this),
-        "session.artifacts.query": this.querySessionArtifacts.bind(this),
-        "session.artifacts.command": this.commandSessionArtifacts.bind(this),
-        "session.trace.query": this.querySessionTrace.bind(this),
-        "session.execution.query": this.querySessionExecution.bind(this),
-        "session.execution.summary": this.querySessionExecutionSummary.bind(this),
-        "session.graph.query": this.querySessionGraph.bind(this),
-        "session.graph.retryWake": this.retrySessionGraphWake.bind(this),
-        "session.graph.stop": this.stopSessionGraph.bind(this),
+        "session.research.query": this.workbarQueries.querySessionResearch.bind(
+          this.workbarQueries,
+        ),
+        "session.tasks.query": this.workbarQueries.querySessionTasks.bind(this.workbarQueries),
+        "session.tasks.command": this.workbarQueries.commandSessionTasks.bind(this.workbarQueries),
+        "session.artifacts.query": this.workbarQueries.querySessionArtifacts.bind(
+          this.workbarQueries,
+        ),
+        "session.artifacts.command": this.workbarQueries.commandSessionArtifacts.bind(
+          this.workbarQueries,
+        ),
+        "session.trace.query": this.workbarQueries.querySessionTrace.bind(this.workbarQueries),
+        "session.execution.query": this.workbarQueries.querySessionExecution.bind(
+          this.workbarQueries,
+        ),
+        "session.execution.summary": this.workbarQueries.querySessionExecutionSummary.bind(
+          this.workbarQueries,
+        ),
+        "session.graph.query": this.workbarQueries.querySessionGraph.bind(this.workbarQueries),
+        "session.graph.retryWake": this.workbarQueries.retrySessionGraphWake.bind(
+          this.workbarQueries,
+        ),
+        "session.graph.stop": this.workbarQueries.stopSessionGraph.bind(this.workbarQueries),
       }),
       ...createDesktopMemoryRequestHandlers({
         queryExperienceUses: (params) =>
@@ -1813,408 +1839,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         },
       });
     });
-  }
-
-  private async querySessionTasks(
-    params: RuntimeRequest<"session.tasks.query">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    return this.withWorkbarErrors(() =>
-      toJsonValue(
-        this.workbarRepository(canonical).queryTasks({
-          sessionId: params.sessionId,
-          ...(params.taskId ? { taskId: params.taskId } : {}),
-          ...(params.cursor ? { cursor: params.cursor } : {}),
-          ...(params.limit !== undefined ? { limit: params.limit } : {}),
-          ...(params.revision !== undefined ? { revision: params.revision } : {}),
-        }),
-      ),
-    );
-  }
-
-  private async commandSessionTasks(
-    params: RuntimeRequest<"session.tasks.command">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const result = this.withWorkbarErrors(() => {
-      const repository = this.workbarRepository(canonical);
-      if (params.action === "create") {
-        if (!params.title || params.detail === null) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.INVALID_PARAMS,
-            "task create 需要 title，detail 不能为 null",
-          );
-        }
-        return repository.createTask({
-          sessionId: params.sessionId,
-          title: params.title,
-          ...(params.detail ? { detail: params.detail } : {}),
-          expectedRevision: params.expectedRevision,
-          idempotencyKey: params.idempotencyKey,
-          ...(params.taskId ? { taskId: params.taskId } : {}),
-        });
-      }
-      if (
-        !params.taskId ||
-        (params.title === undefined && params.detail === undefined && params.status === undefined)
-      ) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.INVALID_PARAMS,
-          "task update 需要 taskId 和至少一个更新字段",
-        );
-      }
-      return repository.updateTask({
-        sessionId: params.sessionId,
-        taskId: params.taskId,
-        expectedRevision: params.expectedRevision,
-        idempotencyKey: params.idempotencyKey,
-        ...(params.title !== undefined ? { title: params.title } : {}),
-        ...(params.detail !== undefined ? { detail: params.detail } : {}),
-        ...(params.status !== undefined ? { status: params.status } : {}),
-      });
-    });
-    this.publishWorkbarResource(canonical, params.sessionId, "tasks", {
-      revision: result.revision,
-    });
-    return toJsonValue(result);
-  }
-
-  private async querySessionResearch(
-    params: RuntimeRequest<"session.research.query">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const store = new SqliteDeepResearchStore({
-      storageRoot: resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root,
-    });
-    const run = store.read(params.sessionId);
-    return toJsonValue({ run: run ? projectDeepResearchProgress(run) : null });
-  }
-
-  private async querySessionArtifacts(
-    params: RuntimeRequest<"session.artifacts.query">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    return this.withWorkbarErrors(() => {
-      const repository = this.workbarRepository(canonical);
-      if (params.action === "read_chunk") {
-        if (!params.artifactId) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.INVALID_PARAMS,
-            "read_chunk 需要 artifactId",
-          );
-        }
-        return toJsonValue(
-          repository.readArtifactChunk({
-            sessionId: params.sessionId,
-            artifactId: params.artifactId,
-            ...(params.offsetBytes !== undefined ? { offsetBytes: params.offsetBytes } : {}),
-            ...(params.limitBytes !== undefined ? { limitBytes: params.limitBytes } : {}),
-          }),
-        );
-      }
-      if (params.action === "get" && !params.artifactId) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.INVALID_PARAMS,
-          "artifact get 需要 artifactId",
-        );
-      }
-      return toJsonValue(
-        repository.queryArtifacts({
-          sessionId: params.sessionId,
-          ...(params.artifactId ? { artifactId: params.artifactId } : {}),
-          ...(params.cursor ? { cursor: params.cursor } : {}),
-          ...(params.limit !== undefined ? { limit: params.limit } : {}),
-          ...(params.revision !== undefined ? { revision: params.revision } : {}),
-        }),
-      );
-    });
-  }
-
-  private async commandSessionArtifacts(
-    params: RuntimeRequest<"session.artifacts.command">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const repository = this.workbarRepository(canonical);
-    const requiredRevision = (): number => {
-      if (params.expectedRevision === undefined) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.INVALID_PARAMS,
-          `${params.action} 需要 expectedRevision`,
-        );
-      }
-      return params.expectedRevision;
-    };
-    const requiredKey = (): string => {
-      if (!params.idempotencyKey) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.INVALID_PARAMS,
-          `${params.action} 需要 idempotencyKey`,
-        );
-      }
-      return params.idempotencyKey;
-    };
-    const result = this.withWorkbarErrors(() => {
-      switch (params.action) {
-        case "begin":
-          if (!params.title || !params.mimeType) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.INVALID_PARAMS,
-              "begin 需要 title 和 mimeType",
-            );
-          }
-          return repository.beginArtifact({
-            sessionId: params.sessionId,
-            title: params.title,
-            mimeType: params.mimeType,
-            expectedRevision: requiredRevision(),
-            idempotencyKey: requiredKey(),
-            ...(params.artifactId ? { artifactId: params.artifactId } : {}),
-          });
-        case "append":
-          if (!params.ingestId || params.offsetBytes === undefined || !params.contentBase64) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.INVALID_PARAMS,
-              "append 需要 ingestId、offsetBytes 和 contentBase64",
-            );
-          }
-          return repository.appendArtifactChunk({
-            sessionId: params.sessionId,
-            ingestId: params.ingestId,
-            offsetBytes: params.offsetBytes,
-            content: decodeCanonicalBase64(params.contentBase64),
-          });
-        case "commit":
-          if (!params.ingestId) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.INVALID_PARAMS,
-              "commit 需要 ingestId",
-            );
-          }
-          return repository.commitArtifact({
-            sessionId: params.sessionId,
-            ingestId: params.ingestId,
-            expectedRevision: requiredRevision(),
-            idempotencyKey: requiredKey(),
-            ...(params.expectedDigest ? { expectedDigest: params.expectedDigest } : {}),
-            ...(params.expectedSizeBytes !== undefined
-              ? { expectedSizeBytes: params.expectedSizeBytes }
-              : {}),
-          });
-        case "abort":
-          if (!params.ingestId) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.INVALID_PARAMS,
-              "abort 需要 ingestId",
-            );
-          }
-          return repository.abortArtifact({
-            sessionId: params.sessionId,
-            ingestId: params.ingestId,
-          });
-        case "delete":
-          if (!params.artifactId) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.INVALID_PARAMS,
-              "delete 需要 artifactId",
-            );
-          }
-          return repository.deleteArtifact({
-            sessionId: params.sessionId,
-            artifactId: params.artifactId,
-            expectedRevision: requiredRevision(),
-            idempotencyKey: requiredKey(),
-          });
-      }
-    });
-    if ("revision" in result) {
-      this.publishWorkbarResource(
-        canonical,
-        params.sessionId,
-        "artifacts",
-        typeof result.revision === "number" ? { revision: result.revision } : {},
-      );
-    }
-    return toJsonValue(result);
-  }
-
-  private async querySessionExecutionSummary(
-    params: RuntimeRequest<"session.execution.summary">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const storageRoot = resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root;
-    return this.withWorkbarErrors(() =>
-      toJsonValue(querySessionExecutionSummary(storageRoot, { sessionId: params.sessionId })),
-    );
-  }
-
-  private async querySessionExecution(
-    params: RuntimeRequest<"session.execution.query">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const paths = resolvePicoPaths(canonical, { picoHome: this.picoHome });
-    return this.withWorkbarErrors(() => {
-      const page = querySessionExecution(
-        paths.workspace.root,
-        {
-          sessionId: params.sessionId,
-          ...(params.cursor === undefined ? {} : { cursor: params.cursor }),
-          ...(params.runId === undefined ? {} : { runId: params.runId }),
-        },
-        {
-          memoryDatabasePath: join(this.picoHome, "memory.sqlite"),
-          workspaceKey: paths.workspace.id,
-        },
-      );
-      if (params.learningVersion === 2 || params.learningVersion === 3) return toJsonValue(page);
-      // Old trace decoders cannot represent the new provenance enum. Omit only its detail.
-      return toJsonValue({
-        ...page,
-        runs: page.runs.map((run) => ({
-          ...run,
-          steps: run.steps.map((step) => {
-            if (!step.memory?.trace.selected.some((item) => item.source === "reviewed-reference"))
-              return step;
-            const { memory: _unsupported, ...legacy } = step;
-            return { ...legacy, truncated: true };
-          }),
-        })),
-      });
-    });
-  }
-
-  private async querySessionTrace(
-    params: RuntimeRequest<"session.trace.query">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    return this.withWorkbarErrors(() =>
-      toJsonValue(
-        this.workbarRepository(canonical).queryTrace({
-          sessionId: params.sessionId,
-          ...(params.throughSequence !== undefined
-            ? { throughSequence: params.throughSequence }
-            : {}),
-          ...(params.afterSequence !== undefined ? { afterSequence: params.afterSequence } : {}),
-          ...(params.limit !== undefined ? { limit: params.limit } : {}),
-        }),
-      ),
-    );
-  }
-
-  private async querySessionGraph(
-    params: RuntimeRequest<"session.graph.query">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const storageRoot = resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root;
-    const store = new SqliteAgentGraphControlStore({
-      storageRoot,
-      now: this.now,
-    });
-    const runtimeStore = new SqliteRuntimeEventStore({ warningLogger: logger, storageRoot });
-    try {
-      const query = new AgentGraphReadOnlyQueryService(store);
-      const result = query.query({
-        rootSessionId: params.sessionId,
-        action: params.action,
-        ...(params.graphId === undefined ? {} : { graphId: params.graphId }),
-        ...(params.cursor === undefined ? {} : { cursor: params.cursor }),
-        ...(params.limit === undefined ? {} : { limit: params.limit }),
-      });
-      if (params.action !== "get" || !params.graphId) return toJsonValue(result);
-      return toJsonValue({
-        ...requireJsonRecord(result, "Graph detail"),
-        ...(await query.queryRuntimeFacts(
-          params.graphId,
-          createSqliteAgentGraphRuntimeEventQueryPort(runtimeStore),
-          {
-            inspect: async ({ sessionId, runId }) =>
-              agentGraphLaunchStateFromWorkspaceRun(
-                await this.options.runtimeService.peekWorkspaceRun(canonical, runId),
-                sessionId,
-              ),
-          },
-        )),
-      });
-    } catch (error) {
-      throw new RuntimeProtocolError(
-        error instanceof Error && /does not belong/u.test(error.message)
-          ? RUNTIME_ERROR_CODES.NOT_FOUND
-          : RUNTIME_ERROR_CODES.INVALID_PARAMS,
-        error instanceof Error ? error.message : String(error),
-      );
-    } finally {
-      runtimeStore.close();
-      store.close();
-    }
-  }
-
-  private async stopSessionGraph(
-    params: RuntimeRequest<"session.graph.stop">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const store = new SqliteAgentGraphControlStore({
-      storageRoot: resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root,
-      now: this.now,
-    });
-    let graph;
-    try {
-      graph = store.getGraph(params.graphId);
-      if (!graph || graph.rootSessionId !== params.sessionId) {
-        throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.NOT_FOUND, "Graph 不属于当前任务");
-      }
-    } finally {
-      store.close();
-    }
-    if (!this.options.stopAgentGraph) {
-      throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.CONFLICT, "Graph 停止服务尚未就绪");
-    }
-    await this.options.runtimeService.getWorkspaceRuntime(canonical);
-    return {
-      stopped: await this.options.stopAgentGraph(canonical, params.sessionId, {
-        graphId: graph.graphId,
-        epoch: graph.epoch,
-      }),
-    };
-  }
-
-  private async retrySessionGraphWake(
-    params: RuntimeRequest<"session.graph.retryWake">["params"],
-  ): Promise<JsonValue> {
-    const canonical = await this.requireTrustedSession(params.workspacePath, params.sessionId);
-    const storageRoot = resolvePicoPaths(canonical, { picoHome: this.picoHome }).workspace.root;
-    const store = new SqliteAgentGraphControlStore({ storageRoot, now: this.now });
-    try {
-      const graph = store.getGraph(params.graphId);
-      const wake = store.getSupervisorWake(params.wakeId);
-      if (
-        !graph ||
-        graph.rootSessionId !== params.sessionId ||
-        !wake ||
-        wake.graphId !== graph.graphId
-      ) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.NOT_FOUND,
-          "Graph 或根唤醒不存在，或不属于当前 Session",
-        );
-      }
-      if (graph.phase !== "open") {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "Graph 已完成，不能重试根唤醒",
-        );
-      }
-    } finally {
-      store.close();
-    }
-    await this.options.runtimeService.getWorkspaceRuntime(canonical);
-    const application =
-      await this.options.runtimeService.getWorkspaceAgentGraphApplicationService(canonical);
-    if (!application) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.CONFLICT,
-        "Graph Supervisor 尚未就绪，无法重试根唤醒",
-      );
-    }
-    return toJsonValue({ retried: await application.retryRootWake(params.wakeId) });
   }
 
   private async withGoalSession<T>(
@@ -4667,17 +4291,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       }),
     );
   }
-}
-
-function decodeCanonicalBase64(value: string): Buffer {
-  const decoded = Buffer.from(value, "base64");
-  if (decoded.toString("base64") !== value) {
-    throw new RuntimeProtocolError(
-      RUNTIME_ERROR_CODES.INVALID_PARAMS,
-      "contentBase64 不是规范 Base64",
-    );
-  }
-  return decoded;
 }
 
 function firstSendRequestFingerprint(params: {
