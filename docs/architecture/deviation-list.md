@@ -176,7 +176,7 @@ Provider adapter 负责归一化，runtime 只消费归一化值。
 
 ### DEV-12 pico-host 的 Desktop 子域（中，P4）
 
-38 个 `desktop-*` 文件、约 15,800 行：`desktop-runtime-service`(3700)、
+40 个 `desktop-*` 文件、约 16,100 行：`desktop-runtime-service`(3042)、
 `desktop-provider-config-service`(1766)、`desktop-atomic-memory-service`(1157)、
 `desktop-*-request-handlers`、`desktop-transcript-persistence`、`desktop-review`、
 `desktop-rewind-service`、`desktop-workbar-*`。它们是 daemon 对 Desktop 协议的实现，
@@ -366,10 +366,11 @@ GOV-33 已为 `dependency-graph.md §5` 的 17 处模块级可变状态加上
 
 ### DEV-27 宿主 god 服务（高，P5）
 
-- `pico-host/desktop-runtime-service.ts` 3,700 行（GOV-25 已下沉 Session 目录/队列/设置、
-  workbar 查询、usage、changes/review/rewind、hooks/operations/plugin 管理面、goal 读取/控制/评估、手动压缩、transcript
+- `pico-host/desktop-runtime-service.ts` 3,042 行（GOV-25 已下沉 Session 目录/队列/设置、
+  workbar 查询、usage、changes/review/rewind、hooks/operations/plugin 管理面、goal 读取/控制/评估、
+  手动压缩、send/revise/cancel、transcript
   subscription、approval/plan/prompt）：
-  仍保留 Run 执行与路由；继续切分 send/revise/compact 与 goal continuation 执行链。
+  仍保留 Run 执行编排、goal 续跑准入与 workspace/import/side-chat 生命周期。
 - `pico-host/agent-runtime.ts` 5,260 行：装配、运行、工具、记忆、经验、图执行混合。
 - `storage/sqlite/sqlite-runtime-event-store.ts` 4,953 行；
   `sqlite-memory-item-store.ts` 3,783；`sqlite-runtime-control-store.ts` 2,934。

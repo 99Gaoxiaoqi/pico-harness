@@ -1,7 +1,7 @@
 import { getLatestContextRequest, readLastRequestAnchor } from "./session-context-composition.js";
 import { configuredSubagentParent } from "@pico/runtime/configured-subagent-session";
 import { DesktopProviderConfigService } from "./desktop-provider-config-service.js";
-import { toJsonValue, requireJsonRecord, requireText, isJsonRecord } from "./index.js";
+import { toJsonValue, requireJsonRecord, isJsonRecord } from "./index.js";
 import { errorMessage, isNodeCode } from "@pico/core/errors";
 import { coordinateReasoningLevel, type AtomicMemoryLifecycle } from "@pico/runtime";
 import type { HookTrustAuthority } from "./hooks/trust/store.js";
@@ -30,7 +30,6 @@ import { StorageDoctor } from "./storage-doctor.js";
 import { SessionForkService } from "./session-fork-service.js";
 import { projectRuntimeSessionState } from "@pico/runtime/session-runtime-projection";
 import { globalSessionManager, Session } from "./session.js";
-import { resolveSessionMediaReferences } from "./session-media.js";
 import { resolveSessionInputAttachments } from "./session-input-attachments.js";
 import { canonicalResourceName, type PersistedSessionSettings } from "@pico/core";
 import {
@@ -62,7 +61,6 @@ import { GoalManager } from "@pico/runtime/goal-manager";
 import type {
   PersistedGoalState as GoalState,
   PersistedGoalContinuationIntent as GoalContinuationIntent,
-  Message,
 } from "@pico/core";
 import {
   GoalContinuationCoordinator,
@@ -95,23 +93,17 @@ import { fileHistoryChanges } from "./file-history-runtime.js";
 import {
   createRuntimeNotification,
   createRuntimeRequest,
-  isSafeSubagentPresetId,
   RUNTIME_ERROR_CODES,
   RuntimeProtocolError,
   parseRuntimeParams,
-  parseRuntimeResult,
   type JsonValue,
   type JsonObject,
   type RuntimeNotification,
   type RuntimeNotificationMap,
   type RuntimeNotificationPage,
   type RuntimeNotificationTopic,
-  parseStrictRuntimeParams,
   type RuntimeSkillReference,
-  type RuntimeInputAttachment,
   type RuntimeRequest,
-  type RuntimeSession,
-  type RuntimeUserDefaults,
   type RuntimeUserInput,
   type RuntimeParams,
 } from "@pico/protocol";
@@ -161,9 +153,16 @@ import type { WorkspaceStatusResult } from "@pico/protocol";
 import { DesktopAdminRequestService } from "./desktop-admin-request-service.js";
 import { DesktopGoalRequestService } from "./desktop-goal-request-service.js";
 import { DesktopCompactionService } from "./desktop-compaction-service.js";
+import { DesktopRunRequestService } from "./desktop-run-request-service.js";
+import {
+  desktopRunStartIdempotencyKey,
+  ensureDesktopSkillTranscriptEntry,
+  isTerminalRunStatus,
+  normalizeRuntimeUserInput,
+  runtimeInputDisplay,
+} from "./desktop-run-input.js";
 import { DesktopAutomationService } from "./desktop-automation-service.js";
 import { isDesktopTranscriptNotification } from "./desktop-transcript-persistence.js";
-import type { TranscriptEvent } from "@pico/transcript-replica/transcript-event-store";
 import { PluginRuntimeSnapshotRegistry } from "./plugins/plugin-runtime-snapshot-registry.js";
 import { UserMcpConfigStore } from "./user-mcp-config-store.js";
 import {
@@ -200,11 +199,6 @@ import {
 import { SessionAdmissionScheduler } from "./desktop-session-admission.js";
 import { DesktopSessionQueueService } from "./desktop-session-queue-service.js";
 import { DesktopSessionSettingsService } from "./desktop-session-settings-service.js";
-import {
-  resolveRequestedModelRoute,
-  validateRequestedSessionSettings,
-  validateRequestedThinkingEffort,
-} from "./desktop-session-settings-service.js";
 import { DesktopTranscriptSubscriptionService } from "./desktop-transcript-subscription-service.js";
 import type { DesktopSessionContinuityMetadata } from "./desktop-transcript-subscription-service.js";
 import { DesktopSessionCatalogService } from "./desktop-session-catalog-service.js";
@@ -303,10 +297,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   >;
   private readonly requestRouter: DesktopRequestRouter;
   private readonly unsubscribeRuntimeEvents: () => void;
-  private readonly pendingSends = new Map<
-    string,
-    { readonly requestFingerprint: string; readonly promise: Promise<JsonObject> }
-  >();
   private readonly agentGraphStores = new Map<string, SqliteAgentGraphControlStore>();
   private readonly inFlightHandles = new Set<Promise<JsonValue>>();
   private readonly goalCoordinator: GoalContinuationCoordinator;
@@ -324,6 +314,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   private readonly adminRequests: DesktopAdminRequestService;
   private readonly goalRequests: DesktopGoalRequestService;
   private readonly compaction: DesktopCompactionService;
+  private readonly runRequests: DesktopRunRequestService;
   private readonly transcriptSubscription: DesktopTranscriptSubscriptionService;
   private goalRecoveryPromise: Promise<void> = Promise.resolve();
   private resourceVersion = 0;
@@ -633,6 +624,39 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
             payload: { sessionId, settings },
           }),
         ),
+    });
+    this.runRequests = new DesktopRunRequestService({
+      runtimeService: this.options.runtimeService,
+      conversationStateStore: this.conversationStateStore,
+      sessionAdmission: this.sessionAdmission,
+      sessionSettings: this.sessionSettings,
+      requireTrustedSession: (workspacePath, sessionId) =>
+        this.requireTrustedSession(workspacePath, sessionId),
+      requireIdleTrustedSession: (workspacePath, sessionId, action) =>
+        this.requireIdleTrustedSession(workspacePath, sessionId, action),
+      requireSession: (workspacePath, sessionId) => this.requireSession(workspacePath, sessionId),
+      requireTrustedWorkspace: (workspacePath) => this.requireTrustedWorkspace(workspacePath),
+      getForkSourceSettings: (workspacePath, session) =>
+        this.getForkSourceSettings(workspacePath, session),
+      loadSessionModelRuntime: (workspacePath, preferredModelRouteId) =>
+        this.loadSessionModelRuntime(workspacePath, preferredModelRouteId),
+      ensureSessionForMessage: (workspacePath, message, sessionId, modelRouteId) =>
+        this.ensureSessionForMessage(workspacePath, message, sessionId, modelRouteId),
+      findActiveSessionRun: (workspacePath, sessionId) =>
+        this.findActiveSessionRun(workspacePath, sessionId),
+      findActiveWorkspaceRun: (workspacePath) => this.findActiveWorkspaceRun(workspacePath),
+      startSessionRun: (workspacePath, sessionId, input, resolvedInput, identity) =>
+        this.startSessionRun(workspacePath, sessionId, input, resolvedInput, identity),
+      resolveRuntimeUserInput: (workspacePath, input, sessionId) =>
+        this.resolveRuntimeUserInput(workspacePath, input, sessionId),
+      isGoalSettling: (workspacePath, sessionId) =>
+        this.goalCoordinator.isSettling(workspacePath, sessionId),
+      createSessionId: this.createSessionId,
+      picoHome: this.picoHome,
+      workspaceRepository: (workspacePath) => this.workbarRepository(workspacePath),
+      publishSession: (session) => this.publishSession(session),
+      publishTranscriptUpdate: (workspacePath, sessionId, mode) =>
+        this.publishTranscriptUpdate(workspacePath, sessionId, mode),
     });
     this.sessionQueue = new DesktopSessionQueueService({
       conversationStateStore: this.conversationStateStore,
@@ -1026,7 +1050,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         deleteSession: this.sessionCatalog.deleteSession.bind(this.sessionCatalog),
         renameSession: this.sessionCatalog.renameSession.bind(this.sessionCatalog),
         forkSession: this.sessionCatalog.forkSession.bind(this.sessionCatalog),
-        reviseSession: this.reviseSession.bind(this),
+        reviseSession: this.runRequests.reviseSession.bind(this.runRequests),
         updateQueuedInput: this.sessionQueue.updateQueuedInput.bind(this.sessionQueue),
         removeQueuedInput: this.sessionQueue.removeQueuedInput.bind(this.sessionQueue),
         reorderQueuedInputs: this.sessionQueue.reorderQueuedInputs.bind(this.sessionQueue),
@@ -1043,8 +1067,8 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         ),
         getGoal: this.goalRequests.getGoal.bind(this.goalRequests),
         controlGoal: this.goalRequests.controlGoal.bind(this.goalRequests),
-        sendSession: this.sendSession.bind(this),
-        cancelRun: this.cancelRun.bind(this),
+        sendSession: this.runRequests.sendSession.bind(this.runRequests),
+        cancelRun: this.runRequests.cancelRun.bind(this.runRequests),
         withProviderDependencyLock: (operation, kind) =>
           this.providerConfig.withProviderDependencyLock(operation, kind),
         runStart: (request) => this.options.runtimeService.handle(request),
@@ -1347,7 +1371,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     await this.goalRecoveryPromise;
     await attempt(() => this.goalCoordinator.close());
     await Promise.allSettled([...this.goalEvaluationCalls]);
-    await Promise.allSettled([...this.pendingSends.values()].map(({ promise }) => promise));
+    await Promise.allSettled(this.runRequests.pendingSendResults());
     await Promise.allSettled([...this.sessionAdmission.pendingTails()]);
     await Promise.allSettled([...this.inFlightHandles]);
     // Workspace shutdown emits the terminal boundary for every active foreground Run.
@@ -1581,172 +1605,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     managedProcessLauncher.unblockWindowsNetworkTask(controlRoot);
   }
 
-  private async reviseSession(
-    params: RuntimeRequest<"session.revise">["params"],
-  ): Promise<JsonValue> {
-    const sourceSessionId = requireText(params.sourceSessionId, "sourceSessionId");
-    const canonical = await this.requireTrustedSession(params.workspacePath, sourceSessionId);
-    const targetEventId = requireText(params.targetEventId, "targetEventId");
-    const replacementText = requireText(params.replacementText, "replacementText");
-    const idempotencyKey = `session.revise:${requireText(params.idempotencyKey, "idempotencyKey")}`;
-    const requestFingerprint = createHash("sha256")
-      .update(JSON.stringify({ canonical, sourceSessionId, targetEventId, replacementText }))
-      .digest("hex");
-    const stored = await this.conversationStateStore.getIdempotent(canonical, idempotencyKey);
-    if (stored) {
-      if (stored.requestFingerprint !== requestFingerprint) {
-        throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.CONFLICT, "修订幂等键已绑定不同的请求");
-      }
-      return stored.result;
-    }
-
-    const existingClaim = await this.conversationStateStore.getRewindClaim(
-      canonical,
-      idempotencyKey,
-    );
-    const operationId = `revise-${createHash("sha256").update(`${canonical}\0${idempotencyKey}`).digest("hex")}`;
-    const claim = await this.conversationStateStore.claimRewind(
-      canonical,
-      idempotencyKey,
-      sourceSessionId,
-      existingClaim?.targetSessionId ?? this.createSessionId(),
-      operationId,
-      requestFingerprint,
-    );
-    if (
-      claim.requestFingerprint !== requestFingerprint ||
-      claim.sourceSessionId !== sourceSessionId ||
-      claim.operationId !== operationId
-    ) {
-      throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.CONFLICT, "修订幂等键已绑定不同的请求");
-    }
-
-    const targetSessionId = claim.targetSessionId;
-    const trustedPath = await this.sessionAdmission.withWorkspaceAdmission(canonical, async () => {
-      const idlePath = await this.requireIdleTrustedSession(
-        canonical,
-        sourceSessionId,
-        "编辑旧消息",
-      );
-      const sourceLease = await globalSessionManager.getOrCreatePinned(sourceSessionId, idlePath, {
-        persistence: true,
-        picoHome: this.picoHome,
-        runtimePort: createEngineRuntimePort(),
-      });
-      try {
-        await this.getForkSourceSettings(idlePath, sourceLease.session);
-        await sourceLease.session.flushPersistence();
-        const entries =
-          await sourceLease.session.runtimeEventStore?.readSessionEntries(sourceSessionId);
-        if (!entries) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.RESET_REQUIRED,
-            "会话历史尚未持久化，无法编辑",
-          );
-        }
-        const targetIndex = entries.findIndex(
-          ({ event }) =>
-            event.eventId === targetEventId &&
-            event.kind === "message.committed" &&
-            event.data.message.role === "user",
-        );
-        if (targetIndex < 0) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.INVALID_PARAMS,
-            "目标消息不是当前会话中的用户消息",
-          );
-        }
-        const previousEventId = entries[targetIndex - 1]?.event.eventId;
-        const targetEvent = entries[targetIndex]!.event;
-        if (targetEvent.kind !== "message.committed" || targetEvent.data.message.role !== "user") {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.INVALID_PARAMS,
-            "目标消息不是当前会话中的用户消息",
-          );
-        }
-        const targetMessage = targetEvent.data.message;
-        const revisionInput = runtimeInputForRevisedMessage(targetMessage, replacementText);
-        const forkService = new SessionForkService({
-          workDir: idlePath,
-          picoHome: this.picoHome,
-          runtimePort: createSessionForkRuntimePort(),
-        });
-        try {
-          await forkService.fork({
-            sourceSessionId,
-            targetSessionId,
-            ...(previousEventId
-              ? { throughEventId: previousEventId }
-              : { beforeFirstEventId: targetEventId }),
-            operationId,
-          });
-        } finally {
-          forkService.close();
-        }
-        this.workbarRepository(idlePath).forkSessionData(sourceSessionId, targetSessionId);
-        const copiedMessage = resolveSessionMediaReferences(
-          resolvePicoPaths(idlePath, { picoHome: this.picoHome }).workspace.root,
-          targetSessionId,
-          {
-            role: "user",
-            content: "",
-            ...(targetMessage.images?.length ? { images: targetMessage.images } : {}),
-          },
-        );
-        const resolvedInput = await this.resolveRuntimeUserInput(
-          idlePath,
-          revisionInput,
-          targetSessionId,
-        );
-        return {
-          workspacePath: idlePath,
-          input: revisionInput,
-          resolvedInput: {
-            ...resolvedInput,
-            ...(copiedMessage.images?.length ? { images: copiedMessage.images } : {}),
-          },
-        };
-      } finally {
-        sourceLease.release();
-      }
-    });
-    const sent = parseRuntimeResult(
-      "session.send",
-      await this.sendSession({
-        workspacePath: trustedPath.workspacePath,
-        sessionId: targetSessionId,
-        input: trustedPath.input,
-        resolvedInput: trustedPath.resolvedInput,
-        idempotencyKey: `revise-send:${createHash("sha256").update(`${idempotencyKey}\0${requestFingerprint}`).digest("hex")}`,
-        behavior: "auto",
-      }),
-    );
-    const result = {
-      session: sent.session,
-      sourceSessionId,
-      targetEventId,
-      disposition: sent.disposition,
-      ...(sent.run ? { run: sent.run } : {}),
-    };
-
-    try {
-      await this.conversationStateStore.rememberIdempotent(
-        canonical,
-        idempotencyKey,
-        requestFingerprint,
-        result,
-      );
-    } catch (error) {
-      logger.warn(
-        { error, sourceSessionId, targetSessionId },
-        "会话修订已启动，但幂等结果保存失败",
-      );
-    }
-    this.publishSession(result.session as RuntimeSession);
-    this.publishTranscriptUpdate(canonical, targetSessionId, "reload");
-    return result;
-  }
-
   private async createSideChat(
     params: RuntimeRequest<"sideChat.create">["params"],
     context?: TerminalClientContext,
@@ -1971,344 +1829,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         this.publishTranscriptUpdate(workspacePath, sessionId, "reload");
       })
       .catch((error: unknown) => this.publishConversationFailure(workspacePath, error));
-  }
-
-  private async sendSession(params: {
-    readonly workspacePath: string;
-    readonly sessionId?: string;
-    readonly input: RuntimeUserInput;
-    readonly initialSettings?: RuntimeUserDefaults;
-    readonly behavior?: "auto" | "steer" | "queue" | "replace";
-    readonly expectedRunId?: string;
-    readonly idempotencyKey: string;
-    readonly replayOnly?: true;
-    readonly resolvedInput?: ResolvedRuntimeUserInput;
-  }): Promise<JsonValue> {
-    const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(
-      params.workspacePath,
-    );
-    const input = normalizeRuntimeUserInput(params.input);
-    const idempotencyKey = requireText(params.idempotencyKey, "idempotencyKey");
-    const requestFingerprint = firstSendRequestFingerprint({ ...params, input });
-    const stored = await this.conversationStateStore.getIdempotent(canonical, idempotencyKey);
-    if (stored) {
-      if (stored.requestFingerprint !== requestFingerprint) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          `idempotencyKey ${idempotencyKey} 已绑定不同的发送请求`,
-        );
-      }
-      return stored.result;
-    }
-
-    const pendingKey = `${canonical}\0${idempotencyKey}`;
-    const pending = this.pendingSends.get(pendingKey);
-    if (pending) {
-      if (pending.requestFingerprint !== requestFingerprint) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          `idempotencyKey ${idempotencyKey} 正在处理不同的发送请求`,
-        );
-      }
-      return pending.promise;
-    }
-    if (params.replayOnly) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.SEND_RECOVERY_UNAVAILABLE,
-        "发送结果已不可恢复，请刷新会话状态后决定是否重新发送",
-      );
-    }
-    const operation = this.sessionAdmission
-      .withWorkspaceAdmission(canonical, () =>
-        this.sendSessionOnce({ ...params, workspacePath: canonical, input }),
-      )
-      .then(async (result) => {
-        await this.conversationStateStore.rememberIdempotent(
-          canonical,
-          idempotencyKey,
-          requestFingerprint,
-          result,
-        );
-        return result;
-      })
-      .finally(() => this.pendingSends.delete(pendingKey));
-    this.pendingSends.set(pendingKey, { requestFingerprint, promise: operation });
-    return operation;
-  }
-
-  private async sendSessionOnce(params: {
-    readonly workspacePath: string;
-    readonly sessionId?: string;
-    readonly input: RuntimeUserInput;
-    readonly initialSettings?: RuntimeUserDefaults;
-    readonly behavior?: "auto" | "steer" | "queue" | "replace";
-    readonly expectedRunId?: string;
-    readonly idempotencyKey: string;
-    readonly resolvedInput?: ResolvedRuntimeUserInput;
-  }): Promise<JsonObject> {
-    const behavior = params.behavior ?? "auto";
-    const hasAttachments =
-      params.input.kind === "text" && Boolean(params.input.attachments?.length);
-    if (hasAttachments && behavior === "steer") {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.CONFLICT,
-        "引导仅支持普通文本；包含附件的消息请继续排队。",
-      );
-    }
-    if (params.sessionId && params.initialSettings) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.INVALID_PARAMS,
-        "initialSettings 只允许用于首次发送创建 Session",
-      );
-    }
-    // Resolve a first-message activation before creating durable session metadata. Invalid
-    // catalog selections must not leave behind an empty session.
-    const initialResolution =
-      params.resolvedInput ??
-      (params.sessionId
-        ? undefined
-        : await this.resolveRuntimeUserInput(params.workspacePath, params.input));
-    const existingFirstSendClaim = await this.conversationStateStore.getFirstSendClaim(
-      params.workspacePath,
-      params.idempotencyKey,
-    );
-    const firstSendFingerprint = firstSendRequestFingerprint(params);
-    if (
-      existingFirstSendClaim &&
-      params.sessionId &&
-      existingFirstSendClaim.sessionId !== params.sessionId
-    ) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.CONFLICT,
-        `idempotencyKey ${params.idempotencyKey} 已绑定 Session ${existingFirstSendClaim.sessionId}`,
-      );
-    }
-    if (
-      existingFirstSendClaim &&
-      existingFirstSendClaim.requestFingerprint !== firstSendFingerprint
-    ) {
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.CONFLICT,
-        `idempotencyKey ${params.idempotencyKey} 已绑定不同的首次发送请求`,
-      );
-    }
-    let firstSendClaim = params.sessionId ? undefined : existingFirstSendClaim;
-    if (!params.sessionId) {
-      const activeWorkspaceRun = await this.findActiveWorkspaceRun(params.workspacePath);
-      if (activeWorkspaceRun) {
-        if (firstSendClaim && activeWorkspaceRun["sessionId"] === firstSendClaim.sessionId) {
-          return {
-            session: requireJsonRecord(
-              await this.requireSession(params.workspacePath, firstSendClaim.sessionId),
-              "session",
-            ),
-            run: activeWorkspaceRun,
-            disposition: "started",
-          };
-        }
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          `当前工作区已有活动 Run ${String(activeWorkspaceRun["runId"])}，未创建空 Session`,
-        );
-      }
-      if (!firstSendClaim) {
-        // Reject invalid initial settings before claiming an ID or persisting an empty
-        // session. Explicit values remain strict; inherited defaults are reconciled below.
-        if (params.initialSettings) {
-          validateRequestedSessionSettings(params.initialSettings);
-          const runtime = await this.loadSessionModelRuntime(
-            params.workspacePath,
-            params.initialSettings.modelRouteId,
-          );
-          const route =
-            resolveRequestedModelRoute(runtime.router, params.initialSettings.modelRouteId) ??
-            runtime.router.require(runtime.config.defaultModelRouteId);
-          if (params.initialSettings.thinkingEffort !== undefined) {
-            validateRequestedThinkingEffort(route, params.initialSettings.thinkingEffort);
-          }
-        }
-        firstSendClaim = await this.conversationStateStore.claimFirstSend(
-          params.workspacePath,
-          params.idempotencyKey,
-          this.createSessionId(),
-          firstSendFingerprint,
-        );
-        if (firstSendClaim.requestFingerprint !== firstSendFingerprint) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.CONFLICT,
-            `idempotencyKey ${params.idempotencyKey} 已绑定不同的首次发送请求`,
-          );
-        }
-      }
-    }
-    let session: JsonValue;
-    if (params.sessionId) {
-      session = await this.requireSession(params.workspacePath, params.sessionId);
-    } else {
-      if (!firstSendClaim) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.INTERNAL_ERROR,
-          "首次发送未能建立可恢复的 Session 关联",
-        );
-      }
-      session = await this.ensureSessionForMessage(
-        params.workspacePath,
-        runtimeInputTitle(params.input),
-        firstSendClaim.sessionId,
-        params.initialSettings?.modelRouteId,
-      );
-    }
-    const sessionRecord = requireJsonRecord(session, "session");
-    const sessionId = requireText(sessionRecord["sessionId"], "session.sessionId");
-    return this.sessionAdmission.withSessionAdmission(params.workspacePath, sessionId, async () => {
-      const activeRun = await this.findActiveSessionRun(params.workspacePath, sessionId);
-
-      if (!params.sessionId && params.initialSettings && !activeRun) {
-        await this.sessionSettings.updateRuntimeSessionSettings({
-          workspacePath: params.workspacePath,
-          sessionId,
-          ...params.initialSettings,
-        });
-      }
-
-      const admittedSettings = await this.sessionSettings.getRuntimeSessionSettings(
-        params.workspacePath,
-        sessionId,
-      );
-      const collaboration = (admittedSettings as { settings?: { collaborationMode?: string } })
-        .settings?.collaborationMode;
-      if (
-        collaboration === "research" &&
-        (isRuntimeActivation(params.input) ||
-          (params.input.kind === "text" && params.input.orchestrationMode))
-      ) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "研究模式不能激活 Skill、子代理或 Graph/Swarm；请使用普通研究消息。",
-        );
-      }
-      if (params.expectedRunId !== undefined && activeRun?.["runId"] !== params.expectedRunId) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          `当前活动 Run 已变化，期望 ${params.expectedRunId}，实际 ${String(activeRun?.["runId"] ?? "none")}`,
-        );
-      }
-
-      const activation = isRuntimeActivation(params.input);
-      const resolution =
-        params.resolvedInput ??
-        initialResolution ??
-        (activation || hasAttachments
-          ? await this.resolveRuntimeUserInput(params.workspacePath, params.input, sessionId)
-          : undefined);
-      const admittedInput = resolution?.input ?? params.input;
-      if (activeRun) {
-        const runId = requireText(activeRun["runId"], "run.runId");
-        if (activation && behavior === "steer") {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.CONFLICT,
-            "Agent/Skill 激活必须在新 Run 中应用；请选择 Queue 或 Replace",
-          );
-        }
-        if (behavior === "queue" || behavior === "replace" || activation || hasAttachments) {
-          if (params.resolvedInput?.images?.length) {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.CONFLICT,
-              "修订消息包含原会话图片，当前工作区繁忙；请等待运行结束后重试。",
-            );
-          }
-          await this.conversationStateStore.enqueue(params.workspacePath, sessionId, admittedInput);
-          const run =
-            behavior === "replace"
-              ? await this.options.runtimeService.handle(
-                  createRuntimeRequest("run.cancel", {
-                    workspacePath: params.workspacePath,
-                    runId,
-                    reason: "replaced by a newer user message",
-                  }),
-                )
-              : activeRun;
-          return {
-            session: sessionRecord,
-            run: requireJsonRecord(run, "run"),
-            disposition: behavior === "replace" ? "replaced" : "queued",
-          };
-        }
-        if (params.input.kind !== "text") {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.INVALID_PARAMS,
-            "无法 Steer 非文本输入",
-          );
-        }
-        const run = await this.options.runtimeService.handle(
-          createRuntimeRequest("run.steer", {
-            workspacePath: params.workspacePath,
-            runId,
-            message: params.input.text,
-          }),
-        );
-        return {
-          session: sessionRecord,
-          run: requireJsonRecord(run, "run"),
-          disposition: "steered",
-        };
-      }
-
-      if (
-        this.goalCoordinator.isSettling(params.workspacePath, sessionId) ||
-        (await this.findActiveWorkspaceRun(params.workspacePath))
-      ) {
-        if (params.resolvedInput?.images?.length) {
-          throw new RuntimeProtocolError(
-            RUNTIME_ERROR_CODES.CONFLICT,
-            "修订消息包含原会话图片，当前工作区繁忙；请等待运行结束后重试。",
-          );
-        }
-        await this.conversationStateStore.enqueue(params.workspacePath, sessionId, admittedInput);
-        return { session: sessionRecord, disposition: "queued" };
-      }
-
-      if (behavior === "steer" && params.expectedRunId !== undefined) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          "目标 Run 已结束，无法继续 Steer；请作为下一轮发送",
-        );
-      }
-      const run = await this.startSessionRun(
-        params.workspacePath,
-        sessionId,
-        admittedInput,
-        resolution,
-        {
-          inputKey: params.idempotencyKey,
-          runStartKey: desktopRunStartIdempotencyKey("send", params.idempotencyKey),
-        },
-      );
-      return { session: sessionRecord, run, disposition: "started" };
-    });
-  }
-
-  private async cancelRun(
-    workspacePath: string,
-    runId: string,
-    reason?: string,
-  ): Promise<JsonValue> {
-    const result = requireJsonRecord(
-      await this.options.runtimeService.handle(
-        createRuntimeRequest("run.cancel", {
-          workspacePath,
-          runId,
-          ...(reason ? { reason } : {}),
-        }),
-      ),
-      "run.cancel result",
-    );
-    const sessionId = typeof result["sessionId"] === "string" ? result["sessionId"] : undefined;
-    if (sessionId) {
-      const canonical = await this.options.runtimeService.resolveWorkspaceTopLevel(workspacePath);
-      await this.conversationStateStore.clearQueued(canonical, sessionId);
-    }
-    return result;
   }
 
   private async ensureSessionForMessage(
@@ -3476,31 +2996,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   }
 }
 
-function firstSendRequestFingerprint(params: {
-  readonly sessionId?: string;
-  readonly input: RuntimeUserInput;
-  readonly initialSettings?: RuntimeUserDefaults;
-  readonly behavior?: "auto" | "steer" | "queue" | "replace";
-  readonly expectedRunId?: string;
-}): string {
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        sessionId: params.sessionId ?? null,
-        input: params.input,
-        initialSettings: params.initialSettings ?? null,
-        behavior: params.behavior ?? "auto",
-        expectedRunId: params.expectedRunId ?? null,
-      }),
-    )
-    .digest("hex");
-}
-
-function desktopRunStartIdempotencyKey(source: "send" | "queue" | "goal", key: string): string {
-  const digest = createHash("sha256").update(key).digest("hex");
-  return `desktop-${source}-run:${digest}`;
-}
-
 function effectiveSessionSettingDefaults(
   runtime: EffectiveModelRuntime,
   modelRouteId?: string,
@@ -3524,159 +3019,6 @@ function effectiveSessionSettingDefaults(
       ? { thinkingEffort: reasoning.level }
       : {}),
   };
-}
-
-/** Persist a user-triggered Skill card beside the display-only input message. */
-async function ensureDesktopSkillTranscriptEntry(
-  session: Session,
-  input: Extract<RuntimeUserInput, { kind: "skill" }>,
-  messageId: string,
-): Promise<void> {
-  const eventId = `desktop-skill:${messageId}`;
-  const snapshot = await session.readHydrationSnapshot();
-  if (snapshot.transcriptEvents.some((event) => event.eventId === eventId)) return;
-  const sequence = (snapshot.transcriptEvents.at(-1)?.sequence ?? 0) + 1;
-  const event = {
-    eventId,
-    sequence,
-    createdAt: Date.now(),
-    type: "entry.appended",
-    entryId: `desktop-skill-entry:${messageId}`,
-    entry: {
-      kind: "skill",
-      name: input.name,
-      args: input.args ?? "",
-      trigger: "user-slash",
-    },
-  } satisfies TranscriptEvent;
-  await session.recordTranscriptEvent(event, { eventId: `desktop-transcript:${eventId}` });
-}
-
-function normalizeRuntimeUserInput(value: RuntimeUserInput): RuntimeUserInput {
-  if (!isJsonRecord(value)) {
-    throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.INVALID_PARAMS, "input 必须是对象");
-  }
-  // Reuse the exact protocol shape gate for internal callers as well.
-  parseStrictRuntimeParams("session.send", {
-    workspacePath: "/",
-    input: value,
-    idempotencyKey: "validate",
-  });
-  const kind = value["kind"];
-  if (kind === "text") {
-    const attachments = normalizeInputAttachments(value["attachments"]);
-    const mode = value["orchestrationMode"];
-    if (mode !== undefined && mode !== "graph" && mode !== "swarm")
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.INVALID_PARAMS,
-        "input.orchestrationMode 必须是 graph 或 swarm",
-      );
-    return {
-      kind,
-      text:
-        (value.skills || attachments?.length) && typeof value["text"] === "string"
-          ? value["text"].trim() || (attachments?.length ? "请查看附件" : "")
-          : requireText(value["text"], "input.text"),
-      ...(attachments ? { attachments } : {}),
-      ...(value.skills ? { skills: value.skills as readonly RuntimeSkillReference[] } : {}),
-      ...(mode ? { orchestrationMode: mode } : {}),
-    };
-  }
-  if (kind === "skill") {
-    const args = value["args"];
-    if (args !== undefined && typeof args !== "string") {
-      throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.INVALID_PARAMS, "input.args 必须是字符串");
-    }
-    return {
-      kind,
-      name: requireText(value["name"], "input.name"),
-      ...(typeof args === "string" ? { args } : {}),
-    };
-  }
-  if (kind === "agent") {
-    const subagentId = value["subagentId"];
-    if (subagentId !== undefined && !isSafeSubagentPresetId(subagentId)) {
-      throw new RuntimeProtocolError(RUNTIME_ERROR_CODES.INVALID_PARAMS, "input.subagentId 无效");
-    }
-    return {
-      kind,
-      name: requireText(value["name"], "input.name"),
-      task: requireText(value["task"], "input.task"),
-      ...(typeof subagentId === "string" ? { subagentId } : {}),
-    };
-  }
-  throw new RuntimeProtocolError(
-    RUNTIME_ERROR_CODES.INVALID_PARAMS,
-    `input.kind 不支持: ${String(kind)}`,
-  );
-}
-
-function runtimeInputForRevisedMessage(
-  message: Message | undefined,
-  text: string,
-): RuntimeUserInput {
-  if (!message) return normalizeRuntimeUserInput({ kind: "text", text });
-  const providerData = message.providerData;
-  const skills = Array.isArray(providerData?.["skills"])
-    ? providerData["skills"].flatMap((value): RuntimeSkillReference[] => {
-        if (!isJsonRecord(value) || typeof value["name"] !== "string") return [];
-        return [
-          {
-            name: value["name"],
-            ...(typeof value["sourceId"] === "string" ? { sourceId: value["sourceId"] } : {}),
-            ...(typeof value["sourcePath"] === "string" ? { sourcePath: value["sourcePath"] } : {}),
-          },
-        ];
-      })
-    : [];
-  const orchestrationMode = providerData?.["picoDesktopOrchestrationMode"];
-  return normalizeRuntimeUserInput({
-    kind: "text",
-    text,
-    ...(skills.length > 0 ? { skills } : {}),
-    ...(orchestrationMode === "graph" || orchestrationMode === "swarm"
-      ? { orchestrationMode }
-      : {}),
-  });
-}
-
-/**
- * text 输入附件的 daemon 侧再校验（协议参数门已是第一道；本函数兜住内部
- * 调用方如队列重放）。合法形状原样保留，缺省返回 undefined，malformed 抛
- * INVALID_PARAMS。引用附件大小、归属与摘要由会话解析器核验。
- */
-function normalizeInputAttachments(value: unknown): readonly RuntimeInputAttachment[] | undefined {
-  if (value === undefined) return undefined;
-  // normalizeRuntimeUserInput has already applied the shared strict protocol gate.
-  return (value as readonly RuntimeInputAttachment[]).map((attachment) =>
-    attachment.type === "artifact"
-      ? { type: "artifact", artifactId: attachment.artifactId, digest: attachment.digest }
-      : { type: "image_base64", mimeType: attachment.mimeType, data: attachment.data },
-  );
-}
-
-function isRuntimeActivation(input: RuntimeUserInput): boolean {
-  return input.kind !== "text" || (input.skills?.length ?? 0) > 0;
-}
-
-function runtimeInputTitle(input: RuntimeUserInput): string {
-  if (input.kind === "agent") return input.task;
-  if (input.kind === "skill") {
-    return [`/${input.name}`, input.args?.trim()].filter(Boolean).join(" ");
-  }
-  return input.text || input.skills?.map((skill) => `/${skill.name}`).join(" ") || "";
-}
-
-function runtimeInputDisplay(input: RuntimeUserInput): string {
-  if (input.kind === "agent") return [`@${input.name}`, input.task.trim()].join(" ");
-  if (input.kind === "skill") {
-    return [`/${input.name}`, input.args?.trim()].filter(Boolean).join(" ");
-  }
-  return input.text.trim() || input.skills?.map((skill) => `/${skill.name}`).join(" ") || "";
-}
-
-function isTerminalRunStatus(status: string): boolean {
-  return status === "cancelled" || status === "failed" || status === "succeeded";
 }
 
 function goalRunCompletion(run: JsonObject): GoalRunCompletion {
