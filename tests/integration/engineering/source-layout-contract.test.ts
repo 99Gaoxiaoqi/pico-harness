@@ -41,8 +41,8 @@ test("root src contains only process entrypoints and consumers use package bound
   );
   const lineCount = agentRuntime.split(/\r?\n/u).filter((line) => line.length > 0).length;
   assert.ok(
-    lineCount <= 3800,
-    `agent-runtime 现有 ${lineCount} 行，超过预算 3800；请把新增装配下沉到 agent-runtime-* 模块`,
+    lineCount <= 3560,
+    `agent-runtime 现有 ${lineCount} 行，超过预算 3560；请把新增装配下沉到 agent-runtime-* 模块`,
   );
   for (const wiring of [
     "AgentMemoryWiring",
