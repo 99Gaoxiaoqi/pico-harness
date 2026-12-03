@@ -4,9 +4,9 @@ import { resolve } from "node:path";
 import test from "node:test";
 
 /**
- * GOV-25 phase 1：DesktopRuntimeService 只保留路由/生命周期/能力检查与 Run
- * 执行核心；Session 目录、队列、会话设置、transcript subscription 与
- * approval/plan/prompt 响应归各自域模块所有。
+ * GOV-25 phase 2：DesktopRuntimeService 只保留路由/生命周期/能力检查；
+ * Session 目录、队列、会话设置、transcript subscription、approval/plan/prompt
+ * 响应、send/revise 请求准入与 Run 执行链、goal 续跑准入/恢复归各自域模块所有。
  *
  * 旧实现把上述方法体放在 god service 内（5,948 行）；回涨或把方法体搬回
  * service 时此测试失败。
@@ -15,7 +15,7 @@ import test from "node:test";
 const repositoryRoot = resolve(import.meta.dirname, "../../..");
 const hostSource = resolve(repositoryRoot, "packages/pico-host/src");
 const servicePath = resolve(hostSource, "desktop-runtime-service.ts");
-const SERVICE_LINE_BUDGET = 3_120;
+const SERVICE_LINE_BUDGET = 2_540;
 
 test("desktop-runtime-service 保持拆分后的行数预算", async () => {
   const source = await readFile(servicePath, "utf8");
@@ -64,6 +64,17 @@ test("service 不再承载已迁出的域方法实现", async () => {
     "sendSession",
     "reviseSession",
     "cancelRun",
+    "resolveRuntimeUserInput",
+    "startSessionRun",
+    "commitSessionInputOnce",
+    "ensureSessionForMessage",
+    "findActiveSessionRun",
+    "findActiveWorkspaceRun",
+    "withGoalSession",
+    "publishGoalChanged",
+    "admitGoalContinuation",
+    "admitGoalContinuationOnce",
+    "reconcileGoalContinuations",
     "querySessionTasks",
     "commandSessionTasks",
     "querySessionResearch",
@@ -85,6 +96,11 @@ test("service 不再承载已迁出的域方法实现", async () => {
   assert.doesNotMatch(source, /"approval\.respond":/u);
   assert.doesNotMatch(source, /"plan\.respond":/u);
   assert.doesNotMatch(source, /"prompt\.respond":/u);
+  assert.doesNotMatch(
+    source,
+    /^function goalRunCompletion\(/mu,
+    "goalRunCompletion 应归 desktop-goal-continuation-service 所有",
+  );
 });
 
 test("service 组合域模块，域模块导出对应实现", async () => {
@@ -100,6 +116,8 @@ test("service 组合域模块，域模块导出对应实现", async () => {
     "new DesktopGoalRequestService",
     "new DesktopCompactionService",
     "new DesktopRunRequestService",
+    "new DesktopRunExecutionService",
+    "new DesktopGoalContinuationService",
     "new DesktopTranscriptSubscriptionService",
     "createDesktopInteractionRequestHandlers",
   ]) {
@@ -117,6 +135,8 @@ test("service 组合域模块，域模块导出对应实现", async () => {
     ["desktop-goal-request-service.ts", /export class DesktopGoalRequestService/u],
     ["desktop-compaction-service.ts", /export class DesktopCompactionService/u],
     ["desktop-run-request-service.ts", /export class DesktopRunRequestService/u],
+    ["desktop-run-execution-service.ts", /export class DesktopRunExecutionService/u],
+    ["desktop-goal-continuation-service.ts", /export class DesktopGoalContinuationService/u],
     [
       "desktop-transcript-subscription-service.ts",
       /export class DesktopTranscriptSubscriptionService/u,

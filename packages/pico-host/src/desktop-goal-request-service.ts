@@ -29,7 +29,7 @@ type WorkbarResource = "tasks" | "artifacts" | "trace" | "context" | "goal";
 
 /**
  * goal.get / goal.control 与自动评估只依赖 Session 生命周期回调、当前模型路由与
- * 插件能力激活；续跑调度仍留在 DesktopRuntimeService。
+ * 插件能力激活；续跑准入/恢复由 DesktopGoalContinuationService 负责。
  */
 export interface DesktopGoalRequestContext {
   readonly requireTrustedSession: (workspacePath: string, sessionId: string) => Promise<string>;
