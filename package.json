@@ -144,6 +144,7 @@
     "esbuild": "^0.28.1",
     "eslint": "^10.15.0",
     "globals": "^17.6.0",
+    "node-gyp": "file:vendor/node-gyp",
     "patch-package": "8.0.1",
     "prettier": "3.8.4",
     "tsx": "^4.21.0",
@@ -166,6 +167,8 @@
     "brace-expansion@^5": "5.0.12",
     "fast-uri": "3.1.9",
     "node-forge": "1.4.4",
+    "node-gyp": "$node-gyp",
+    "tar": "8.1.0",
     "cross-spawn": "7.1.2",
     "query-string@7.1.3": {
       "decode-uri-component": "0.5.1"
