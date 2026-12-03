@@ -33,5 +33,10 @@
 ## 依赖审计边界
 
 正式工作流以 `npm audit --audit-level=low` 为当前门禁。根 `overrides` 目前固定
-`external-editor.tmp` 与 `uuid`；更改或移除覆盖前，必须重跑审计、`npm ci`、Desktop
-typecheck 和未签名打包，确认构建链兼容。若工作流或 overrides 发生变化，本节也必须同步更新。
+`external-editor.tmp`、`uuid` 与 `tar@8.1.0`；`tar` 8 是唯一修复 GHSA-25mm-r35j-6hgm
+等 20 项公告的版本线，而上游 node-gyp 12.4.0 仍只声明 `tar@^7`。因此仓库内置
+`vendor/node-gyp`（见 `vendor/README.md`）：把其唯一的 tar 调用点适配到 tar 8 的
+`input` API，并保留下载校验和校验，`overrides` 的 `$node-gyp` 让传递依赖也使用该副本。
+node-gyp 上游支持 tar 8 后应删除内置副本并重新验证。更改或移除覆盖前，必须重跑审计、
+`npm ci`、Desktop typecheck 和未签名打包，确认构建链兼容。若工作流或 overrides 发生变化，
+本节也必须同步更新。
