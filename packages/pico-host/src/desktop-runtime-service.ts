@@ -4,7 +4,6 @@ import { DesktopProviderConfigService } from "./desktop-provider-config-service.
 import { toJsonValue, requireJsonRecord, isJsonRecord } from "./index.js";
 import { errorMessage, isNodeCode } from "@pico/core/errors";
 import { coordinateReasoningLevel, type AtomicMemoryLifecycle } from "@pico/runtime";
-import type { HookTrustAuthority } from "./hooks/trust/store.js";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { access, realpath, stat } from "node:fs/promises";
@@ -16,8 +15,6 @@ import {
   removeCliSessionFile,
 } from "@pico/storage/session-resolver";
 import { estimateMessagesTokens } from "@pico/runtime/context-budget";
-import { SkillLoader } from "./skill-catalog.js";
-import { findAgentProfile, loadAgentCatalog } from "./agent-catalog.js";
 import {
   managedProcessLauncher,
   WindowsTaskNetworkAuthority,
@@ -30,23 +27,19 @@ import { StorageDoctor } from "./storage-doctor.js";
 import { SessionForkService } from "./session-fork-service.js";
 import { projectRuntimeSessionState } from "@pico/runtime/session-runtime-projection";
 import { globalSessionManager, Session } from "./session.js";
-import { resolveSessionInputAttachments } from "./session-input-attachments.js";
-import { canonicalResourceName, type PersistedSessionSettings } from "@pico/core";
+import { type PersistedSessionSettings } from "@pico/core";
 import {
   getOrCreateSessionSettings,
   setSessionSideConversation,
   setSessionTitle,
   addSessionAdditionalDirectory,
 } from "./config/session-settings.js";
-import { loadPicoProjectConfig } from "./config/pico-config.js";
 import type { EffectiveConfigResolver } from "./config/effective-config.js";
 import type { PicoUserConfig, UserConfigStore } from "./config/user-config-store.js";
 import {
   UserConfigLockTimeoutError,
   UserConfigRevisionConflictError,
 } from "./config/user-config-store.js";
-import { renderAgentDispatchPrompt } from "./prompt/agent-activation.js";
-import { renderSkillActivation } from "./prompt/skill-activation.js";
 import { initializeProjectEntrypoints } from "./config/project-initializer.js";
 import { logger } from "./logger.js";
 import { createProvider } from "./provider/factory.js";
@@ -57,17 +50,11 @@ import {
   type EffectiveModelRuntime,
 } from "./provider/effective-model-runtime.js";
 import { type CredentialVault } from "./provider/credential-vault.js";
-import { GoalManager } from "@pico/runtime/goal-manager";
-import type {
-  PersistedGoalState as GoalState,
-  PersistedGoalContinuationIntent as GoalContinuationIntent,
-} from "@pico/core";
+import { GoalContinuationCoordinator } from "./goal-continuation-coordinator.js";
 import {
-  GoalContinuationCoordinator,
-  type GoalRunCompletion,
-  type GoalAdmissionResult,
-} from "./goal-continuation-coordinator.js";
-import { WorkspaceRunBusyError } from "./workspace-task-runtime.js";
+  DesktopGoalContinuationService,
+  goalRunCompletion,
+} from "./desktop-goal-continuation-service.js";
 import type { ProviderOperationJournal } from "./provider/provider-operation-journal.js";
 import { resolvePicoHome, resolvePicoPaths } from "@pico/storage/pico-paths";
 import {
@@ -84,7 +71,6 @@ import {
   ExternalSessionUnreadableError,
   type ExternalSessionAdapterRegistry,
 } from "@pico/storage";
-import { RuntimeRun } from "./product-runtime-run.js";
 import { createEngineRuntimePort } from "./engine-runtime-port-adapter.js";
 import { createSessionForkRuntimePort } from "./session-fork-runtime-port-adapter.js";
 import { WorkspaceTrustStore } from "./workspace-trust.js";
@@ -102,9 +88,7 @@ import {
   type RuntimeNotificationMap,
   type RuntimeNotificationPage,
   type RuntimeNotificationTopic,
-  type RuntimeSkillReference,
   type RuntimeRequest,
-  type RuntimeUserInput,
   type RuntimeParams,
 } from "@pico/protocol";
 import type {
@@ -115,7 +99,6 @@ import type {
 import type { DesktopConversationStateStoreLike } from "./desktop-conversation-state.js";
 import { SqliteDesktopConversationStateStore } from "./sqlite-desktop-conversation-state-store.js";
 import type { PlanControlPort } from "./plan-control-port.js";
-import { PlanCoordinator } from "@pico/runtime/plan-coordinator";
 import {
   createConfiguredSubagentCatalog,
   type ConfiguredSubagentCatalog,
@@ -144,22 +127,17 @@ function unavailableWorkspaceStatus(workspacePath: string): WorkspaceStatusResul
   };
 }
 import { WorkspaceRegistrationStore } from "./workspace-registration.js";
-import {
-  WorkspaceRuntimeService,
-  workspaceStatusResult,
-  type DaemonRunExecution,
-} from "./workspace-runtime-service.js";
+import { WorkspaceRuntimeService, workspaceStatusResult } from "./workspace-runtime-service.js";
 import type { WorkspaceStatusResult } from "@pico/protocol";
 import { DesktopAdminRequestService } from "./desktop-admin-request-service.js";
 import { DesktopGoalRequestService } from "./desktop-goal-request-service.js";
 import { DesktopCompactionService } from "./desktop-compaction-service.js";
 import { DesktopRunRequestService } from "./desktop-run-request-service.js";
+import { DesktopRunExecutionService } from "./desktop-run-execution-service.js";
 import {
   desktopRunStartIdempotencyKey,
-  ensureDesktopSkillTranscriptEntry,
   isTerminalRunStatus,
   normalizeRuntimeUserInput,
-  runtimeInputDisplay,
 } from "./desktop-run-input.js";
 import { DesktopAutomationService } from "./desktop-automation-service.js";
 import { isDesktopTranscriptNotification } from "./desktop-transcript-persistence.js";
@@ -183,7 +161,6 @@ import {
 import { WorkbarGitReviewError } from "./workbar-git-review.js";
 import { SideChatAuthority, SideChatNoSettledTurnError } from "./side-chat-authority.js";
 import { DesktopAtomicMemoryService } from "./desktop-atomic-memory-service.js";
-import type { ImagePart } from "@pico/core";
 import { readRuntimeModelHistorySnapshot } from "@pico/runtime/session-runtime-read-model";
 import {
   BrowserAgentBrokerError,
@@ -213,16 +190,6 @@ const UNSUPPORTED_DESKTOP_METHODS: ReadonlySet<string> = new Set([
   "prompt.respond",
   "config.update",
 ] as const);
-
-interface ResolvedRuntimeUserInput {
-  readonly input?: RuntimeUserInput;
-  readonly prompt: string;
-  readonly displayText?: string;
-  readonly execution?: DaemonRunExecution;
-  /** text 输入的图片附件（3-D 漏账补齐）：daemon 走 resumeExistingSession，
-   * 用户消息由本层 commit——附件必须挂在本层而非 engine executor。 */
-  readonly images?: ImagePart[];
-}
 
 export interface DesktopRuntimeServiceOptions {
   readonly memoryLifecycle?: AtomicMemoryLifecycle;
@@ -315,6 +282,8 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
   private readonly goalRequests: DesktopGoalRequestService;
   private readonly compaction: DesktopCompactionService;
   private readonly runRequests: DesktopRunRequestService;
+  private readonly runExecution: DesktopRunExecutionService;
+  private readonly goalContinuation: DesktopGoalContinuationService;
   private readonly transcriptSubscription: DesktopTranscriptSubscriptionService;
   private goalRecoveryPromise: Promise<void> = Promise.resolve();
   private resourceVersion = 0;
@@ -467,7 +436,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       requireTrustedSession: (workspacePath, sessionId) =>
         this.requireTrustedSession(workspacePath, sessionId),
       withGoalSession: (workspacePath, sessionId, operation) =>
-        this.withGoalSession(workspacePath, sessionId, operation),
+        this.goalContinuation.withGoalSession(workspacePath, sessionId, operation),
       withSessionAdmission: (workspacePath, sessionId, operation) =>
         this.sessionAdmission.withSessionAdmission(workspacePath, sessionId, operation),
       wakeWorkspace: (workspacePath) => this.goalCoordinator.wakeWorkspace(workspacePath),
@@ -625,6 +594,24 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
           }),
         ),
     });
+    this.runExecution = new DesktopRunExecutionService({
+      runtimeService: this.options.runtimeService,
+      env: this.env,
+      picoHome: this.picoHome,
+      pluginRuntimeSnapshotRegistry: this.pluginRuntimeSnapshotRegistry,
+      configuredSubagentCatalog: this.configuredSubagentCatalog,
+      requireSession: (workspacePath, sessionId) => this.requireSession(workspacePath, sessionId),
+      requireTrustedWorkspace: (workspacePath) => this.requireTrustedWorkspace(workspacePath),
+      createSession: (workspacePath, title, sessionId, modelRouteId) =>
+        this.sessionCatalog.createSession(workspacePath, title, sessionId, modelRouteId),
+      workbarRepository: (workspacePath) => this.workbarRepository(workspacePath),
+      withSession: (workspacePath, sessionId, operation) =>
+        this.withSession(workspacePath, sessionId, operation),
+      getSessionSettings: (workspacePath, session) =>
+        this.getSessionSettings(workspacePath, session),
+      publishTranscriptUpdate: (workspacePath, sessionId, mode) =>
+        this.publishTranscriptUpdate(workspacePath, sessionId, mode),
+    });
     this.runRequests = new DesktopRunRequestService({
       runtimeService: this.options.runtimeService,
       conversationStateStore: this.conversationStateStore,
@@ -641,14 +628,15 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       loadSessionModelRuntime: (workspacePath, preferredModelRouteId) =>
         this.loadSessionModelRuntime(workspacePath, preferredModelRouteId),
       ensureSessionForMessage: (workspacePath, message, sessionId, modelRouteId) =>
-        this.ensureSessionForMessage(workspacePath, message, sessionId, modelRouteId),
+        this.runExecution.ensureSessionForMessage(workspacePath, message, sessionId, modelRouteId),
       findActiveSessionRun: (workspacePath, sessionId) =>
-        this.findActiveSessionRun(workspacePath, sessionId),
-      findActiveWorkspaceRun: (workspacePath) => this.findActiveWorkspaceRun(workspacePath),
+        this.runExecution.findActiveSessionRun(workspacePath, sessionId),
+      findActiveWorkspaceRun: (workspacePath) =>
+        this.runExecution.findActiveWorkspaceRun(workspacePath),
       startSessionRun: (workspacePath, sessionId, input, resolvedInput, identity) =>
-        this.startSessionRun(workspacePath, sessionId, input, resolvedInput, identity),
+        this.runExecution.startSessionRun(workspacePath, sessionId, input, resolvedInput, identity),
       resolveRuntimeUserInput: (workspacePath, input, sessionId) =>
-        this.resolveRuntimeUserInput(workspacePath, input, sessionId),
+        this.runExecution.resolveRuntimeUserInput(workspacePath, input, sessionId),
       isGoalSettling: (workspacePath, sessionId) =>
         this.goalCoordinator.isSettling(workspacePath, sessionId),
       createSessionId: this.createSessionId,
@@ -666,13 +654,14 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         this.requireTrustedSession(workspacePath, sessionId),
       normalizeUserInput: normalizeRuntimeUserInput,
       validateUserInput: async (workspacePath, input, sessionId) => {
-        await this.resolveRuntimeUserInput(workspacePath, input, sessionId);
+        await this.runExecution.resolveRuntimeUserInput(workspacePath, input, sessionId);
       },
       findActiveSessionRun: (workspacePath, sessionId) =>
-        this.findActiveSessionRun(workspacePath, sessionId),
-      findActiveWorkspaceRun: (workspacePath) => this.findActiveWorkspaceRun(workspacePath),
+        this.runExecution.findActiveSessionRun(workspacePath, sessionId),
+      findActiveWorkspaceRun: (workspacePath) =>
+        this.runExecution.findActiveWorkspaceRun(workspacePath),
       startSessionRun: (workspacePath, sessionId, input, identity) =>
-        this.startSessionRun(workspacePath, sessionId, input, undefined, identity),
+        this.runExecution.startSessionRun(workspacePath, sessionId, input, undefined, identity),
       steerRun: (workspacePath, runId, message) =>
         this.options.runtimeService.handle(
           createRuntimeRequest("run.steer", { workspacePath, runId, message }),
@@ -692,7 +681,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         : {}),
       requireSession: (workspacePath, sessionId) => this.requireSession(workspacePath, sessionId),
       findActiveSessionRun: (workspacePath, sessionId) =>
-        this.findActiveSessionRun(workspacePath, sessionId),
+        this.runExecution.findActiveSessionRun(workspacePath, sessionId),
       listQueued: (workspacePath, sessionId) =>
         this.conversationStateStore.listQueued(workspacePath, sessionId),
       listPlanReviewRunIntents: (workspacePath, sessionId) =>
@@ -706,18 +695,47 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
       publishTranscriptUpdate: (workspacePath, sessionId) =>
         this.publishTranscriptUpdate(workspacePath, sessionId, "reload"),
     });
+    this.goalContinuation = new DesktopGoalContinuationService({
+      isOpen: () => this.lifecycleState === "open",
+      sessionAdmission: this.sessionAdmission,
+      conversationStateStore: this.conversationStateStore,
+      isTrusted: (workspacePath) => this.trustStore.isTrusted(workspacePath),
+      findActiveWorkspaceRun: (workspacePath) =>
+        this.runExecution.findActiveWorkspaceRun(workspacePath),
+      withPinnedSession: (workspacePath, sessionId, operation) =>
+        this.withPinnedSession(workspacePath, sessionId, operation),
+      observe: (workspacePath, sessionId, manager) =>
+        this.goalCoordinator.observe(workspacePath, sessionId, manager),
+      getSessionSettings: (workspacePath, session) =>
+        this.getSessionSettings(workspacePath, session),
+      runtimeService: this.options.runtimeService,
+      publishWorkbarResource: (workspacePath, sessionId, resource, value) =>
+        this.publishWorkbarResource(workspacePath, sessionId, resource, value),
+      publishTranscriptUpdate: (workspacePath, sessionId, mode) =>
+        this.publishTranscriptUpdate(workspacePath, sessionId, mode),
+      enqueueTranscript: (workspacePath, operation) => {
+        this.transcriptPersistenceTail = this.transcriptPersistenceTail
+          .then(operation)
+          .catch((error: unknown) => this.publishConversationFailure(workspacePath, error));
+      },
+      listWorkspaces: () => this.registrationStore.list(),
+      listSessions: (workspacePath) => this.sessionCatalog.listSessions(workspacePath),
+      recover: (workspacePath, sessionId) => this.goalCoordinator.recover(workspacePath, sessionId),
+    });
     this.goalCoordinator = new GoalContinuationCoordinator({
-      withSession: (workspace, sessionId, work) => this.withGoalSession(workspace, sessionId, work),
+      withSession: (workspace, sessionId, work) =>
+        this.goalContinuation.withGoalSession(workspace, sessionId, work),
       evaluate: (workspace, session, goal, execution, signal) =>
         this.goalRequests.evaluateGoalForSession(workspace, session, goal, execution, signal),
       admit: (workspace, sessionId, intent) =>
-        this.admitGoalContinuation(workspace, sessionId, intent),
+        this.goalContinuation.admit(workspace, sessionId, intent),
       dispatchUser: (workspace) => this.sessionQueue.consumeWorkspaceQueued(workspace),
       getRun: async (workspace, runId) => {
         const run = await this.options.runtimeService.getWorkspaceRun(workspace, runId);
         return run ? goalRunCompletion(run as unknown as JsonObject) : undefined;
       },
-      changed: (workspace, sessionId, goal) => this.publishGoalChanged(workspace, sessionId, goal),
+      changed: (workspace, sessionId, goal) =>
+        this.goalContinuation.publishChanged(workspace, sessionId, goal),
       report: (workspace, error) => this.publishConversationFailure(workspace, error),
       now: this.now,
     });
@@ -758,7 +776,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
         ),
     });
     this.goalRecoveryPromise = this.providerConfig.ready
-      .then(() => this.reconcileGoalContinuations())
+      .then(() => this.goalContinuation.reconcile())
       .catch((error: unknown) =>
         logger.warn({ error: String(error) }, "[Goal] 启动时恢复续跑意图失败"),
       );
@@ -1773,364 +1791,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     });
   }
 
-  private async withGoalSession<T>(
-    workspacePath: string,
-    sessionId: string,
-    operation: (session: Session, manager: GoalManager) => Promise<T>,
-  ): Promise<T> {
-    return this.withPinnedSession(workspacePath, sessionId, async (session) => {
-      const manager = session.getGoalManager();
-      this.goalCoordinator.observe(workspacePath, sessionId, manager);
-      return operation(session, manager);
-    });
-  }
-
-  private publishGoalChanged(
-    workspacePath: string,
-    sessionId: string,
-    goal: GoalState | null,
-  ): void {
-    this.publishWorkbarResource(workspacePath, sessionId, "goal", {
-      revision: goal?.revision ?? 0,
-    });
-    if (!goal || ["active", "waiting", "paused"].includes(goal.status)) return;
-    const terminal = structuredClone(goal);
-    this.transcriptPersistenceTail = this.transcriptPersistenceTail
-      .then(async () => {
-        await this.withPinnedSession(workspacePath, sessionId, async (session) => {
-          const eventId = `goal-terminal:${terminal.id}:${terminal.revision}`;
-          await session.recordTranscriptEvent(
-            {
-              eventId,
-              entryId: eventId,
-              sequence: 1,
-              createdAt: terminal.lastEvaluation?.at ?? terminal.achievedAt ?? terminal.createdAt,
-              type: "entry.appended",
-              entry: {
-                kind: "goal",
-                title: terminal.condition,
-                state: terminal.status,
-                ...(terminal.lastReason ? { detail: terminal.lastReason } : {}),
-                data: {
-                  goalId: terminal.id,
-                  goalRevision: terminal.revision,
-                  iterations: terminal.iterations,
-                  maxIterations: terminal.maxIterations,
-                  tokensUsed: Math.max(0, terminal.tokensNow - terminal.tokensAtStart),
-                  ...(terminal.tokenBudget === undefined
-                    ? {}
-                    : { tokenBudget: terminal.tokenBudget }),
-                },
-              },
-            },
-            { eventId },
-          );
-        });
-        this.publishTranscriptUpdate(workspacePath, sessionId, "reload");
-      })
-      .catch((error: unknown) => this.publishConversationFailure(workspacePath, error));
-  }
-
-  private async ensureSessionForMessage(
-    workspacePath: string,
-    message: string,
-    sessionId: string,
-    modelRouteId?: string,
-  ): Promise<JsonValue> {
-    try {
-      return await this.requireSession(workspacePath, sessionId);
-    } catch (error) {
-      if (
-        !(error instanceof RuntimeProtocolError) ||
-        error.code !== RUNTIME_ERROR_CODES.NOT_FOUND
-      ) {
-        throw error;
-      }
-    }
-    const title = message.replace(/\s+/gu, " ").trim().slice(0, 80);
-    const created = requireJsonRecord(
-      await this.sessionCatalog.createSession(workspacePath, title, sessionId, modelRouteId),
-      "session.create result",
-    );
-    return requireJsonRecord(created["session"], "session.create session");
-  }
-
-  private async findActiveSessionRun(
-    workspacePath: string,
-    sessionId: string,
-  ): Promise<JsonObject | undefined> {
-    const value = requireJsonRecord(
-      await this.options.runtimeService.handle(
-        createRuntimeRequest("runs.list", { workspacePath, sessionId }),
-      ),
-      "runs.list result",
-    );
-    const runs = Array.isArray(value["runs"]) ? value["runs"] : [];
-    return runs
-      .filter(isJsonRecord)
-      .find((run) => !isTerminalRunStatus(String(run["status"] ?? "")));
-  }
-
-  private async findActiveWorkspaceRun(workspacePath: string): Promise<JsonObject | undefined> {
-    const value = requireJsonRecord(
-      await this.options.runtimeService.handle(
-        createRuntimeRequest("runs.list", { workspacePath }),
-      ),
-      "runs.list result",
-    );
-    const runs = Array.isArray(value["runs"]) ? value["runs"] : [];
-    return runs
-      .filter(isJsonRecord)
-      .find((run) => !isTerminalRunStatus(String(run["status"] ?? "")));
-  }
-
-  private async startSessionRun(
-    workspacePath: string,
-    sessionId: string,
-    input: RuntimeUserInput,
-    resolvedInput: ResolvedRuntimeUserInput | undefined,
-    identity: {
-      readonly inputKey: string;
-      readonly runStartKey: string;
-    },
-  ): Promise<JsonObject> {
-    try {
-      const resolved =
-        resolvedInput ?? (await this.resolveRuntimeUserInput(workspacePath, input, sessionId));
-      // A conversation-first client is allowed to send its first message without opening the
-      // settings screen. Materialize the effective user/project defaults before run.start so the
-      // production host observes the same durable Session settings as an explicit settings.get.
-      await this.withSession(workspacePath, sessionId, async (session) => {
-        await this.getSessionSettings(workspacePath, session);
-        await session.flushPersistence();
-      });
-      const canonicalInput = resolved.input ?? input;
-      const checkpointId = await this.commitSessionInputOnce(
-        workspacePath,
-        sessionId,
-        resolved.prompt,
-        resolved.displayText ?? runtimeInputDisplay(canonicalInput),
-        canonicalInput,
-        identity.inputKey,
-        resolved.images,
-      );
-      return requireJsonRecord(
-        await this.options.runtimeService.startForegroundRun({
-          workspacePath,
-          sessionId,
-          prompt: resolved.prompt,
-          execution: { ...(resolved.execution ?? {}), resumeExistingSession: true, checkpointId },
-          idempotencyKey: identity.runStartKey,
-        }),
-        "run.start result",
-      );
-    } catch (error) {
-      if (error instanceof RuntimeProtocolError) throw error;
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.CONFLICT,
-        error instanceof Error ? error.message : String(error),
-      );
-    }
-  }
-
-  private async commitSessionInputOnce(
-    workspacePath: string,
-    sessionId: string,
-    prompt: string,
-    displayText: string,
-    input: RuntimeUserInput,
-    idempotencyKey: string,
-    images?: ImagePart[],
-  ): Promise<string> {
-    const digest = createHash("sha256")
-      .update(`${workspacePath}\0${sessionId}\0${idempotencyKey}`)
-      .digest("hex");
-    const messageId = `desktop-input:${digest}`;
-    await this.withSession(workspacePath, sessionId, async (session) => {
-      // Close abandoned tool batches before a new user message can separate a
-      // call from its recovery result. Keep recovery and input in the same lane.
-      const capability = session.runtimeEventCapability;
-      if (!capability) throw new Error("Desktop input requires a durable RuntimeEvent store");
-      await RuntimeRun.reconcileIncompleteRuns({ capability });
-      await RuntimeRun.repairSessionProjection(session, { capability });
-      const hasMessage = session
-        .getHistory()
-        .some(
-          (message) =>
-            message.role === "user" && message.providerData?.["picoDesktopInputId"] === messageId,
-        );
-      if (!hasMessage) {
-        if (!session.fileHistory.snapshots.some((snapshot) => snapshot.messageId === messageId)) {
-          await session.beginRewindPoint({ userPrompt: displayText, messageId });
-        }
-        const receipt = await session.commitMessageOnce(`user-message:${messageId}`, {
-          role: "user",
-          content: prompt,
-          providerData: {
-            picoKind: "desktop_user_input",
-            picoDesktopInputId: messageId,
-            displayText,
-            ...(input.kind === "text" && input.skills ? { skills: input.skills } : {}),
-            ...(input.kind === "text" && input.orchestrationMode
-              ? { picoDesktopOrchestrationMode: input.orchestrationMode }
-              : {}),
-          },
-          ...(images && images.length > 0 ? { images } : {}),
-        });
-        await session.bindRewindPointSource(messageId, receipt);
-      }
-      if (input.kind === "skill") {
-        await ensureDesktopSkillTranscriptEntry(session, input, messageId);
-      }
-      await session.flushPersistence();
-    });
-    this.publishTranscriptUpdate(workspacePath, sessionId, "reload");
-    return messageId;
-  }
-
-  private async reconcileGoalContinuations(): Promise<void> {
-    for (const workspacePath of await this.registrationStore.list()) {
-      if (this.lifecycleState !== "open") return;
-      const listed = requireJsonRecord(
-        await this.sessionCatalog.listSessions(workspacePath),
-        "session.list",
-      );
-      const sessions = Array.isArray(listed["sessions"])
-        ? listed["sessions"].filter(isJsonRecord)
-        : [];
-      for (const session of sessions) {
-        if (typeof session["sessionId"] !== "string") continue;
-        try {
-          await this.goalCoordinator.recover(workspacePath, session["sessionId"]);
-        } catch (error) {
-          logger.warn(
-            { workspacePath, sessionId: session["sessionId"], error: String(error) },
-            "[Goal] 恢复失败",
-          );
-        }
-      }
-    }
-  }
-
-  private async admitGoalContinuation(
-    workspacePath: string,
-    sessionId: string,
-    intent: GoalContinuationIntent,
-  ): Promise<GoalAdmissionResult> {
-    return this.sessionAdmission.withWorkspaceAdmission(workspacePath, () =>
-      this.admitGoalContinuationOnce(workspacePath, sessionId, intent),
-    );
-  }
-
-  private async admitGoalContinuationOnce(
-    workspacePath: string,
-    sessionId: string,
-    intent: GoalContinuationIntent,
-  ): Promise<GoalAdmissionResult> {
-    return this.sessionAdmission.withSessionAdmission(workspacePath, sessionId, async () => {
-      if (this.lifecycleState !== "open") return { kind: "busy" };
-      if (!(await this.trustStore.isTrusted(workspacePath)))
-        return { kind: "unavailable", reason: "工作区信任已撤销" };
-      if (await this.findActiveWorkspaceRun(workspacePath)) return { kind: "busy" };
-      if (
-        this.conversationStateStore.listWorkspaceQueued &&
-        (await this.conversationStateStore.listWorkspaceQueued(workspacePath)).length
-      )
-        return { kind: "busy" };
-      try {
-        return await this.withGoalSession(workspacePath, sessionId, async (session, manager) => {
-          const stillCurrent = () => {
-            const state = manager.snapshot();
-            return (
-              state.currentGoal?.id === intent.goalId &&
-              state.currentGoal.status === "active" &&
-              state.controlLease?.generation === intent.generation &&
-              (state.coordinator.pendingContinuation?.runId === intent.runId ||
-                state.coordinator.currentExecution?.runId === intent.runId)
-            );
-          };
-          if (!stillCurrent()) return { kind: "busy" };
-          const capability = session.runtimeEventCapability;
-          if (!capability || !session.runtimeEventStore)
-            return { kind: "unavailable", reason: "会话缺少持久化运行能力" };
-          const plan = await new PlanCoordinator(session.runtimeEventStore, {
-            sessionId,
-            invocationId: `goal-gate:${intent.runId}`,
-            runId: intent.runId,
-            turnId: intent.turnId,
-            writeGuard: session,
-          }).project();
-          if (
-            plan.pendingProposal ||
-            plan.reviewClaim ||
-            plan.execution?.status === "active" ||
-            plan.execution?.status === "interrupted"
-          )
-            return { kind: "busy" };
-          const pendingApprovals = new Set<string>();
-          for (const event of await session.runtimeEventStore.readSession(sessionId)) {
-            if (event.kind === "approval.requested") pendingApprovals.add(event.data.approvalId);
-            if (event.kind === "approval.settled") pendingApprovals.delete(event.data.approvalId);
-          }
-          if (pendingApprovals.size > 0) return { kind: "busy" };
-          const settings = await this.getSessionSettings(workspacePath, session);
-          if (!stillCurrent()) return { kind: "busy" };
-          manager.setCoordinator({
-            pendingContinuation: null,
-            currentExecution: { ...intent, origin: "goal", started: false },
-          });
-          await session.flushPersistence();
-          if (!stillCurrent()) return { kind: "busy" };
-          const authorization =
-            settings.orchestrationMode === "swarm" ? ("session_mode" as const) : ("none" as const);
-          await RuntimeRun.start({
-            capability,
-            runId: intent.runId,
-            turnId: intent.turnId,
-            invocationId: intent.invocationId,
-            runStartedEventId: intent.runStartedEventId,
-            agentSwarmAuthorization: authorization,
-            now: () => new Date(intent.runStartedAt),
-          });
-          await session.commitMessageOnce(`goal-continuation-input:${intent.runId}`, {
-            role: "user",
-            content: intent.prompt,
-            providerData: {
-              picoKind: "goal_continuation",
-              picoHiddenFromTranscript: true,
-              picoGoalId: intent.goalId,
-            },
-          });
-          await session.flushPersistence();
-          if (!stillCurrent()) return { kind: "busy" };
-          await this.options.runtimeService.startForegroundRun({
-            workspacePath,
-            sessionId,
-            prompt: intent.prompt,
-            execution: {
-              resumeExistingSession: true,
-              origin: "goal",
-              goalTitle: manager.getCurrent()!.condition,
-              goalPreparedRun: {
-                runId: intent.runId,
-                turnId: intent.turnId,
-                invocationId: intent.invocationId,
-                runStartedEventId: intent.runStartedEventId,
-                runStartedAt: new Date(intent.runStartedAt).toISOString(),
-                agentSwarmAuthorization: authorization,
-              },
-            },
-            idempotencyKey: `goal:${intent.runId}`,
-          });
-          return { kind: "started" };
-        });
-      } catch (error) {
-        if (error instanceof WorkspaceRunBusyError) return { kind: "busy" };
-        return { kind: "unavailable", reason: errorMessage(error) };
-      }
-    });
-  }
-
   private async isInternalAgentGraphRun(
     workspacePath: string,
     rootSessionId: string,
@@ -2146,182 +1806,6 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     // later and remain only a recovery fallback for runs admitted by older hosts.
     if (graphMode) return true;
     return this.agentGraphStore(canonical).isInternalRun(rootSessionId, runId);
-  }
-
-  private async resolveRuntimeUserInput(
-    workspacePath: string,
-    input: RuntimeUserInput,
-    sessionId?: string,
-  ): Promise<ResolvedRuntimeUserInput> {
-    const attachments =
-      input.kind === "text" && input.attachments?.length
-        ? await resolveSessionInputAttachments({
-            attachments: input.attachments,
-            ...(sessionId ? { sessionId } : {}),
-            repository: this.workbarRepository(await this.requireTrustedWorkspace(workspacePath)),
-          }).catch((cause: unknown) => {
-            throw new RuntimeProtocolError(
-              RUNTIME_ERROR_CODES.ATTACHMENT_REJECTED,
-              cause instanceof Error ? cause.message : "附件解析失败，请更换文件后重试。",
-            );
-          })
-        : undefined;
-    const attachmentFields = attachments
-      ? {
-          displayText: [runtimeInputDisplay(input) || "请查看附件", attachments.displaySuffix]
-            .filter(Boolean)
-            .join("\n\n"),
-          ...(attachments.images.length ? { images: attachments.images } : {}),
-        }
-      : {};
-    const withAttachments = (prompt: string) =>
-      [prompt || (attachments ? "请查看附件" : ""), attachments?.promptSuffix]
-        .filter(Boolean)
-        .join("\n\n");
-    if (input.kind === "text" && !input.skills) {
-      return {
-        prompt: withAttachments(input.text),
-        ...attachmentFields,
-        ...(input.orchestrationMode
-          ? { execution: { orchestrationMode: input.orchestrationMode } }
-          : {}),
-      };
-    }
-    const canonical = await this.requireTrustedWorkspace(workspacePath);
-    const pluginSnapshot = await this.pluginRuntimeSnapshotRegistry.get(canonical);
-    const config = await loadPicoProjectConfig(canonical);
-    const compatibility = config.compatibility.claude;
-    if (input.kind === "agent") {
-      if (input.subagentId !== undefined) {
-        const preset = await this.configuredSubagentCatalog.resolve(input.subagentId);
-        return {
-          prompt: [
-            "请用指定子 Agent 执行下面任务。必须调用 agent_spawn。",
-            JSON.stringify({ subagent_id: preset.id, task: input.task }, null, 2),
-          ].join("\n"),
-          execution: { allowedTools: ["agent_spawn", "agent_output"] },
-        };
-      }
-      const profiles = await loadAgentCatalog<HookTrustAuthority>({
-        logger,
-        workDir: canonical,
-        includeBuiltins: true,
-        includeClaudeProjectResources: compatibility.enabled && compatibility.projectResources,
-        includeClaudeUserResources: compatibility.enabled && compatibility.userResources,
-        ...(pluginSnapshot.agentSources ? { externalSources: pluginSnapshot.agentSources } : {}),
-        env: this.env,
-        picoHome: this.picoHome,
-      });
-      const profile = findAgentProfile(profiles, input.name);
-      if (!profile) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.NOT_FOUND,
-          `未找到 Agent: ${input.name}。可用 Agents: ${profiles.map((item) => item.name).join(", ") || "none"}`,
-        );
-      }
-      return {
-        prompt: renderAgentDispatchPrompt(profile, input.task),
-        execution: {
-          orchestrationMode: "swarm",
-          allowedTools: ["update_agent_graph", "yield_agent_graph", "agent_output"],
-        },
-      };
-    }
-    const references: readonly RuntimeSkillReference[] =
-      input.kind === "text" ? input.skills! : [{ name: input.name }];
-    const loader = new SkillLoader<HookTrustAuthority>(canonical, {
-      logger,
-      includeUserResources: true,
-      includeClaudeProjectResources: compatibility.enabled && compatibility.projectResources,
-      includeClaudeUserResources: compatibility.enabled && compatibility.userResources,
-      ...(pluginSnapshot.skillSources ? { externalSources: pluginSnapshot.skillSources } : {}),
-      env: this.env,
-      picoHome: this.picoHome,
-    });
-    // Resolve the entire effective catalog before producing any durable input or Run.
-    const catalog = await loader.list();
-    const skills: typeof catalog = [];
-    const canonicalReferences: RuntimeSkillReference[] = [];
-    const seen = new Set<string>();
-    for (const reference of references) {
-      const skill = catalog.find(
-        (candidate) =>
-          canonicalResourceName(candidate.name) === canonicalResourceName(reference.name),
-      );
-      if (!skill)
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.NOT_FOUND,
-          `未找到 Skill: ${reference.name}`,
-        );
-      if (
-        (reference.sourceId !== undefined && reference.sourceId !== skill.source?.id) ||
-        (reference.sourcePath !== undefined &&
-          resolve(reference.sourcePath).normalize("NFC") !== skill.sourcePath?.normalize("NFC"))
-      ) {
-        throw new RuntimeProtocolError(
-          RUNTIME_ERROR_CODES.CONFLICT,
-          `Skill ${reference.name} 来源已变化，请重新选择`,
-        );
-      }
-      const identity = `${canonicalResourceName(skill.name)}\0${skill.source?.id ?? ""}\0${skill.sourcePath ?? ""}`;
-      if (seen.has(identity)) continue;
-      seen.add(identity);
-      skills.push(skill);
-      canonicalReferences.push({
-        name: skill.name,
-        ...(skill.source?.id ? { sourceId: skill.source.id } : {}),
-        ...(skill.sourcePath ? { sourcePath: skill.sourcePath } : {}),
-      });
-    }
-    const models = [...new Set(skills.flatMap((skill) => (skill.model ? [skill.model] : [])))];
-    if (models.length > 1)
-      throw new RuntimeProtocolError(
-        RUNTIME_ERROR_CODES.CONFLICT,
-        `技能声明的模型冲突: ${models.join(", ")}`,
-      );
-    const toolDeclarations = skills.flatMap((skill) =>
-      skill.allowedTools ? [skill.allowedTools] : [],
-    );
-    const allowedTools =
-      toolDeclarations.length === 0
-        ? undefined
-        : toolDeclarations[0]!.filter((tool) =>
-            toolDeclarations.every((tools) => tools.includes(tool)),
-          );
-    const activations = skills
-      .filter((skill) => skill.sourcePath && skill.hooks !== undefined)
-      .map((skill) => ({
-        name: skill.name,
-        sourcePath: skill.sourcePath!,
-        hooks: skill.hooks,
-        ...(skill.source?.id ? { sourceId: skill.source.id } : {}),
-      }));
-    const execution: DaemonRunExecution = {
-      ...(input.kind === "text" && input.orchestrationMode
-        ? { orchestrationMode: input.orchestrationMode }
-        : {}),
-      ...(models[0] ? { requestedModel: models[0] } : {}),
-      ...(allowedTools ? { allowedTools } : {}),
-      ...(input.kind === "text" && activations.length ? { skillActivations: activations } : {}),
-      ...(input.kind === "skill" && activations[0] ? { skillActivation: activations[0] } : {}),
-    };
-    const prompts = skills.map(
-      (skill) =>
-        renderSkillActivation({
-          name: skill.name,
-          args: input.kind === "skill" ? (input.args ?? "") : input.text,
-          body: skill.body,
-          ...(skill.sourcePath ? { sourcePath: skill.sourcePath } : {}),
-          trigger: "user-slash",
-        }).prompt,
-    );
-    if (input.kind === "text") prompts.push(`用户任务：\n${input.text}`);
-    return {
-      prompt: withAttachments(prompts.join("\n\n")),
-      ...(input.kind === "text" ? { input: { ...input, skills: canonicalReferences } } : {}),
-      ...attachmentFields,
-      ...(Object.keys(execution).length > 0 ? { execution } : {}),
-    };
   }
 
   private publishConversationFailure(workspacePath: string, error: unknown): void {
@@ -2545,7 +2029,7 @@ export class DesktopRuntimeService implements DisposableLocalRuntimeService {
     operation: string,
   ): Promise<string> {
     const canonical = await this.requireTrustedSession(workspacePath, sessionId);
-    const activeRun = await this.findActiveSessionRun(canonical, sessionId);
+    const activeRun = await this.runExecution.findActiveSessionRun(canonical, sessionId);
     if (activeRun) {
       throw new RuntimeProtocolError(
         RUNTIME_ERROR_CODES.CONFLICT,
@@ -3017,26 +2501,6 @@ function effectiveSessionSettingDefaults(
     modelRouteId: route.id,
     ...(runtime.config.defaults.thinkingEffort && reasoning.level
       ? { thinkingEffort: reasoning.level }
-      : {}),
-  };
-}
-
-function goalRunCompletion(run: JsonObject): GoalRunCompletion {
-  const result = isJsonRecord(run["result"]) ? run["result"] : undefined;
-  const outcome = isJsonRecord(result?.["outcome"]) ? result["outcome"] : undefined;
-  const usage = isJsonRecord(outcome?.["primaryUsage"]) ? outcome["primaryUsage"] : undefined;
-  return {
-    runId: String(run["runId"]),
-    status: String(run["status"]),
-    ...(typeof run["error"] === "string" ? { error: run["error"] } : {}),
-    ...(typeof outcome?.["stopReason"] === "string" ? { stopReason: outcome["stopReason"] } : {}),
-    ...(typeof usage?.["promptTokens"] === "number" && typeof usage["completionTokens"] === "number"
-      ? {
-          primaryUsage: {
-            promptTokens: usage["promptTokens"],
-            completionTokens: usage["completionTokens"],
-          },
-        }
       : {}),
   };
 }

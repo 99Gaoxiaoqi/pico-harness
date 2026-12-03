@@ -516,10 +516,16 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
   `desktop-goal-request-service.ts`；手动压缩移入 `desktop-compaction-service.ts`；
   send/revise/cancel 与首次发送幂等准入移入 `desktop-run-request-service.ts`（输入
   归一化抽到 `desktop-run-input.ts`）；admission lane 提为共享
-  `desktop-session-admission.ts`。service 只保留路由、生命周期、goal 续跑准入与
-  workspace/import/side-chat 生命周期。新增域 contract 测试与
-  `tests/integration/engineering/desktop-runtime-service-split.test.ts` 行数/结构门禁；
-  剩余阶段：goal continuation 准入/恢复与 workspace/import/side-chat 生命周期。
+  `desktop-session-admission.ts`。service 只保留路由、生命周期与 workspace/import/
+  side-chat 生命周期。新增域 contract 测试与
+  `tests/integration/engineering/desktop-runtime-service-split.test.ts` 行数/结构门禁。
+  phase 2 已完成（`gov/w2-run-exec-split`，2026-12-03）：service 3,042→2,510 行。
+  Run 执行链（输入/附件/Skill/Agent 归一化、Session 准备、活动 Run 查询、输入提交与
+  前台 Run 启动/幂等）下沉到 `desktop-run-execution-service.ts`；
+  goal 续跑准入/恢复、goal 终态登记与 `goalRunCompletion` 投影下沉到
+  `desktop-goal-continuation-service.ts`。send/revise 请求准入仍归
+  `desktop-run-request-service.ts`，公开方法与事件顺序不变。剩余阶段：
+  workspace/import/side-chat 生命周期。
 
 ### GOV-26 agent-runtime 拆分 phase 1
 

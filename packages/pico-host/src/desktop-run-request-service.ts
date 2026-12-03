@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import type { ImagePart } from "@pico/core";
 import {
   createRuntimeRequest,
   parseRuntimeResult,
@@ -14,6 +13,7 @@ import {
 } from "@pico/protocol";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import type { DesktopConversationStateStoreLike } from "./desktop-conversation-state.js";
+import type { ResolvedRuntimeUserInput } from "./desktop-run-execution-service.js";
 import type { SessionAdmissionScheduler } from "./desktop-session-admission.js";
 import type { DesktopSessionSettingsService } from "./desktop-session-settings-service.js";
 import {
@@ -28,7 +28,7 @@ import { createSessionForkRuntimePort } from "./session-fork-runtime-port-adapte
 import { SessionForkService } from "./session-fork-service.js";
 import { resolveSessionMediaReferences } from "./session-media.js";
 import type { EffectiveModelRuntime } from "./provider/effective-model-runtime.js";
-import type { DaemonRunExecution, WorkspaceRuntimeService } from "./workspace-runtime-service.js";
+import type { WorkspaceRuntimeService } from "./workspace-runtime-service.js";
 import { requireJsonRecord, requireText } from "./index.js";
 import { logger } from "./logger.js";
 import {
@@ -37,14 +37,6 @@ import {
   isRuntimeActivation,
   runtimeInputForRevisedMessage,
 } from "./desktop-run-input.js";
-
-interface ResolvedRuntimeUserInput {
-  readonly input?: RuntimeUserInput;
-  readonly prompt: string;
-  readonly displayText?: string;
-  readonly execution?: DaemonRunExecution;
-  readonly images?: ImagePart[];
-}
 
 export interface DesktopRunRequestContext {
   readonly runtimeService: Pick<
