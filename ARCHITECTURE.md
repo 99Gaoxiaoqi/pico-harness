@@ -231,6 +231,9 @@ Storage 提供 Store 能力，但不拥有 Agent 循环，也不负责 UI 状态
 
 - `agent-runtime-memory-wiring.ts`：记忆信任门、atomic-memory 召回/提取运行时、执行学习 worker 注册与经验反馈账本（`AgentMemoryWiring`）；只暴露 `recallForPrompt`/`admitRun`/`completeRun` 等生命周期方法。
 - `agent-runtime-graph-wiring.ts`：Graph supervisor/operator 工具注册与已批准的 durable plan 绑定重连。
+- `agent-runtime-approval-wiring.ts`：Hardline/Plan 安全门、交互权限链、审批 diff 与 `write_file` 提交绑定，以及审批拒绝事件类型。
+- `agent-runtime-assembly.ts`：Provider 配置解析、工具 registry 构建与 allowlist 裁剪、后台策略准入、上下文预算。
+- `agent-runtime-session-lifecycle.ts`：Session 获取/fork 校验、configured child 执行边界对齐、Plan 执行中断与继承授权解析。
 - `runtime-assembly.ts` / `runtime-hook-assembly.ts`：Provider/模型与 Hook 能力装配。
 
 事件顺序与 `AgentRuntime` 公开方法保持不变；`agent-runtime.ts` 行数由工程测试预算约束，防止接线回流。

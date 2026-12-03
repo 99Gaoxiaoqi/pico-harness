@@ -75,7 +75,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 | GOV-23 | 设计系统原语拆分 + token 门禁                      | P1/P3/P7 | M    | P0     | —         | renderer-ui     |
 | GOV-24 | ConversationPage 拆分                              | P5/P3    | M    | P1     | GOV-21    | renderer-store  |
 | GOV-25 | desktop-runtime-service 拆分 phase 1               | P5/P3    | M    | P1     | —         | host-services   |
-| GOV-26 | agent-runtime 拆分 phase 1                         | P5/P3    | M    | P1     | —         | host-services   |
+| GOV-26 | agent-runtime 拆分                                 | P5/P3    | M    | P1     | —         | host-services   |
 | GOV-27 | 错误分类/wire 映射 + finishReason                  | P1/P2    | M    | P1     | GOV-02    | core-exports    |
 | GOV-28 | 环境变量 schema 与 allowlist                       | P1/P7    | M    | P2     | GOV-02    | host-runtime    |
 | GOV-29 | 日志端口与 console 收敛                            | P1/P7    | M    | P2     | GOV-02    | core-exports    |
@@ -527,7 +527,7 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
   `desktop-run-request-service.ts`，公开方法与事件顺序不变。剩余阶段：
   workspace/import/side-chat 生命周期。
 
-### GOV-26 agent-runtime 拆分 phase 1
+### GOV-26 agent-runtime 拆分
 
 - **涉及**：`packages/pico-host/src/agent-runtime.ts`(5,260)、`runtime-assembly`/`runtime-hook-assembly`、`atomic-memory-runtime`、`execution-learning-*`、`agent-graph-*`。
 - **原则**：P5、P3。
@@ -539,12 +539,17 @@ P0 = 立即做，消除真实分叉或门禁失效；P1 = 高价值边界/状态
 - **防回归**：运行事件顺序/装配快照测试；`agent-runtime.ts` 行数预算。
 - **风险/规模**：启动/关停顺序敏感；M。无产品决策。
 - **依赖/并行**：无前置；host-services 组，可与 GOV-25 并行。
-- **状态**：✅ phase 1 已完成（2026-12-02，分支 `gov/w2-host-split-26`）。
-  `agent-runtime.ts` 5,323 → 4,393 行；记忆/经验接线迁入 `agent-runtime-memory-wiring.ts`
-  （`AgentMemoryWiring`：信任门、atomic-memory 召回/提取、execution learning host、
-  experience feedback），Graph 工具注册与计划绑定迁入 `agent-runtime-graph-wiring.ts`。
+- **状态**：✅ 已完成（2026-12-02，分支 `gov/w2-host-split-26`、`gov/w2-host-split-26-2`）。
+  `agent-runtime.ts` 5,323 → 4,393（phase 1）→ 3,246 行。phase 1 把记忆/经验接线迁入
+  `agent-runtime-memory-wiring.ts`（`AgentMemoryWiring`：信任门、atomic-memory 召回/提取、
+  execution learning host、experience feedback），Graph 工具注册与计划绑定迁入
+  `agent-runtime-graph-wiring.ts`。剩余阶段按职责拆出：审批链（Hardline/Plan 安全门、
+  交互权限、审批 diff、write_file 提交绑定）迁入 `agent-runtime-approval-wiring.ts`；
+  Provider 配置、工具 registry 构建/allowlist 裁剪、后台策略准入与上下文预算迁入
+  `agent-runtime-assembly.ts`；Session 获取/fork 校验、configured child 执行边界准入、
+  Plan 执行中断与继承授权解析迁入 `agent-runtime-session-lifecycle.ts`。
   `AgentRuntime` 公开方法与事件顺序不变；防回归 `engineering/source-layout-contract.test.ts`
-  锁定行数预算与“不得内联接线”。
+  预算降至 3,260 行并锁定“不得重新内联拆分边界”。
 
 ### GOV-27 错误分类/wire 映射 + finishReason
 

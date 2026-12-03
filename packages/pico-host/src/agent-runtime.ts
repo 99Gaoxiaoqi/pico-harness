@@ -43,42 +43,30 @@ import { existsSync } from "node:fs";
 import { mkdir, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { AgentEngine, isPlanProviderTool } from "@pico/pico-host/agent-engine";
+import { AgentEngine } from "@pico/pico-host/agent-engine";
 import { PlanHandoffController } from "@pico/runtime/plan-handoff";
-import type { GoalManager } from "@pico/runtime/goal-manager";
 import { globalSessionManager, type Session } from "@pico/pico-host/session";
 import { canonicalSessionEntryKey } from "@pico/runtime/session-manager-state";
 import type { SessionManagerLease } from "@pico/pico-host/session-manager";
-import {
-  reconcileUnfinishedSessionForksOrThrow,
-  SessionForkService,
-} from "@pico/pico-host/session-fork-service";
-import type { Reporter, RuntimeSessionSelection } from "@pico/core";
+import { reconcileUnfinishedSessionForksOrThrow } from "@pico/pico-host/session-fork-service";
+import type { Reporter } from "@pico/core";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
 import { FullCompactor } from "@pico/pico-host/product-full-compactor";
-import { createContextBudget, type ContextBudget } from "@pico/runtime/context-budget";
 import { PromptComposer } from "@pico/pico-host/product-prompt-composer";
-import type { TodoStore } from "@pico/storage/todo-store";
 import type { AgentGraphProfileSnapshot } from "@pico/core/agent-graph-contracts";
-import { SkillLoader, type Skill } from "@pico/pico-host/skill-catalog";
+import { SkillLoader } from "@pico/pico-host/skill-catalog";
 import type { HookTrustAuthority } from "@pico/pico-host/hooks/trust/store";
 import { ToolDisclosure } from "@pico/runtime/tool-disclosure";
 import { createCodeModeTool } from "@pico/pico-host/code-mode-tool";
 import { codeCellAdmissionFor } from "@pico/runtime/code-cell-admission";
 import type { ToolHostKind } from "@pico/runtime/tool-surface";
-import type { ProviderKind } from "@pico/core";
-import { ContextOverflowError, isAbortError } from "@pico/core";
 import { parsePicoEnv } from "@pico/core/env";
 import type { ProviderConfig } from "@pico/runtime/provider-config";
 import type { CredentialResolver } from "@pico/pico-host/provider/credential-vault";
 import type { LLMProvider } from "@pico/core";
-import { resolveProviderProfile } from "@pico/runtime";
-import type { ToolRegistry } from "@pico/pico-host/tool-registry";
-import { buildDefaultToolRegistry } from "@pico/pico-host/default-registry";
 import type { AskUserHandler } from "@pico/pico-host/ask-user-tool";
-import { WorkspaceRoots, workspaceAccessesFromCall } from "@pico/pico-host/workspace-roots";
+import { WorkspaceRoots } from "@pico/pico-host/workspace-roots";
 import type { DefaultToolRegistryOptions } from "@pico/pico-host/default-registry";
-import { FetchURLTool } from "@pico/pico-host/web-tools";
 import {
   type AgentGraphRootToolContext,
   type AgentGraphSupervisorToolPort,
@@ -93,49 +81,58 @@ import { Tracer } from "@pico/pico-host/trace";
 import { logger } from "@pico/pico-host/logger";
 import { AgentMemoryWiring } from "./agent-runtime-memory-wiring.js";
 import {
+  buildFailClosedApprovalNotifier,
+  buildForegroundSafetyMiddleware,
+  buildPermissionMiddleware,
+  parseHookToolInput,
+  type RuntimePolicyDenial,
+} from "./agent-runtime-approval-wiring.js";
+export {
+  buildApprovalMiddleware,
+  buildForegroundSafetyMiddleware,
+  buildPermissionMiddleware,
+} from "./agent-runtime-approval-wiring.js";
+export type {
+  RuntimePolicyDenial,
+  RuntimePolicyDenialReasonKind,
+} from "./agent-runtime-approval-wiring.js";
+import {
+  buildContextRuntime,
+  buildRegistry,
+  classifyStopFailure,
+  defaultModel,
+  prepareBackgroundExecution,
+  pruneRegistryToBackgroundAllowlist,
+  pruneRegistryToCommandAllowlist,
+  resolveBackgroundCredential,
+  resolveProviderConfig,
+} from "./agent-runtime-assembly.js";
+import {
+  acquireRuntimeSession,
+  applyExecutionBoundaryToWorkspaceRoots,
+  interruptOpenPlanExecution,
+  readInheritedRunSwarmAuthorization,
+  reconcileConfiguredChildExecutionBoundary,
+  sameExecutionBoundaryCapability,
+} from "./agent-runtime-session-lifecycle.js";
+import {
   attachGraphBoundPlanExecution,
   registerAgentGraphTools,
 } from "./agent-runtime-graph-wiring.js";
 import { type ExecutionLearningWorkerOptions } from "./execution-learning-worker.js";
-import { RuntimeEventStoreIntegrityError } from "@pico/storage/runtime-event-store-contracts";
 import {
   globalApprovalManager,
   type ApprovalManager,
   type ApprovalNotifier,
   type ApprovalResult,
 } from "@pico/pico-host/global-approval-manager";
-import { analyzeHardlineCommand, type HardlineReasonKind } from "@pico/runtime/approval-policy";
-import { initializeBashParser } from "@pico/runtime/bash-hardline";
-import { hostShellDialect } from "@pico/runtime/host-shell";
-import { applySessionPermissionScope } from "./session-permission-scope.js";
 import {
-  bypassImmuneSafetyPath,
   globalSessionPermissionGrants,
   isSensitiveCredentialPath,
-  permissionScopeForCall,
-  type PermissionRuntimeSettings,
 } from "@pico/pico-host/session-permissions";
-import { bashCommandFromArgs } from "@pico/runtime/bash-paths";
-import { computeApprovalDiff } from "./approval-diff.js";
-import { generateSimpleDiff } from "./edit-file-tool.js";
-import { safeResolve } from "./file-tool-helpers.js";
-import {
-  captureApprovedWriteFileCommitState,
-  readApprovedWriteFileSnapshot,
-  sameApprovedWriteFileSnapshot,
-  type ApprovedFileReadChunk,
-  type ApprovedWriteFileState,
-} from "./atomic-workspace-file.js";
-import {
-  classifyToolPermission,
-  evaluateToolPermission,
-  permissionReasonForCategory,
-  type ToolPermissionCategory,
-} from "@pico/core/tool-permission-policy";
-import type { RuntimePermissionMode } from "@pico/core";
+import { evaluateToolPermission } from "@pico/core/tool-permission-policy";
 import { createSessionRuntime, type SessionRuntime } from "@pico/pico-host/session-runtime";
-import type { PersistedSessionSettings, PersistedSessionSettingsWrite } from "@pico/core";
-import type { MiddlewareFunc, ToolExecutionContext } from "@pico/pico-host/tool-registry-contract";
+import type { ToolExecutionContext } from "@pico/pico-host/tool-registry-contract";
 import {
   McpConnectionManager,
   type McpConfigSource,
@@ -143,7 +140,6 @@ import {
   type McpStatusSnapshot,
 } from "@pico/pico-host/mcp-connection-manager";
 import { isMcpToolName } from "@pico/runtime-host/mcp-protocol";
-import type { ToolCall } from "@pico/core";
 import { createBackgroundMcpClient } from "./background-mcp-client.js";
 import {
   configuredMcpServerNames,
@@ -152,21 +148,17 @@ import {
 import type { ScheduleDraftCoordinator } from "@pico/core/cron-draft-contract";
 import { looksLikeScheduleCreationIntent } from "@pico/runtime/schedule-intent";
 import { ScheduleTaskTool } from "@pico/runtime/schedule-task";
-import { BackgroundManager } from "@pico/pico-host/background-manager";
 import type { HookService } from "@pico/pico-host/hooks/service";
 import {
   getOrCreateSessionSettings,
   setSessionAdditionalDirectories,
-  setSessionPermissionMode,
   toolStatusFromRegistry,
   type SessionToolStatus,
-  type SessionSettings,
 } from "@pico/pico-host/config/session-settings";
 import {
   createIsolatedPicoConfig,
   loadPicoProjectConfig,
 } from "@pico/pico-host/config/pico-config";
-import { hasExplicitNetworkIntent } from "@pico/pico-host/workspace-sandbox";
 import {
   createSandboxPolicy,
   managedProcessLauncher,
@@ -177,8 +169,6 @@ import {
 import { compileRuntimeProcessSandbox } from "@pico/pico-host/runtime-process-sandbox";
 import {
   applyExecutionBoundaryExpansion,
-  canReadPath,
-  canWritePath,
   executionBoundaryContains,
   type ExecutionBoundary,
 } from "@pico/core/permission-profile";
@@ -188,9 +178,7 @@ import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import {
   BackgroundPolicyViolationError,
   buildBackgroundAutonomousMiddleware,
-  prepareBackgroundAutonomousPolicy,
   type BackgroundWorkspaceTrustVerifier,
-  type PreparedBackgroundAutonomousPolicy,
 } from "@pico/pico-host/background-autonomous-policy";
 import {
   loadPluginRuntimeSnapshot,
@@ -231,7 +219,6 @@ import { RuntimeCleanupScope } from "@pico/runtime";
 import {
   emitRuntimeLifecycleEvent,
   RuntimeRunExecutor,
-  DEFAULT_CONTINUATION_TERMINAL_MIN_AGE_MS,
   type PrestartedRuntimeRun,
   type PrestartedRuntimeUserInput,
   type RuntimeRunExecutorInput,
@@ -242,28 +229,6 @@ import { bindRuntimeHookCapabilities } from "./runtime-hook-assembly.js";
 import type { HookHostNetworkRequest } from "@pico/pico-host/hooks/executors";
 import type { McpToolResult } from "@pico/runtime-host/mcp-protocol";
 import type { RequestSandboxBoundaryHandler } from "@pico/runtime/request-sandbox-boundary";
-
-async function computeHostApprovalDiff(
-  toolName: string,
-  args: string,
-  workDir: string,
-  workspaceRoots?: WorkspaceRoots,
-  signal?: AbortSignal,
-  readChunk?: ApprovedFileReadChunk,
-): Promise<string | undefined> {
-  const toolPort = {
-    generateSimpleDiff,
-    safeResolve,
-    readFileSnapshot: async (path: string, readSignal?: AbortSignal) =>
-      (
-        await readApprovedWriteFileSnapshot(path, {
-          ...(readSignal ? { signal: readSignal } : {}),
-          ...(readChunk ? { readChunk } : {}),
-        })
-      ).content ?? "",
-  };
-  return computeApprovalDiff(toolName, args, workDir, workspaceRoots, toolPort, signal);
-}
 
 /** @process-local-lock 本进程活跃 plan 准入；重启后由新 run 重新登记。 */
 const livePlanAdmissions = new Set<string>();
@@ -278,7 +243,6 @@ import { billingRouteForProvider } from "@pico/runtime/provider-billing-route";
 import type {
   RunAgentCliOptions,
   RunAgentCliResult,
-  RuntimeExecution,
   RuntimeLifecycleEvent,
 } from "@pico/runtime/runtime-contract";
 import {
@@ -331,20 +295,6 @@ export interface RuntimeHost {
   sessionResourceChangedSink?: (notice: RuntimeSessionResourceChangedNotice) => void;
   /** Structured fail-closed safety/permission denial observer for non-interactive hosts. */
   onPolicyDenied?: (event: RuntimePolicyDenial) => void;
-}
-
-export type RuntimePolicyDenialReasonKind =
-  | "plan_mode"
-  | HardlineReasonKind
-  | "policy_denied"
-  | "hook_denied"
-  | "approval_denied";
-
-export interface RuntimePolicyDenial {
-  readonly source: "safety" | "permission";
-  readonly code: "plan_mode" | "hardline" | "policy" | "hook" | "approval";
-  readonly reasonKind: RuntimePolicyDenialReasonKind;
-  readonly toolName: string;
 }
 
 export interface RunAgentCliDependencies extends RuntimeHost {
@@ -3311,1023 +3261,11 @@ export async function executeAgentRuntime(
   }
 }
 
-async function reconcileConfiguredChildExecutionBoundary(
-  session: Session,
-  expectedBoundary: ExecutionBoundary,
-  sessionMode: RuntimeSessionSelection["mode"],
-): Promise<ExecutionBoundary> {
-  if (expectedBoundary.kind === "external") {
-    throw new Error("Configured child cannot use an external execution boundary");
-  }
-  return session.withSerializedExecution(async () => {
-    const snapshot = session.getRuntimeStateSnapshot();
-    const current = snapshot.boundary;
-    const permissionMode = expectedBoundary.kind === "bypass" ? "full-access" : "ask";
-    const settings = snapshot.settings
-      ? configuredChildSettingsWithPermissionMode(snapshot.settings, permissionMode)
-      : undefined;
-    const settingsChanged = snapshot.settings?.permissionMode !== permissionMode;
-    if (!current) {
-      if (sessionMode !== "new") {
-        throw new Error("Configured child execution boundary is unavailable");
-      }
-      session.updateRuntimeState({
-        boundary: expectedBoundary,
-        ...(settings ? { settings } : {}),
-      });
-      await session.flushPersistence();
-      return expectedBoundary;
-    }
-    const boundaryChanged = !sameExecutionBoundaryCapability(current, expectedBoundary);
-    if (!boundaryChanged && !settingsChanged) return current;
-    if (current.kind === "external") {
-      throw new Error("Configured child durable execution boundary is externally owned");
-    }
-    const store = session.runtimeEventStore;
-    if (!store) throw new Error("Configured child execution boundary requires durable storage");
-    for (const runId of await store.listRunIds(session.id)) {
-      const run = await store.readRunProjection(session.id, runId);
-      if (run?.startedEventId && !run.terminalEventId) {
-        throw new Error("Configured child execution boundary cannot change during an active run");
-      }
-    }
-    const latest = session.getRuntimeStateSnapshot().boundary;
-    if (
-      !latest ||
-      latest.revision !== current.revision ||
-      !sameExecutionBoundaryCapability(latest, current)
-    ) {
-      throw new Error("Configured child execution boundary revision changed during admission");
-    }
-    if (boundaryChanged && current.revision >= Number.MAX_SAFE_INTEGER) {
-      throw new Error("Configured child execution boundary revision is exhausted");
-    }
-    const aligned: ExecutionBoundary = boundaryChanged
-      ? expectedBoundary.kind === "bypass"
-        ? { kind: "bypass", revision: current.revision + 1 }
-        : {
-            kind: "managed",
-            profile: expectedBoundary.profile,
-            revision: current.revision + 1,
-          }
-      : current;
-    session.updateRuntimeState({
-      boundary: aligned,
-      ...(settings ? { settings } : {}),
-    });
-    await session.flushPersistence();
-    const committedSnapshot = session.getRuntimeStateSnapshot();
-    const committed = committedSnapshot.boundary;
-    if (
-      !committed ||
-      committed.revision !== aligned.revision ||
-      !sameExecutionBoundaryCapability(committed, aligned) ||
-      (settings && committedSnapshot.settings?.permissionMode !== permissionMode)
-    ) {
-      throw new Error("Configured child execution boundary did not commit atomically");
-    }
-    return committed;
-  });
-}
-
-function configuredChildSettingsWithPermissionMode(
-  settings: PersistedSessionSettings,
-  permissionMode: "ask" | "full-access",
-): PersistedSessionSettingsWrite {
-  return {
-    ...(settings.title !== undefined ? { title: settings.title } : {}),
-    ...(settings.forkFrom !== undefined ? { forkFrom: settings.forkFrom } : {}),
-    ...(settings.sideConversation === true ? { sideConversation: true } : {}),
-    provider: settings.provider,
-    model: settings.model,
-    modelRouteId: settings.modelRouteId,
-    collaborationMode: "agent",
-    orchestrationMode: settings.orchestrationMode,
-    permissionMode,
-    thinkingEffort: settings.thinkingEffort,
-    thinkingEffortExplicit: settings.thinkingEffortExplicit,
-    additionalDirectories: settings.additionalDirectories,
-  };
-}
-
-function sameExecutionBoundaryCapability(
-  left: ExecutionBoundary,
-  right: ExecutionBoundary,
-): boolean {
-  return executionBoundaryContains(left, right) && executionBoundaryContains(right, left);
-}
-
-function applyExecutionBoundaryToWorkspaceRoots(
-  roots: WorkspaceRoots,
-  boundary: ExecutionBoundary | undefined,
-): void {
-  roots.replaceBoundaryProfile(boundary?.kind === "managed" ? boundary.profile : undefined);
-}
-
-async function interruptOpenPlanExecution(
-  coordinator: PlanCoordinator | undefined,
-  planId: string | undefined,
-  reason: string,
-): Promise<void> {
-  if (!coordinator || !planId) return;
-  const projection = await coordinator.project();
-  if (projection.execution?.planId !== planId || projection.execution.status !== "active") return;
-  await coordinator.interrupt({
-    operationId: `interrupt-plan:${randomUUID()}`,
-    expectedSessionSequence: projection.sessionSequence,
-    planId,
-    reason,
-  });
-}
-
-async function acquireRuntimeSession({
-  sessionSelection,
-  workDir,
-  picoHome,
-  resumeExistingSession,
-}: {
-  sessionSelection: RuntimeSessionSelection;
-  workDir: string;
-  picoHome: string;
-  resumeExistingSession: boolean;
-}): Promise<SessionManagerLease> {
-  const runtimeEventStore = new SqliteRuntimeEventStore({
-    storageRoot: resolvePicoPaths(workDir, { picoHome }).workspace.root,
-  });
-  // 临时探测 store:manifest/fork 校验完成后立即归还 lease(连接句柄随 lease
-  // 存活,泄漏会占住 pico.sqlite;Session 自带独立 store)。
-  try {
-    return await acquireRuntimeSessionWithStore(runtimeEventStore, {
-      sessionSelection,
-      workDir,
-      picoHome,
-      resumeExistingSession,
-    });
-  } finally {
-    runtimeEventStore.close();
-  }
-}
-
-async function acquireRuntimeSessionWithStore(
-  runtimeEventStore: SqliteRuntimeEventStore,
-  {
-    sessionSelection,
-    workDir,
-    picoHome,
-    resumeExistingSession,
-  }: {
-    sessionSelection: RuntimeSessionSelection;
-    workDir: string;
-    picoHome: string;
-    resumeExistingSession: boolean;
-  },
-): Promise<SessionManagerLease> {
-  let targetManifest = await runtimeEventStore.readSessionManifest(sessionSelection.sessionId);
-  if (sessionSelection.mode === "fork") {
-    const sourceManifest = await runtimeEventStore.readSessionManifest(
-      sessionSelection.sourceSessionId,
-    );
-    if (!sourceManifest) {
-      throw new Error(
-        `无法 fork session ${sessionSelection.sourceSessionId}: RuntimeEvent 日志中不存在`,
-      );
-    }
-    if (!targetManifest) {
-      const sourceLease = await globalSessionManager.getOrCreatePinned(
-        sessionSelection.sourceSessionId,
-        workDir,
-        {
-          persistence: true,
-          picoHome,
-          runtimePort: createEngineRuntimePort(),
-        },
-      );
-      try {
-        const sourceCapability = sourceLease.session.runtimeEventCapability;
-        if (!sourceCapability) {
-          throw new Error(`Fork source requires a durable Session: ${sourceLease.session.id}`);
-        }
-        await RuntimeRun.repairSessionProjection(sourceLease.session, {
-          capability: sourceCapability,
-        });
-        const forkService = new SessionForkService({
-          workDir,
-          picoHome,
-          runtimePort: createSessionForkRuntimePort(),
-        });
-        try {
-          await forkService.fork({
-            sourceSessionId: sessionSelection.sourceSessionId,
-            targetSessionId: sessionSelection.sessionId,
-          });
-        } finally {
-          forkService.close();
-        }
-        targetManifest = await runtimeEventStore.readSessionManifest(sessionSelection.sessionId);
-      } finally {
-        sourceLease.release();
-      }
-    }
-    // by_kind 末条点查(票 04):不再为找 fork 标记全量读会话事件。
-    const forkEntry = await runtimeEventStore.readLastSessionEntryOfKind(
-      sessionSelection.sessionId,
-      "session.forked",
-    );
-    const forkEvent = forkEntry?.event.kind === "session.forked" ? forkEntry.event : undefined;
-    if (!targetManifest || !forkEvent) {
-      throw new Error(`fork target ${sessionSelection.sessionId} 缺少完整的 RuntimeEvent 历史`);
-    }
-    if (forkEvent.data.parentSessionId !== sessionSelection.sourceSessionId) {
-      throw new Error(
-        `fork target ${sessionSelection.sessionId} 记录的 parent ${forkEvent.data.parentSessionId} 与当前请求不一致`,
-      );
-    }
-  }
-  let lease: SessionManagerLease | undefined;
-  if (resumeExistingSession) {
-    const session = globalSessionManager.get(sessionSelection.sessionId, workDir, { picoHome });
-    if (session) {
-      lease = { session, release: globalSessionManager.pin(session) };
-    }
-  } else {
-    lease = await globalSessionManager.getOrCreatePinned(sessionSelection.sessionId, workDir, {
-      persistence: true,
-      picoHome,
-      runtimePort: createEngineRuntimePort(),
-    });
-  }
-  if (!lease) {
-    throw new Error(`Cannot resume missing session: ${sessionSelection.sessionId}`);
-  }
-  try {
-    const runtimeCapability = lease.session.runtimeEventCapability;
-    const runtimeStore = lease.session.runtimeEventStore;
-    if (!runtimeCapability || !runtimeStore) {
-      throw new Error(`AgentRuntime requires a durable Session: ${sessionSelection.sessionId}`);
-    }
-    await RuntimeRun.repairSessionProjection(lease.session, { capability: runtimeCapability });
-    return lease;
-  } catch (error) {
-    lease.release();
-    throw error;
-  }
-}
-
-function classifyStopFailure(error: unknown): string {
-  if (isAbortError(error)) return "abort";
-  if (error instanceof ContextOverflowError) return "context";
-  const message = error instanceof Error ? error.message : String(error);
-  return /provider|model|429|rate limit|network/iu.test(message) ? "provider" : "internal";
-}
-
-function buildRegistry(
-  workDir: string,
-  backgroundManager: BackgroundManager,
-  goalManager?: GoalManager,
-  todoStore?: TodoStore,
-  toolDisclosure?: ToolDisclosure,
-  workspaceRoots?: WorkspaceRoots,
-  askUserHandler?: AskUserHandler,
-  codeIntelligence?: SessionRuntime["codeIntelligence"],
-  excludeSensitiveGrepFiles?: boolean | ((path: string | undefined) => boolean),
-  processSandbox?: DefaultToolRegistryOptions["processSandbox"],
-  activateSkillHooks?: (skill: Skill<HookTrustAuthority>) => void | Promise<void>,
-  skillLoader?: SkillLoader<HookTrustAuthority>,
-  env?: NodeJS.ProcessEnv,
-  bashTimeoutMs?: number,
-  plan?: DefaultToolRegistryOptions["plan"],
-  hostKind?: ToolHostKind,
-  onToolGroupLoaded?: (groupId: string, toolNames: readonly string[]) => void,
-  sessionTasks?: DefaultToolRegistryOptions["sessionTasks"],
-  requestSandboxBoundaryHandler?: RequestSandboxBoundaryHandler<ToolExecutionContext>,
-  sessionArtifacts?: DefaultToolRegistryOptions["sessionArtifacts"],
-  canRunManagedCodeIntelligence?: DefaultToolRegistryOptions["canRunManagedCodeIntelligence"],
-  toolResultArchive?: DefaultToolRegistryOptions["toolResultArchive"],
-): ToolRegistry {
-  return buildDefaultToolRegistry(workDir, {
-    deferWorkspaceBoundary: true,
-    ...(toolResultArchive ? { toolResultArchive } : {}),
-    backgroundManager,
-    ...(goalManager !== undefined ? { goalManager } : {}),
-    ...(todoStore !== undefined ? { todoStore } : {}),
-    ...(toolDisclosure !== undefined ? { toolDisclosure } : {}),
-    ...(workspaceRoots !== undefined ? { workspaceRoots } : {}),
-    ...(askUserHandler !== undefined ? { askUserHandler } : {}),
-    ...(codeIntelligence !== undefined ? { codeIntelligence } : {}),
-    ...(excludeSensitiveGrepFiles !== undefined ? { excludeSensitiveGrepFiles } : {}),
-    ...(processSandbox !== undefined ? { processSandbox } : {}),
-    ...(activateSkillHooks !== undefined ? { activateSkillHooks } : {}),
-    ...(skillLoader !== undefined ? { skillLoader } : {}),
-    ...(plan !== undefined ? { plan } : {}),
-    ...(env !== undefined ? { env } : {}),
-    ...(bashTimeoutMs !== undefined ? { bashTimeoutMs } : {}),
-    ...(hostKind !== undefined ? { hostKind } : {}),
-    ...(onToolGroupLoaded !== undefined ? { onToolGroupLoaded } : {}),
-    ...(sessionTasks !== undefined ? { sessionTasks } : {}),
-    ...(sessionArtifacts !== undefined ? { sessionArtifacts } : {}),
-    ...(canRunManagedCodeIntelligence !== undefined ? { canRunManagedCodeIntelligence } : {}),
-    ...(requestSandboxBoundaryHandler !== undefined ? { requestSandboxBoundaryHandler } : {}),
-  });
-}
-
-async function prepareBackgroundExecution(
-  execution: Extract<RuntimeExecution, { kind: "background" }>,
-  workDir: string,
-  options: RunAgentCliOptions,
-  dependencies: RunAgentCliDependencies,
-  picoHome: string,
-): Promise<PreparedBackgroundAutonomousPolicy> {
-  if (options.collaborationMode === "plan" || options.collaborationMode === "research") {
-    throw new BackgroundPolicyViolationError(
-      "invalid_policy",
-      "后台无人值守执行不支持 Plan 协作模式。",
-    );
-  }
-  if ((options.addDirs?.length ?? 0) > 0) {
-    throw new BackgroundPolicyViolationError(
-      "invalid_policy",
-      "后台执行只允许访问 Job 绑定的真实工作区，不接受 addDirs。",
-    );
-  }
-  if (options.mcpConfigPath) {
-    throw new BackgroundPolicyViolationError(
-      "invalid_policy",
-      "后台 MCP 配置只能由 Job policySnapshot 绑定的工作区固定配置加载。",
-    );
-  }
-  if (
-    dependencies.mcpManager ||
-    dependencies.mcpConfigSources ||
-    dependencies.hookService ||
-    dependencies.scheduleDraftCoordinator
-  ) {
-    throw new BackgroundPolicyViolationError(
-      "invalid_policy",
-      "后台执行不得复用前台 MCP、Hook 或定时草案交互宿主。",
-    );
-  }
-  if (dependencies.runtimeState || dependencies.resumeExistingSession) {
-    throw new BackgroundPolicyViolationError(
-      "invalid_policy",
-      "后台执行不得复用可能携带前台 LSP、权限或未完成轮次的 runtimeState。",
-    );
-  }
-  return prepareBackgroundAutonomousPolicy({
-    diagnostics: logger,
-    workDir,
-    policy: execution.policy,
-    trustStore:
-      dependencies.backgroundTrustStore ??
-      new WorkspaceTrustStore({ userStateDirectory: picoHome }),
-  });
-}
-
-function pruneRegistryToBackgroundAllowlist(
-  registry: ToolRegistry,
-  policy: PreparedBackgroundAutonomousPolicy,
-): void {
-  for (const tool of registry.getAvailableTools()) {
-    if (!policy.allowedTools.has(tool.name)) registry.unregisterForHostPolicy(tool.name);
-  }
-  const fetchUrl = registry.getTool("fetch_url");
-  if (policy.snapshot.toolNetworkPolicy === "allowlist" && fetchUrl instanceof FetchURLTool) {
-    fetchUrl.setAuthorizeUrl((url) => {
-      const hostname = url.hostname
-        .replace(/^\[|\]$/g, "")
-        .replace(/\.$/, "")
-        .toLowerCase();
-      if (!policy.allowedToolNetworkHosts.has(hostname)) {
-        throw new Error(
-          `[background:network_denied] 重定向主机 ${hostname} 不在 Job 工具网络 allowlist 中。`,
-        );
-      }
-    });
-  }
-}
-
-function pruneRegistryToCommandAllowlist(
-  registry: ToolRegistry,
-  requestedTools: readonly string[],
-): void {
-  const normalized = requestedTools.map((tool) => tool.trim());
-  if (normalized.some((tool) => tool.length === 0)) {
-    throw new Error("Markdown command allowed-tools 含空值，已拒绝执行。");
-  }
-  const available = new Set(registry.getAvailableTools().map((tool) => tool.name));
-  const unknown = [...new Set(normalized.filter((tool) => !available.has(tool)))];
-  if (unknown.length > 0) {
-    throw new Error(`Markdown command allowed-tools 包含未知工具: ${unknown.join(", ")}`);
-  }
-  const allowed = new Set(normalized);
-  for (const tool of registry.getAvailableTools()) {
-    if (!allowed.has(tool.name)) registry.unregisterForHostPolicy(tool.name);
-  }
-}
-
-function buildContextRuntime(
-  kind: ProviderKind,
-  config: ProviderConfig,
-): { budget: ContextBudget } {
-  const protocol = kind === "openai" ? "openai" : kind;
-  const profile = resolveProviderProfile(protocol, config.model);
-  const capabilities = config.capabilities;
-  const budget = createContextBudget({
-    ...profile,
-    contextWindowTokens: capabilities?.contextWindowTokens ?? profile.contextWindowTokens,
-    maxOutputTokens: capabilities?.maxOutputTokens ?? profile.maxOutputTokens,
-  });
-  if (capabilities?.contextSource === "config") {
-    budget.declaredContextWindowTokens = capabilities.contextWindowTokens;
-  }
-  return { budget };
-}
-
-export function buildApprovalMiddleware(
-  notifier: ApprovalNotifier,
-  workDir: string,
-  signal?: AbortSignal,
-  approvalManager: ApprovalManager = globalApprovalManager,
-  settings?: Pick<SessionSettings, "sessionId" | "collaborationMode" | "permissionMode"> &
-    Partial<Pick<SessionSettings, "additionalDirectories">>,
-  workspaceRoots?: WorkspaceRoots,
-  picoHome?: string,
-): MiddlewareFunc {
-  const safety = buildForegroundSafetyMiddleware(workDir, settings, workspaceRoots);
-  const permission = buildPermissionMiddleware(
-    notifier,
-    workDir,
-    signal,
-    approvalManager,
-    settings,
-    workspaceRoots,
-    undefined,
-    picoHome,
-  );
-  return async (call, context) => {
-    const safetyResult = await safety(call);
-    return safetyResult.allowed ? permission(safetyResult.call ?? call, context) : safetyResult;
-  };
-}
-
 /** Hardline / Plan / Trust 属于不可审批绕过的前置安全门。 */
-export function buildForegroundSafetyMiddleware(
-  workDir: string,
-  settings?: Pick<SessionSettings, "collaborationMode">,
-  workspaceRoots?: WorkspaceRoots,
-  denialSink?: (event: RuntimePolicyDenial) => void,
-  collaborationMode?: () => "agent" | "plan" | "research",
-): MiddlewareFunc {
-  return async (call) => {
-    const mode = collaborationMode?.() ?? settings?.collaborationMode ?? "agent";
-    const planModeDenial = await planModeDenialReason(call, mode, workDir, workspaceRoots);
-    if (planModeDenial !== undefined) {
-      denialSink?.({
-        source: "safety",
-        code: "plan_mode",
-        reasonKind: "plan_mode",
-        toolName: call.name,
-      });
-      return {
-        allowed: false,
-        reason: planModeDenial,
-      };
-    }
-    if (call.name === "bash" && hostShellDialect() === "bash") {
-      await initializeBashParser();
-    }
-    const hardline = analyzeHardlineCommand(call.name, call.arguments, workDir);
-    if (hardline.kind === "deny") {
-      const hardlineReasonKind = hardline.reasonKind ?? "unknown_hardline";
-      denialSink?.({
-        source: "safety",
-        code: "hardline",
-        reasonKind: hardlineReasonKind,
-        toolName: call.name,
-      });
-      return {
-        allowed: false,
-        reason: hardlineDenialReason(hardlineReasonKind),
-      };
-    }
-    return { allowed: true };
-  };
-}
-
-function hardlineDenialReason(reasonKind: HardlineReasonKind): string {
-  const prefix = "Hardline 高危命令不可审批绕过,系统直接拒绝。";
-  switch (reasonKind) {
-    case "protected_redirect":
-      return `${prefix} 请改用 write_file/edit_file 在工作区内写入，且不要通过 Bash 重定向写入受保护目标。`;
-    case "dynamic_executable":
-      return `${prefix} 请使用字面量可执行文件及字面量 argv 直接调用，且不要使用变量、eval 或间接 shell 启动。`;
-    case "protected_destination":
-      return `${prefix} 请将写入、安装或权限变更目标改为工作区内的本地前缀（例如 ./.local），且不要修改受保护目录。`;
-    default:
-      return prefix;
-  }
-}
 
 /** PreToolUse 通过后的交互权限链；只在确实需要审批时发 PermissionRequest。 */
-export function buildPermissionMiddleware(
-  notifier: ApprovalNotifier,
-  workDir: string,
-  signal?: AbortSignal,
-  approvalManager: ApprovalManager = globalApprovalManager,
-  settings?: Pick<SessionSettings, "sessionId" | "permissionMode"> &
-    Partial<Pick<SessionSettings, "additionalDirectories">>,
-  workspaceRoots?: WorkspaceRoots,
-  hookService?: HookService,
-  picoHome?: string,
-  denialSink?: (event: RuntimePolicyDenial) => void,
-  permissionMode?: () => RuntimePermissionMode,
-  options: {
-    onSessionPolicyChanged?: () => Promise<void>;
-    /** Persist read scopes before projecting them into the live file/process boundary. */
-    onApprovedReadDirectories?: (directories: readonly string[]) => Promise<void>;
-    onOneShotMcpAuthorization?: (
-      call: ToolCall,
-      externalDirectories: readonly string[],
-    ) => Promise<void>;
-    onApprovedProcessNetwork?: (call: ToolCall, scope: "session" | "once") => Promise<void>;
-    allowSessionGrants?: boolean;
-    /** Hard ceiling for a configured child; human approval cannot widen it. */
-    executionBoundaryCeiling?: ExecutionBoundary;
-    getToolPermissionCategory?: (name: string) => ToolPermissionCategory;
-    readApprovalFileChunk?: ApprovedFileReadChunk;
-  } = {},
-): MiddlewareFunc {
-  return async (call, context) => {
-    const mode = permissionMode?.() ?? settings?.permissionMode ?? "ask";
-    const sessionId = settings?.sessionId ?? "cli";
-    const workspaceAccesses = workspaceAccessesFromCall(call);
-    const childCeilingDenial = configuredChildCeilingDenial(
-      call,
-      workspaceAccesses,
-      options.executionBoundaryCeiling,
-      workDir,
-      workspaceRoots,
-    );
-    if (childCeilingDenial) {
-      denialSink?.({
-        source: "permission",
-        code: "policy",
-        reasonKind: "policy_denied",
-        toolName: call.name,
-      });
-      return {
-        allowed: false,
-        reason: childCeilingDenial,
-        denialSource: "permission",
-      };
-    }
-
-    // 完全访问全程跳过人工审批：Hook ask/defer 也不能将它降级。
-    // Hardline、Plan 和 Hook deny 依然位于审批链之前，命中时会直接拒绝。
-    // 普通工具不施加工作区、网络或
-    // 敏感写沙箱。直接文件工具仍需给自身的 WorkspaceRoots 一次性通行证；
-    // worker 使用独立 registry/worktree，继续保留显式沙箱隔离。
-    if (mode === "full-access") {
-      if (workspaceRoots) {
-        for (const access of workspaceAccesses) workspaceRoots.authorizeOnce(access.path);
-      }
-      return { allowed: true, reason: "完全访问权限跳过人工审批" };
-    }
-
-    const permissionCategory = classifyToolPermission(call, options.getToolPermissionCategory);
-    const policyDecision = evaluateToolPermission(mode, permissionCategory);
-    if (policyDecision.kind === "deny") {
-      denialSink?.({
-        source: "permission",
-        code: "policy",
-        reasonKind: "policy_denied",
-        toolName: call.name,
-      });
-      return {
-        allowed: false,
-        reason: policyDecision.reason,
-        denialSource: "permission",
-      };
-    }
-
-    const externalAccesses = workspaceRoots
-      ? workspaceAccesses.filter(
-          (access) => !workspaceRoots.isAllowedPath(access.path, access.access),
-        )
-      : [];
-    const externalDirectories = workspaceRoots
-      ? await externalAuthorizationDirectories(externalAccesses, workspaceRoots)
-      : [];
-    const safetyPath = bypassImmuneSafetyPath(call, workDir, workspaceRoots);
-    const allowSessionGrants = options.allowSessionGrants !== false;
-    const hasSessionGrant =
-      allowSessionGrants &&
-      globalSessionPermissionGrants.allows(sessionId, call, workDir, workspaceRoots, picoHome);
-    const hasExplicitSafetyGrant =
-      allowSessionGrants &&
-      globalSessionPermissionGrants.allowsSafetyOverride(
-        sessionId,
-        call,
-        workDir,
-        workspaceRoots,
-        picoHome,
-      );
-
-    if (
-      context?.forceApproval !== true &&
-      hasSessionGrant &&
-      externalDirectories.length === 0 &&
-      (safetyPath === undefined || hasExplicitSafetyGrant)
-    ) {
-      return { allowed: true, reason: "本会话结构化权限规则放行" };
-    }
-
-    // ToolCategory 只选择审批策略与理由；真实能力仍由 workspace/process sandbox 执行。
-    // Bash 分类器永远至少返回 shell_unsafe，因此漏掉危险语法不会造成自动放行。
-    const needsApproval =
-      context?.forceApproval === true ||
-      safetyPath !== undefined ||
-      externalDirectories.length > 0 ||
-      policyDecision.kind === "prompt";
-    if (!needsApproval) return { allowed: true, reason: `${mode} 模式自动放行` };
-
-    const approvalReason = permissionApprovalReason({
-      forceApproval: context?.forceApproval === true,
-      safetyPath,
-      externalDirectories,
-      permissionCategory,
-      policyReason: policyDecision.kind === "prompt" ? policyDecision.reason : undefined,
-    });
-
-    if (hookService) {
-      const hookDecision = await hookService.dispatch(
-        "PermissionRequest",
-        {
-          tool_name: call.name,
-          tool_input: parseHookToolInput(call.arguments),
-          tool_call_id: call.id,
-          reason: approvalReason,
-        },
-        signal ? { signal } : {},
-      );
-      if (hookDecision.decision === "deny") {
-        denialSink?.({
-          source: "permission",
-          code: "hook",
-          reasonKind: "hook_denied",
-          toolName: call.name,
-        });
-        return {
-          allowed: false,
-          reason: hookDecision.reason ?? "PermissionRequest hook 拒绝了该工具调用。",
-          denialSource: "hook",
-        };
-      }
-    }
-
-    const externalScope =
-      externalDirectories.length > 0
-        ? permissionScopeForCall(call, {
-            externalDirectories,
-            autoEditsAlreadyEnabled: mode === "auto",
-          })
-        : undefined;
-    const scope = permissionScopeForCall(call, {
-      ...(safetyPath !== undefined
-        ? { safetyPath }
-        : externalDirectories.length > 0
-          ? { externalDirectories }
-          : {}),
-      autoEditsAlreadyEnabled: mode === "auto",
-    });
-    let approvalDiff: string | undefined;
-    let approvedWriteFileState: ApprovedWriteFileState | undefined;
-    if (call.name === "write_file" && workspaceRoots) {
-      const input = JSON.parse(call.arguments) as { path?: unknown };
-      if (typeof input.path !== "string" || input.path.length === 0) {
-        throw new Error("write_file 审批缺少有效目标路径");
-      }
-      const targetPath = workspaceRoots.resolveUnchecked(input.path);
-      const approvedSnapshot = await captureApprovedWriteFileCommitState(
-        targetPath,
-        signal,
-        options.readApprovalFileChunk,
-      );
-      approvalDiff = await computeHostApprovalDiff(
-        call.name,
-        call.arguments,
-        workDir,
-        workspaceRoots,
-        signal,
-        options.readApprovalFileChunk,
-      );
-      const previewSnapshot = await captureApprovedWriteFileCommitState(
-        targetPath,
-        signal,
-        options.readApprovalFileChunk,
-      );
-      if (!sameApprovedWriteFileSnapshot(approvedSnapshot.snapshot, previewSnapshot.snapshot)) {
-        throw new Error("生成 write_file 审批预览期间目标已变化，请重新提交工具调用");
-      }
-      approvedWriteFileState = {
-        toolCallId: call.id,
-        argumentsJson: call.arguments,
-        targetPath,
-        snapshot: approvedSnapshot.snapshot,
-      };
-    } else {
-      approvalDiff = await computeHostApprovalDiff(
-        call.name,
-        call.arguments,
-        workDir,
-        workspaceRoots,
-        signal,
-        options.readApprovalFileChunk,
-      );
-    }
-    const approvalId = `approval_${randomUUID()}`;
-    const runtimeRun = currentRuntimeRun();
-    let runtimeApprovalRecorded = false;
-    if (runtimeRun) {
-      await runtimeRun.recordApprovalRequested(approvalId, call.id, call.name);
-      runtimeApprovalRecorded = true;
-    }
-    let result;
-    try {
-      result = await approvalManager.waitForApproval(
-        approvalId,
-        call.name,
-        call.arguments,
-        notifier,
-        approvalDiff,
-        signal,
-        { sessionScope: scope, providerCallId: call.id, reason: approvalReason },
-      );
-    } catch (error) {
-      if (runtimeApprovalRecorded) {
-        await runtimeRun!.recordApprovalSettled(approvalId, "rejected");
-      }
-      throw error;
-    }
-    if (runtimeApprovalRecorded) {
-      await runtimeRun!.recordApprovalSettled(approvalId, result.allowed ? "approved" : "rejected");
-    }
-    if (!result.allowed) {
-      denialSink?.({
-        source: "permission",
-        code: "approval",
-        reasonKind: "approval_denied",
-        toolName: call.name,
-      });
-    }
-    if (!result.allowed || !workspaceRoots || !settings) {
-      return result.allowed
-        ? { ...result, ...(approvedWriteFileState ? { approvedWriteFileState } : {}) }
-        : { ...result, denialSource: "human" };
-    }
-
-    if (callRequiresProcessNetwork(call)) {
-      try {
-        await options.onApprovedProcessNetwork?.(
-          call,
-          result.allowForSession && allowSessionGrants ? "session" : "once",
-        );
-      } catch (error) {
-        return {
-          allowed: false,
-          reason: `联网系统准备失败：${error instanceof Error ? error.message : String(error)}`,
-          denialSource: "permission",
-        };
-      }
-    }
-
-    if (result.allowForSession && allowSessionGrants) {
-      if (callRequiresProcessNetwork(call)) {
-        globalSessionPermissionGrants.addNetwork(sessionId, workDir, picoHome);
-      }
-      if (scope.type === "directories" && scope.access === "read") {
-        await options.onApprovedReadDirectories?.(scope.directories);
-      }
-      await applySessionPermissionScope(scope, {
-        sessionId,
-        workDir,
-        settings: settings as PermissionRuntimeSettings,
-        workspaceRoots,
-        grants: globalSessionPermissionGrants,
-        settingsPort: {
-          additionalDirectories: (target) => target.additionalDirectories,
-          setAdditionalDirectories: (target, directories) =>
-            setSessionAdditionalDirectories(target as SessionSettings, directories),
-          enableAutoEdits: (target) => setSessionPermissionMode(target as SessionSettings, "auto"),
-        },
-        ...(picoHome !== undefined ? { picoHome } : {}),
-      });
-      if (safetyPath !== undefined && externalScope?.type === "directories") {
-        if (externalScope.access === "read") {
-          await options.onApprovedReadDirectories?.(externalScope.directories);
-        }
-        await applySessionPermissionScope(
-          { ...externalScope, enableAutoEdits: false },
-          {
-            sessionId,
-            workDir,
-            settings: settings as PermissionRuntimeSettings,
-            workspaceRoots,
-            grants: globalSessionPermissionGrants,
-            settingsPort: {
-              additionalDirectories: (target) => target.additionalDirectories,
-              setAdditionalDirectories: (target, directories) =>
-                setSessionAdditionalDirectories(target as SessionSettings, directories),
-              enableAutoEdits: (target) =>
-                setSessionPermissionMode(target as SessionSettings, "auto"),
-            },
-            ...(picoHome !== undefined ? { picoHome } : {}),
-          },
-        );
-      }
-      await options.onSessionPolicyChanged?.();
-    } else {
-      for (const directory of externalDirectories) workspaceRoots.authorizeOnce(directory);
-      if (call.name === "bash" && callRequiresProcessNetwork(call)) {
-        globalSessionPermissionGrants.authorizeNetworkOnce(sessionId, workDir, call.id, picoHome);
-      }
-      if (isMcpToolName(call.name)) {
-        await options.onOneShotMcpAuthorization?.(call, externalDirectories);
-      }
-    }
-    return result.allowed && approvedWriteFileState
-      ? { ...result, approvedWriteFileState }
-      : result;
-  };
-}
-
-function configuredChildCeilingDenial(
-  call: ToolCall,
-  accesses: ReturnType<typeof workspaceAccessesFromCall>,
-  ceiling: ExecutionBoundary | undefined,
-  workDir: string,
-  workspaceRoots?: WorkspaceRoots,
-): string | undefined {
-  if (!ceiling || ceiling.kind === "bypass") return undefined;
-  if (ceiling.kind !== "managed") {
-    return "配置型子任务的 execution boundary 不允许本地工具执行。";
-  }
-  if (callRequiresNetworkAuthority(call) && ceiling.profile.network.kind !== "enabled") {
-    return "配置型子任务请求的网络能力超出父任务 execution boundary，已直接拒绝。";
-  }
-  const context = {
-    root: workDir,
-    workspaceRoots: workspaceRoots?.list() ?? [workDir],
-    tmpdir: tmpdir(),
-    slashTmp: "/tmp",
-  };
-  for (const access of accesses) {
-    let path: string;
-    try {
-      path = workspaceRoots?.resolveUnchecked(access.path) ?? resolve(workDir, access.path);
-    } catch {
-      return "配置型子任务请求的文件路径无法安全解析，已直接拒绝。";
-    }
-    const allowed =
-      access.access === "write"
-        ? canWritePath(ceiling.profile, path, context)
-        : canReadPath(ceiling.profile, path, context);
-    if (!allowed) {
-      return "配置型子任务请求的文件能力超出父任务 execution boundary，已直接拒绝。";
-    }
-  }
-  return undefined;
-}
-
-function callRequiresProcessNetwork(call: Pick<ToolCall, "name" | "arguments">): boolean {
-  if (isMcpToolName(call.name)) return true;
-  if (call.name !== "bash") return false;
-  const command = bashCommandFromArgs(call.arguments);
-  return command !== undefined && hasExplicitNetworkIntent(command);
-}
-
-function callRequiresNetworkAuthority(call: Pick<ToolCall, "name" | "arguments">): boolean {
-  return (
-    call.name === "fetch_url" || call.name === "web_search" || callRequiresProcessNetwork(call)
-  );
-}
-
-function parseHookToolInput(argumentsJson: string): unknown {
-  try {
-    return JSON.parse(argumentsJson) as unknown;
-  } catch {
-    return {};
-  }
-}
-
-async function externalAuthorizationDirectories(
-  accesses: ReturnType<typeof workspaceAccessesFromCall>,
-  workspaceRoots: WorkspaceRoots,
-): Promise<string[]> {
-  const directories = await Promise.all(
-    accesses
-      .filter((access) => !workspaceRoots.isAllowedPath(access.path, access.access))
-      .map((access) => workspaceRoots.authorizationDirectoryForPath(access.path)),
-  );
-  return [...new Set(directories)];
-}
-
-async function planModeDenialReason(
-  call: { name: string; arguments: string },
-  mode: "agent" | "plan" | "research",
-  workDir: string,
-  workspaceRoots?: WorkspaceRoots,
-): Promise<string | undefined> {
-  if (mode === "research") {
-    if (!isResearchToolAllowed(call.name))
-      return `Research Mode 守卫：工具 ${call.name} 不在只读研究白名单中。`;
-    if (
-      ["read_file", "grep", "glob"].includes(call.name) &&
-      bypassImmuneSafetyPath(call, workDir, workspaceRoots) !== undefined
-    )
-      return "Research Mode 守卫：不能读取密钥与凭据文件。";
-    return undefined;
-  }
-  if (mode !== "plan") return undefined;
-  if (!isPlanProviderTool(call.name)) {
-    return `Plan Mode 守卫：工具 ${call.name} 不在显式只读白名单中。`;
-  }
-  if (
-    (call.name === "read_file" || call.name === "grep" || call.name === "glob") &&
-    bypassImmuneSafetyPath(call, workDir, workspaceRoots) !== undefined
-  ) {
-    return "Plan Mode 守卫：密钥与凭据文件不属于计划阶段的可读边界。";
-  }
-  return undefined;
-}
-
-function permissionApprovalReason(input: {
-  readonly forceApproval: boolean;
-  readonly safetyPath: string | undefined;
-  readonly externalDirectories: readonly string[];
-  readonly permissionCategory: ToolPermissionCategory;
-  readonly policyReason: string | undefined;
-}): string {
-  if (input.forceApproval) return "Hook 或宿主策略要求人工批准";
-  if (input.safetyPath !== undefined) return `操作涉及敏感或控制面路径 ${input.safetyPath}`;
-  if (input.externalDirectories.length > 0) {
-    return `操作超出当前工作区：${input.externalDirectories.join(", ")}`;
-  }
-  return input.policyReason ?? permissionReasonForCategory(input.permissionCategory);
-}
 
 /** A headless runtime settles the same manager it asked, so it never waits for absent UI. */
-function buildFailClosedApprovalNotifier(approvalManager: ApprovalManager): ApprovalNotifier {
-  return (notice) => {
-    queueMicrotask(() => {
-      approvalManager.resolveApproval(
-        notice.taskId,
-        false,
-        "当前 Runtime Host 未提供审批交互，已安全拒绝。",
-      );
-    });
-  };
-}
-
-async function resolveBackgroundCredential(
-  options: RunAgentCliOptions,
-  execution: RuntimeExecution,
-  dependencies: RunAgentCliDependencies,
-): Promise<string | undefined> {
-  if (execution.kind === "foreground" || dependencies.provider !== undefined) return undefined;
-  // Background auth is injected by the host after resolving the trusted Provider and
-  // checking its durable credentialRef identity, never from the Automation RPC input.
-  if (options.auth === "none") return undefined;
-  if (options.apiKey !== undefined) {
-    throw new Error("后台执行拒绝直接传入 apiKey；请使用 credentialRef 和系统凭证库。");
-  }
-  if (options.credentialRef === undefined || dependencies.credentialResolver === undefined) {
-    throw new Error("后台执行缺少 credentialRef 或系统凭证解析器，已按 fail-closed 拒绝。");
-  }
-  return dependencies.credentialResolver.resolve(options.credentialRef);
-}
-
-function resolveProviderConfig(
-  options: RunAgentCliOptions,
-  allowMissingNetworkConfig: boolean,
-): ProviderConfig {
-  const baseURL = options.baseURL;
-  const apiKey = options.auth === "none" ? "" : options.apiKey;
-  const model = options.model ?? defaultModel(options.provider ?? "openai");
-
-  if (!allowMissingNetworkConfig && (!baseURL || (options.auth !== "none" && !apiKey))) {
-    throw new Error("缺少 Provider 配置:宿主必须从用户模型路由注入 baseURL 和 apiKey");
-  }
-
-  return {
-    baseURL: baseURL ?? "",
-    apiKey: apiKey ?? "",
-    ...(options.auth ? { auth: options.auth } : {}),
-    model,
-    ...(options.modelRouteId ? { routeId: options.modelRouteId } : {}),
-    ...(options.modelCapabilities ? { capabilities: options.modelCapabilities } : {}),
-    ...(options.thinkingEffort !== undefined ? { thinkingEffort: options.thinkingEffort } : {}),
-  };
-}
 
 async function resolveWorkDir(dir: string | undefined): Promise<string> {
   const target = resolve(dir ?? process.cwd());
@@ -4345,17 +3283,6 @@ function normalizePrompt(prompt: string): string {
   return prompt;
 }
 
-function defaultModel(kind: ProviderKind): string {
-  switch (kind) {
-    case "responses":
-      return "gpt-4.1";
-    case "openai":
-      return "glm-5.2";
-    case "claude":
-      return "claude-3-5-sonnet";
-  }
-}
-
 async function reconcileOrphanedPlanExecution(
   store: SqliteRuntimeEventStore,
   sessionId: string,
@@ -4367,41 +3294,3 @@ async function reconcileOrphanedPlanExecution(
 }
 
 /** Resolve immutable provenance before assembling any model-visible tools. */
-async function readInheritedRunSwarmAuthorization(
-  session: Session,
-  prestarted: PrestartedRuntimeRun | undefined,
-  resume: boolean,
-): Promise<RunAgentCliOptions["agentSwarmAuthorization"]> {
-  const store = session.runtimeEventStore;
-  if (!store) {
-    if (prestarted) {
-      throw new RuntimeEventStoreIntegrityError(
-        `Prestarted Runtime run ${prestarted.runId} has no durable event store`,
-      );
-    }
-    return undefined;
-  }
-  let sourceRunId = prestarted?.runId;
-  if (!sourceRunId && resume) {
-    const candidate = await store.findLatestInterruptedUnclaimedRun(session.id);
-    if (
-      candidate &&
-      Date.now() - Date.parse(candidate.terminalAt) >= DEFAULT_CONTINUATION_TERMINAL_MIN_AGE_MS
-    )
-      sourceRunId = candidate.runId;
-  }
-  if (!sourceRunId) return undefined;
-  const events = await store.readRun(session.id, sourceRunId);
-  const start = events.find((event) => event.kind === "run.started");
-  if (!start) {
-    throw new RuntimeEventStoreIntegrityError(
-      `Runtime authorization source ${sourceRunId} is missing its run.started fact`,
-    );
-  }
-  if (prestarted && start.data.agentSwarmAuthorization !== prestarted.agentSwarmAuthorization) {
-    throw new RuntimeEventStoreIntegrityError(
-      `Prestarted Runtime run ${prestarted.runId} authorization does not match its persisted start`,
-    );
-  }
-  return start.data.agentSwarmAuthorization;
-}
