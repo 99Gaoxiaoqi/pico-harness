@@ -19,6 +19,7 @@ import { scheduleDeadline } from "@pico/core/async";
 import { errorMessage } from "@pico/core/errors";
 import { mainLogger } from "./logging.js";
 import { createEmbeddedBrowserAuthority } from "./browser-manager.js";
+import { seedBuiltinBrowserSkill } from "./builtin-skills.js";
 import { ComputerUseExecutor } from "./computer-use-executor.js";
 import { DesktopMcpExecutor } from "./desktop-mcp-executor.js";
 import { UserMcpConfigStore } from "@pico/pico-host/user-mcp-config-store";
@@ -361,6 +362,9 @@ if (!app.requestSingleInstanceLock()) {
         () => lifecycle.markQuitting(),
         () => remoteManagement.prepareForUpdate(),
       );
+      await seedBuiltinBrowserSkill(resolveCanonicalPicoHome()).catch((error: unknown) => {
+        mainLogger.warn({ err: errorMessage(error) }, "Pico built-in browser Skill seeding failed");
+      });
       await openMainWindow();
       stopClientCapabilityPoller = startClientCapabilityPoller(clientCapabilityToken);
       stopRuntimeProbe = startRuntimeProbe();
