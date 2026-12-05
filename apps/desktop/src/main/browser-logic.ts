@@ -96,25 +96,25 @@ export function guardBrowserNavigation(event: { preventDefault(): void }, url: s
   return false;
 }
 
-/** Persistent fence for model-triggered page navigation, including delayed redirects. */
-export function guardBrowserAgentOrigin(
-  event: { preventDefault(): void },
+/**
+ * Whether a top-level navigation stays inside the model's approved origin.
+ * Navigation itself is never blocked by model approval: a cross-origin hop
+ * returns false so the caller revokes the approval and the next action asks again.
+ */
+export function browserNavigationKeepsAgentOrigin(
   url: string,
   approvedOrigin: string | undefined,
 ): boolean {
   if (!approvedOrigin) return true;
   try {
     const parsed = new URL(url);
-    if (
+    return (
       (parsed.protocol === "http:" || parsed.protocol === "https:") &&
       parsed.origin === approvedOrigin
-    )
-      return true;
+    );
   } catch {
-    // Invalid navigation is denied by the ordinary browser navigation guard.
+    return false;
   }
-  event.preventDefault();
-  return false;
 }
 
 export interface BrowserAgentOperationToken {

@@ -10,8 +10,8 @@ import {
   BrowserAgentOperationFence,
   type BrowserAgentOperationToken,
   BrowserSessionCloseFence,
+  browserNavigationKeepsAgentOrigin,
   commitBrowserRevocations,
-  guardBrowserAgentOrigin,
   guardBrowserNavigation,
   normalizeActiveBrowserViewport,
   normalizeBrowserAddress,
@@ -58,6 +58,7 @@ export interface EmbeddedBrowserAuthority {
     sessionId: string,
     selector: string,
     token?: BrowserAgentOperationToken,
+    nth?: number,
   ): Promise<DesktopBrowserElementResult>;
   type(
     sessionId: string,
@@ -65,6 +66,7 @@ export interface EmbeddedBrowserAuthority {
     text: string,
     clear: boolean,
     token?: BrowserAgentOperationToken,
+    nth?: number,
   ): Promise<DesktopBrowserElementResult>;
   close(sessionId: string): Promise<void>;
   clearData(): Promise<void>;
@@ -75,6 +77,8 @@ interface BrowserEntry {
   readonly view: WebContentsView;
   generation: number;
   visible: boolean;
+  /** Bumped by every accepted top-level navigation (any origin). */
+  navigationEpoch: number;
   readonly agentOperations: BrowserAgentOperationFence;
 }
 
@@ -161,6 +165,7 @@ export function createEmbeddedBrowserAuthority(options: {
       view,
       generation: viewportGenerations.current(sessionId),
       visible: false,
+      navigationEpoch: 0,
       agentOperations: new BrowserAgentOperationFence(),
     };
     entries.set(sessionId, entry);
@@ -194,26 +199,30 @@ export function createEmbeddedBrowserAuthority(options: {
     });
     view.webContents.on("page-title-updated", refresh);
     view.webContents.on("did-fail-load", refresh);
+    // Top-level navigation stays user-visible. A cross-origin hop ends the model's
+    // origin authorization instead of being blocked: the next model action must be
+    // approved for the new origin. This keeps search-result clicks and redirects working.
+    const acceptTopLevelNavigation = (event: { preventDefault(): void }, url: string): void => {
+      if (!guardBrowserNavigation(event, url)) return;
+      entry.navigationEpoch++;
+      if (browserNavigationKeepsAgentOrigin(url, entry.agentOperations.origin)) {
+        entry.agentOperations.pageChanged();
+      } else {
+        entry.agentOperations.revoke();
+      }
+    };
     view.webContents.setWindowOpenHandler(({ url }) => {
       const navigable = normalizeBrowserAddress(url);
-      if (
-        navigable &&
-        (!entry.agentOperations.origin || httpOrigin(navigable) === entry.agentOperations.origin)
-      ) {
+      if (navigable) {
+        if (!browserNavigationKeepsAgentOrigin(navigable, entry.agentOperations.origin)) {
+          entry.agentOperations.revoke();
+        }
         void view.webContents.loadURL(navigable).catch(() => undefined);
       }
       return { action: "deny" };
     });
-    view.webContents.on("will-navigate", (event, url) => {
-      guardBrowserNavigation(event, url);
-      guardBrowserAgentOrigin(event, url, entry.agentOperations.origin);
-      entry.agentOperations.pageChanged();
-    });
-    view.webContents.on("will-redirect", (event, url) => {
-      guardBrowserNavigation(event, url);
-      guardBrowserAgentOrigin(event, url, entry.agentOperations.origin);
-      entry.agentOperations.pageChanged();
-    });
+    view.webContents.on("will-navigate", acceptTopLevelNavigation);
+    view.webContents.on("will-redirect", acceptTopLevelNavigation);
     const restoredUrl = urlStore.get(sessionId);
     if (restoredUrl) void view.webContents.loadURL(restoredUrl).catch(() => undefined);
     return entry;
@@ -300,13 +309,6 @@ export function createEmbeddedBrowserAuthority(options: {
       const release = token ? entry.agentOperations.enterNavigation(token, url) : () => undefined;
       try {
         await entry.view.webContents.loadURL(url);
-        if (
-          token &&
-          (entry.agentOperations.origin !== token.origin ||
-            httpOrigin(entry.view.webContents.getURL()) !== token.origin)
-        ) {
-          throw new Error("浏览器导航期间来源已变化，请重新请求授权");
-        }
         return emit(sessionId, entry);
       } finally {
         release();
@@ -394,8 +396,14 @@ export function createEmbeddedBrowserAuthority(options: {
       });
     },
 
-    async click(sessionId, selector, token) {
+    async click(sessionId, selector, token, nth) {
       const entry = requireVisible(sessionId);
+      const startNavigationEpoch = entry.navigationEpoch;
+      const navigatedDuringAction = (): boolean =>
+        entry.navigationEpoch !== startNavigationEpoch &&
+        entries.get(sessionId) === entry &&
+        entry.visible &&
+        activeSessionId === sessionId;
       const assertCurrent = () => {
         if (entries.get(sessionId) !== entry || !entry.visible || activeSessionId !== sessionId) {
           throw new Error("浏览器模型操作期间页面已关闭或隐藏");
@@ -409,17 +417,27 @@ export function createEmbeddedBrowserAuthority(options: {
         const tagName = await executeBrowserElementAction(
           entry.view.webContents.debugger,
           selector,
-          { kind: "click" },
+          { kind: "click", ...(nth === undefined ? {} : { nth }) },
           assertCurrent,
         );
         return { state: emit(sessionId, entry), selector, tagName };
+      } catch (error) {
+        if (navigatedDuringAction())
+          return { state: emit(sessionId, entry), selector, tagName: "" };
+        throw error;
       } finally {
         release();
       }
     },
 
-    async type(sessionId, selector, text, clear, token) {
+    async type(sessionId, selector, text, clear, token, nth) {
       const entry = requireVisible(sessionId);
+      const startNavigationEpoch = entry.navigationEpoch;
+      const navigatedDuringAction = (): boolean =>
+        entry.navigationEpoch !== startNavigationEpoch &&
+        entries.get(sessionId) === entry &&
+        entry.visible &&
+        activeSessionId === sessionId;
       const assertCurrent = () => {
         if (entries.get(sessionId) !== entry || !entry.visible || activeSessionId !== sessionId) {
           throw new Error("浏览器模型操作期间页面已关闭或隐藏");
@@ -433,10 +451,14 @@ export function createEmbeddedBrowserAuthority(options: {
         const tagName = await executeBrowserElementAction(
           entry.view.webContents.debugger,
           selector,
-          { kind: "type", text, clear },
+          { kind: "type", text, clear, ...(nth === undefined ? {} : { nth }) },
           assertCurrent,
         );
         return { state: emit(sessionId, entry), selector, tagName };
+      } catch (error) {
+        if (navigatedDuringAction())
+          return { state: emit(sessionId, entry), selector, tagName: "" };
+        throw error;
       } finally {
         release();
       }

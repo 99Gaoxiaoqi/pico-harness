@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { settingsNavigationGroups } from "../../../apps/desktop/src/renderer/navigation.js";
 import {
   createDesktopPreferences,
   DesktopPreferencesStore,
@@ -39,7 +40,11 @@ test("settings routes stay globally accessible and project management never sele
     assert.ok(start >= 0 && end > start, route);
     assert.doesNotMatch(app.slice(start, end), /WorkspaceRoute/u, route);
   }
-  assert.match(navigation, /to: "\/settings\/workspaces", label: "项目"/u);
+  assert.ok(
+    settingsNavigationGroups.some((group) =>
+      group.items.some((item) => item.to === "/settings/workspaces" && item.label === "项目"),
+    ),
+  );
   assert.doesNotMatch(navigation, /settings\/usage[^\n]+scoped: true/u);
 
   const settings = await rendererSource("pages/SettingsPage.tsx");
