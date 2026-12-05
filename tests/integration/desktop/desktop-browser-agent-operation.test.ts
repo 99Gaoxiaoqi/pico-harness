@@ -25,7 +25,7 @@ function debuggerFixture(
 
 function response(method: string): unknown {
   if (method === "DOM.getDocument") return { root: { nodeId: 1 } };
-  if (method === "DOM.querySelector") return { nodeId: 2 };
+  if (method === "DOM.querySelectorAll") return { nodeIds: [2] };
   if (method === "DOM.getBoxModel") {
     return { model: { border: [0, 0, 20, 0, 20, 20, 0, 20] } };
   }
@@ -94,8 +94,37 @@ test("same-origin redirect or changed current URL cancels model typing before in
       ),
       /代际已变化/u,
     );
-    assert.deepEqual(sent, ["DOM.getDocument", "DOM.querySelector", "DOM.focus"]);
+    assert.deepEqual(sent, ["DOM.getDocument", "DOM.querySelectorAll", "DOM.focus"]);
   }
+});
+
+test("ambiguous selectors refuse to guess and nth picks the requested match", async () => {
+  const sent: Array<{ method: string; params: Record<string, unknown> }> = [];
+  const debuggerPort = debuggerFixture(async (method, params) => {
+    sent.push({ method, params });
+    if (method === "DOM.getDocument") return { root: { nodeId: 1 } };
+    if (method === "DOM.querySelectorAll") return { nodeIds: [2, 3] };
+    if (method === "DOM.getBoxModel") {
+      return { model: { border: [0, 0, 20, 0, 20, 20, 0, 20] } };
+    }
+    if (method === "DOM.describeNode") return { node: { nodeName: "A" } };
+    return {};
+  });
+  await assert.rejects(
+    executeBrowserElementAction(debuggerPort, "a", { kind: "click" }, () => undefined),
+    /匹配到 2 个元素/u,
+  );
+  assert.equal(
+    await executeBrowserElementAction(
+      debuggerPort,
+      "a",
+      { kind: "click", nth: 1 },
+      () => undefined,
+    ),
+    "a",
+  );
+  const describe = sent.find((call) => call.method === "DOM.describeNode");
+  assert.equal(describe?.params["nodeId"], 3);
 });
 
 test("user navigation holds the command fence until its async load finishes", async () => {

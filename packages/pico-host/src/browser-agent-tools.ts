@@ -118,16 +118,22 @@ class BrowserClickTool extends BrowserAgentTool {
     return {
       name: this.name(),
       description:
-        "在当前可见网页中点击一个 CSS selector 匹配的可见元素。固定操作，不执行任意脚本。",
+        "在当前可见网页中点击一个可见元素。selector 必须唯一匹配；匹配多个时用 nth（从 0 开始）指定，工具不会猜测。固定操作，不执行任意脚本。",
       inputSchema: {
         type: "object",
-        properties: { selector: { type: "string" } },
+        properties: {
+          selector: { type: "string" },
+          nth: { type: "integer", minimum: 0, description: "多个匹配时选择哪一个，从 0 开始" },
+        },
         required: ["selector"],
       },
     };
   }
   protected override input(value: Record<string, unknown>): JsonObject {
-    return { selector: boundedString(value["selector"], "selector", 2_048) };
+    return {
+      selector: boundedString(value["selector"], "selector", 2_048),
+      ...boundedNth(value["nth"]),
+    };
   }
 }
 
@@ -140,11 +146,12 @@ class BrowserTypeTool extends BrowserAgentTool {
     return {
       name: this.name(),
       description:
-        "向当前可见网页中 CSS selector 匹配的表单控件输入文本。固定操作，不执行任意脚本。",
+        "向当前可见网页中的表单控件输入文本。selector 必须唯一匹配；匹配多个时用 nth（从 0 开始）指定。固定操作，不执行任意脚本。",
       inputSchema: {
         type: "object",
         properties: {
           selector: { type: "string" },
+          nth: { type: "integer", minimum: 0, description: "多个匹配时选择哪一个，从 0 开始" },
           text: { type: "string" },
           clear: { type: "boolean", description: "输入前清空原值，默认 true" },
         },
@@ -157,6 +164,7 @@ class BrowserTypeTool extends BrowserAgentTool {
     if (clear !== undefined && typeof clear !== "boolean") throw new Error("clear 必须是布尔值");
     return {
       selector: boundedString(value["selector"], "selector", 2_048),
+      ...boundedNth(value["nth"]),
       text: boundedString(value["text"], "text", 32_000, true),
       clear: clear ?? true,
     };
@@ -187,6 +195,12 @@ function parseObject(args: string): Record<string, unknown> {
   } catch {
     throw new Error("浏览器工具参数必须是 JSON 对象");
   }
+}
+
+function boundedNth(value: unknown): JsonObject {
+  if (value === undefined) return {};
+  if (!Number.isSafeInteger(value) || (value as number) < 0) throw new Error("nth 必须是非负整数");
+  return { nth: value as number };
 }
 
 function boundedString(

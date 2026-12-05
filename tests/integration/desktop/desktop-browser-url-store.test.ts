@@ -4,44 +4,36 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
+  BrowserAgentOperationFence,
   BrowserSessionCloseFence,
+  browserNavigationKeepsAgentOrigin,
   commitBrowserRevocations,
-  guardBrowserAgentOrigin,
   persistBrowserNavigationForCurrentEntry,
   PersistentBrowserViewportGenerationAuthority,
 } from "../../../apps/desktop/src/main/browser-logic.js";
 
-test("approved browser origin remains fenced for delayed page redirects", async () => {
+test("cross-origin navigation is allowed and ends the approved model origin", () => {
   const approved = "https://example.com";
-  let prevented = false;
-  await new Promise<void>((resolve) => {
-    setTimeout(() => {
-      const allowed = guardBrowserAgentOrigin(
-        {
-          preventDefault: () => {
-            prevented = true;
-          },
-        },
-        "https://other.example/redirect",
-        approved,
-      );
-      assert.equal(allowed, false);
-      resolve();
-    }, 1_500);
-  });
-  assert.equal(prevented, true);
+  const fence = new BrowserAgentOperationFence();
+  fence.begin(approved);
+  assert.equal(fence.origin, approved);
+
+  // A same-origin hop keeps the approval; any HTTP(S) navigation is never blocked.
+  assert.equal(browserNavigationKeepsAgentOrigin("https://example.com/ok", fence.origin), true);
   assert.equal(
-    guardBrowserAgentOrigin(
-      {
-        preventDefault: () => {
-          throw new Error("same origin blocked");
-        },
-      },
-      "https://example.com/ok",
-      approved,
-    ),
+    browserNavigationKeepsAgentOrigin("https://other.example/redirect", fence.origin),
+    false,
+  );
+  assert.equal(browserNavigationKeepsAgentOrigin("javascript:alert(1)", fence.origin), false);
+
+  // The manager revokes on the cross-origin hop: the next model action asks again.
+  fence.revoke();
+  assert.equal(fence.origin, undefined);
+  assert.equal(
+    browserNavigationKeepsAgentOrigin("https://other.example/redirect", fence.origin),
     true,
   );
+  assert.equal(fence.begin("https://other.example").origin, "https://other.example");
 });
 import { BrowserUrlStore } from "../../../apps/desktop/src/main/browser-url-store.js";
 import {

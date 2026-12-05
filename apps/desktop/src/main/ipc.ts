@@ -470,10 +470,14 @@ export function registerDesktopIpcHandlers(options: {
       if (action === "back") return success({ state: browser.back(sessionId) });
       if (action === "forward") return success({ state: browser.forward(sessionId) });
       if (action === "reload") return success({ state: browser.reload(sessionId) });
+      const nth = input["nth"];
+      if (nth !== undefined && (!Number.isSafeInteger(nth) || (nth as number) < 0)) {
+        return invalidBrowserRequest();
+      }
       if (action === "click") {
         const selector = input["selector"];
         if (!isBoundedString(selector, 2_048, false)) return invalidBrowserRequest();
-        return success(await browser.click(sessionId, selector, token));
+        return success(await browser.click(sessionId, selector, token, nth as number | undefined));
       }
       if (action === "type") {
         const selector = input["selector"];
@@ -485,7 +489,9 @@ export function registerDesktopIpcHandlers(options: {
           typeof clear !== "boolean"
         )
           return invalidBrowserRequest();
-        return success(await browser.type(sessionId, selector, text, clear, token));
+        return success(
+          await browser.type(sessionId, selector, text, clear, token, nth as number | undefined),
+        );
       }
       return invalidBrowserRequest();
     } catch (error) {

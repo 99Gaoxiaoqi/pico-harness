@@ -7,8 +7,13 @@ export interface BrowserDebuggerPort {
 }
 
 export type BrowserElementAction =
-  | { readonly kind: "click" }
-  | { readonly kind: "type"; readonly text: string; readonly clear: boolean };
+  | { readonly kind: "click"; readonly nth?: number }
+  | {
+      readonly kind: "type";
+      readonly text: string;
+      readonly clear: boolean;
+      readonly nth?: number;
+    };
 
 export async function executeBrowserElementAction(
   debuggerPort: BrowserDebuggerPort,
@@ -28,9 +33,21 @@ export async function executeBrowserElementAction(
   try {
     const document = await send("DOM.getDocument", { depth: 0 });
     const rootNodeId = readNodeId(document);
-    const match = await send("DOM.querySelector", { nodeId: rootNodeId, selector });
-    const nodeId = readNodeId(match);
-    if (nodeId === 0) throw new Error(`网页中找不到元素: ${selector}`);
+    const nodeIds = readNodeIds(
+      await send("DOM.querySelectorAll", { nodeId: rootNodeId, selector }),
+    );
+    if (nodeIds.length === 0) throw new Error(`网页中找不到元素: ${selector}`);
+    const index = action.nth ?? 0;
+    if (!Number.isSafeInteger(index) || index < 0) throw new Error("nth 必须是非负整数");
+    if (action.nth === undefined && nodeIds.length > 1) {
+      throw new Error(
+        `网页中匹配到 ${nodeIds.length} 个元素，请提供更精确的 selector 或 nth 序号: ${selector}`,
+      );
+    }
+    if (index >= nodeIds.length) {
+      throw new Error(`nth 超出匹配数量 ${nodeIds.length}: ${selector}`);
+    }
+    const nodeId = nodeIds[index]!;
     if (action.kind === "click") {
       await send("DOM.scrollIntoViewIfNeeded", { nodeId });
       const quad = readQuad(await send("DOM.getBoxModel", { nodeId }));
@@ -84,6 +101,18 @@ export async function executeBrowserElementAction(
   } finally {
     if (attachedHere && debuggerPort.isAttached()) debuggerPort.detach();
   }
+}
+
+function readNodeIds(value: unknown): readonly number[] {
+  if (!value || typeof value !== "object") throw new Error("浏览器 DOM 响应无效");
+  const nodeIds = (value as { nodeIds?: unknown }).nodeIds;
+  if (
+    !Array.isArray(nodeIds) ||
+    !nodeIds.every((id) => typeof id === "number" && Number.isSafeInteger(id) && id > 0)
+  ) {
+    throw new Error("浏览器 DOM 节点响应无效");
+  }
+  return nodeIds;
 }
 
 function readNodeId(value: unknown): number {
