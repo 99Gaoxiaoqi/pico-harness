@@ -33,6 +33,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -46,7 +47,7 @@ import { removePersistentDraft } from "./conversation/index.js";
 import type { ApprovalView, PromptView, RunView, SessionView, WorkspaceView } from "./model.js";
 import {
   appPrimaryNavigation,
-  settingsNavigationGroups,
+  filterSettingsNavigationGroups,
   sortSidebarTasks,
   type SidebarTaskGrouping,
 } from "./navigation.js";
@@ -134,7 +135,14 @@ export function AppShell() {
       event.currentTarget.querySelectorAll<HTMLAnchorElement>("a[data-nav-link]"),
     );
     const current = links.indexOf(document.activeElement as HTMLAnchorElement);
-    if (current < 0) return;
+    if (current < 0) {
+      // From the Settings search field, ArrowDown / Home enters the list.
+      if (event.key === "ArrowDown" || event.key === "Home") {
+        event.preventDefault();
+        links[0]?.focus();
+      }
+      return;
+    }
     event.preventDefault();
     const next =
       event.key === "Home"
@@ -505,6 +513,18 @@ function SettingsSidebar({
   readonly workspacePath?: string | undefined;
   readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const groups = useMemo(() => filterSettingsNavigationGroups(query), [query]);
+  const openFirstMatch = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key !== "Enter" || !normalizedQuery) return;
+    const first = event.currentTarget
+      .closest("aside")
+      ?.querySelector<HTMLAnchorElement>(".settings-nav-group a[data-nav-link]");
+    if (!first) return;
+    event.preventDefault();
+    first.click();
+  };
   const returnTo = window.sessionStorage.getItem("pico.settings-return-to");
   const returnHref =
     returnTo?.startsWith("/") && !returnTo.startsWith("/settings")
@@ -536,8 +556,24 @@ function SettingsSidebar({
         <span>返回 Pico</span>
       </Link>
 
+      <label className="settings-sidebar__search">
+        <Search aria-hidden="true" size={14} />
+        <input
+          type="search"
+          value={query}
+          autoFocus
+          placeholder="搜索设置…"
+          aria-label="搜索设置"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={openFirstMatch}
+        />
+      </label>
+
       <div className="settings-sidebar__body">
-        {settingsNavigationGroups.map((group) => (
+        {groups.length === 0 && <p className="settings-sidebar__empty">没有匹配的设置</p>}
+        {groups.map((group) => (
           <nav key={group.label} className="settings-nav-group" aria-label={group.label}>
             <span>{group.label}</span>
             {group.items.map((item) => {

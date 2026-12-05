@@ -958,6 +958,37 @@
   .settings-sidebar__back svg {
     width: 15px;
   }
+  .settings-sidebar__search {
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    color: var(--sidebar-muted);
+    background: var(--sidebar-raised);
+  }
+  .settings-sidebar__search:focus-within {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  }
+  .settings-sidebar__search input {
+    min-width: 0;
+    flex: 1;
+    border: 0;
+    outline: 0;
+    color: var(--sidebar-ink);
+    background: transparent;
+    font: inherit;
+  }
+  .settings-sidebar__search input::placeholder {
+    color: var(--sidebar-caption);
+  }
+  .settings-sidebar__empty {
+    padding: 4px 9px;
+    color: var(--sidebar-muted);
+    font-size: inherit;
+  }
   .settings-sidebar__title {
     display: flex;
     align-items: center;

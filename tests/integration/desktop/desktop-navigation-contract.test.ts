@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   appPrimaryNavigation,
+  filterSettingsNavigationGroups,
   settingsNavigationGroups,
   sortSidebarTasks,
 } from "../../../apps/desktop/src/renderer/navigation.js";
@@ -107,6 +108,17 @@ test("deleting a session removes only its session-owned composer draft", async (
     /if \(deleted\) \{[\s\S]{0,120}removePersistentDraft\([\s\S]{0,160}workspaceSessionKey/u,
   );
   assert.doesNotMatch(deleteHandler, /memory/i);
+});
+
+test("settings search narrows panes by label, group and keywords", () => {
+  const labels = (query: string): string[] =>
+    filterSettingsNavigationGroups(query).flatMap((group) => group.items.map((item) => item.label));
+  assert.deepEqual(labels("模型"), ["模型", "子 Agent"]);
+  assert.deepEqual(labels("备份"), ["数据"]);
+  assert.deepEqual(labels("系统"), ["手机连接", "数据", "外部任务", "健康"]);
+  assert.deepEqual(labels("不存在的设置"), []);
+  const total = settingsNavigationGroups.reduce((count, group) => count + group.items.length, 0);
+  assert.equal(labels("  ").length, total);
 });
 
 test("time grouping sorts pinned tasks first and then uses recency", () => {
