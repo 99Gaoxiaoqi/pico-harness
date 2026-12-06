@@ -144,6 +144,32 @@ test("automatic recall denies credential-shaped prompts before querying the inde
   assert.equal(automatic.outcome, "admission_denied");
 });
 
+test("attachment descriptors do not make an ordinary prompt credential-shaped", async (t) => {
+  const f = await fixture(t, "guard-attachment");
+  await f.seed("DeployAnchor runbook lives in the release checklist.", "DeployAnchor");
+  const requests: Message[][] = [];
+  await executeAgentRuntime(
+    {
+      prompt:
+        "DeployAnchor release question\n\n附件文件：\n- budget.xlsx pico://artifact/123e4567-e89b-12d3-a456-426614174000",
+      dir: f.workDir,
+      sessionSelection: { mode: "new", sessionId: f.sessionId },
+      provider: "openai",
+      modelRouteId: "test/test",
+      allowedTools: ["memory_search"],
+    },
+    f.dependencies({
+      async generate(messages) {
+        requests.push(structuredClone(messages));
+        return { role: "assistant", content: "Done." };
+      },
+    }),
+  );
+  assert.match(requests.flat().map((message) => message.content).join("\n"), /DeployAnchor/u);
+  const automatic = (await f.recallEvents()).find((trace) => trace.mode === "automatic")!;
+  assert.equal(automatic.outcome, "selected");
+});
+
 test("memory_search denies credential-shaped queries without returning excerpts", async (t) => {
   const f = await fixture(t, "guard-search");
   await f.seed(`DeployAnchor uses api_key=${SECRET} for production releases.`, "DeployAnchor");

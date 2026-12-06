@@ -2,7 +2,7 @@
   "description": "导出面预算基线（GOV-14）。新增导出必须在 allowlist 中给出理由并同步 budget；删除导出时同步删除对应 keys 项。",
   "packages": {
     "@pico/pico-host": {
-      "budget": 142,
+      "budget": 143,
       "keys": [
         "./execution-learning-worker",
         "./daemon-main",
@@ -10,6 +10,7 @@
         "./product-prompt-composer",
         "./default-registry",
         "./memory-trigger-tools",
+        "./memory-redaction",
         "./session-permissions",
         "./atomic-memory-runtime",
         "./runtime-assembly",
@@ -154,7 +155,8 @@
         "./prompt/*": "Prompt 装配入口按模块名直接引用，外部消费者分布于 CLI/desktop/tests；保留通配。",
         "./plugins/*": "插件子系统按插件子路径独立消费，插件测试与运行时快照依赖通配；GOV-14 确认后保留通配。",
         "./glob-tool": "包内 default-registry 经包说明符消费；保留 dist 类型身份以避免 src/dist 名义类型混用。",
-        "./runtime-web-search": "包内 agent-runtime 经包说明符消费；保留 dist 类型身份以避免 src/dist 名义类型混用。"
+        "./runtime-web-search": "包内 agent-runtime 经包说明符消费；保留 dist 类型身份以避免 src/dist 名义类型混用。",
+        "./memory-redaction": "W1 脱敏契约由 packages 外集成测试按包说明符消费（memory-redaction.test.ts），保留公开子路径以便跨包验证同一实现。"
       }
     },
     "@pico/runtime": {
