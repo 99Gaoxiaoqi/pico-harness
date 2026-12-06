@@ -173,6 +173,9 @@ export class ProviderAtomicMemoryModel implements MemoryExtractionModel {
       this.provider.generate(messages, tools, {
         ...(request.signal ? { signal: request.signal } : {}),
         timeoutMs: 60_000,
+        ...(request.maxOutputTokens !== undefined
+          ? { maxOutputTokens: request.maxOutputTokens }
+          : {}),
         ...(request.trigger && request.operationId
           ? {
               contextFacts: {

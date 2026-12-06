@@ -560,9 +560,11 @@ function projectRun(
           "memory",
           event.data.recordType === "case"
             ? "任务案例搜索"
-            : event.data.mode === "automatic"
-              ? "自动记忆召回"
-              : "主动记忆搜索",
+            : event.data.mode === "selector_shadow"
+              ? "影子记忆召回"
+              : event.data.mode === "automatic" || event.data.mode === "selector"
+                ? "自动记忆召回"
+                : "主动记忆搜索",
           "completed",
         );
         const requests = physical.flatMap((record) => {

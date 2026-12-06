@@ -411,7 +411,7 @@ export class TaskExperienceRuntime {
       // Automatic recall is a durable Host fact linking the exact user event to an engine Run.
       if (
         event.kind === "memory.recall.recorded" &&
-        event.data.mode === "automatic" &&
+        (event.data.mode === "automatic" || event.data.mode === "selector") &&
         event.data.workspaceKey === this.options.workspaceKey &&
         event.data.queryRef?.eventId
       ) {

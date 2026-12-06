@@ -15,6 +15,7 @@ import {
   ATOMIC_MEMORY_CONTEXT_LIMITS,
   AtomicMemoryContextBuilder,
   type AtomicMemoryContextOptions,
+  type AtomicMemorySelectionCandidate,
 } from "@pico/runtime/atomic-memory/context-builder";
 import {
   createCaseRecallTrace,
@@ -50,6 +51,7 @@ import {
 } from "./execution-learning-worker.js";
 import { ExperienceFeedbackRuntime } from "./experience-feedback-runtime.js";
 import { logger } from "./logger.js";
+import { selectMemories } from "./memory-selector.js";
 import { isCredentialShapedQuery, redactMemoryContent } from "./memory-redaction.js";
 import { resolveMemoryRecallMode, resolveMemoryRecallQuery } from "./memory-recall-query.js";
 import { buildMemorySearchTool, buildMemoryTriggerTools } from "./memory-trigger-tools.js";
@@ -94,6 +96,8 @@ export interface AgentMemoryWiringHost {
   readonly atomicMemoryModelFactory?: () => Promise<AtomicMemoryModelLease>;
   /** Host-resolved config skeleton; this phase stores it without changing recall behavior. */
   readonly memoryRecallMode?: MemoryRecallMode;
+  /** Shadow selector: observe model choices without changing injection. */
+  readonly memoryRecallShadow?: boolean;
   /** Foreground guard for experience-ledger bookkeeping (production default 100 ms). */
   readonly experienceFeedbackDeadlineMs?: number;
   /** Host opt-in for experimental learning from purely successful runs. */
@@ -158,9 +162,12 @@ export class AgentMemoryWiring {
   readonly recallTracker: MemoryRecallRequestTracker;
   /** Resolved once per Run; Wave 2 will branch on this value. */
   readonly recallMode: MemoryRecallMode;
+  readonly recallShadow: boolean;
 
   private readonly experienceReferenceQueries = new Map<string, string>();
   private readonly experienceDiagnosticWrites = new Set<Promise<void>>();
+  private readonly shadowWrites = new Set<Promise<void>>();
+  private readonly surfacedItemIds = new Set<string>();
   private readonly learningUserInputs = new Set<string>();
   /** Session-local automatic-recall throttle; one workspace per wiring instance. */
   private readonly recallFrequency = new Map<
@@ -188,6 +195,7 @@ export class AgentMemoryWiring {
     async () => true;
   private experienceDiagnosticSink: (phase: ExperienceDiagnostic["phase"], reason: string) => void =
     () => {};
+  private memoryModelFactory: (() => Promise<AtomicMemoryModelLease>) | undefined;
   private registered = false;
 
   private constructor(private readonly options: AgentMemoryWiringOptions) {
@@ -203,6 +211,7 @@ export class AgentMemoryWiring {
       options.host.memoryTrustStore ?? new WorkspaceTrustStore({ userStateDirectory: picoHome });
     this.memoryWorkspaceKey = resolvePicoPaths(workDir, { picoHome }).workspace.id;
     this.recallMode = resolveMemoryRecallMode(options.host.memoryRecallMode);
+    this.recallShadow = options.host.memoryRecallShadow === true;
 
     this.recallTracker = new MemoryRecallRequestTracker({
       record: async (trace) => {
@@ -227,7 +236,7 @@ export class AgentMemoryWiring {
     });
 
     options.cleanupScope.register("Workspace memory repository", async () => {
-      await Promise.allSettled([...this.experienceDiagnosticWrites]);
+      await Promise.allSettled([...this.experienceDiagnosticWrites, ...this.shadowWrites]);
       this.memoryRepository?.close();
     });
   }
@@ -267,6 +276,7 @@ export class AgentMemoryWiring {
     readonly preserveSourceTools: boolean;
     readonly modelFactory: () => Promise<AtomicMemoryModelLease>;
   }): Promise<void> {
+    this.memoryModelFactory = input.modelFactory;
     if (!this.memoryRepository) return;
     if (!(await this.memoryExtractionAllowed()).allowed) return;
     const host = this.options.host;
@@ -1000,6 +1010,18 @@ export class AgentMemoryWiring {
                 recallLimited = true;
               },
             ),
+            ...(this.recallMode === "lexical"
+              ? {}
+              : {
+                  selection: {
+                    candidates:
+                      this.recallMode === "hybrid" ? ("lexical" as const) : ("all" as const),
+                    limit: this.recallMode === "hybrid" ? 20 : 500,
+                    select: (candidates: readonly AtomicMemorySelectionCandidate[]) =>
+                      this.selectMemoryCandidates(recallQuery.query, candidates),
+                  },
+                  excludeItemIds: this.surfacedItemIds,
+                }),
             trace: { ...(recallQueryRef ? { queryRef: recallQueryRef } : {}) },
           });
           const finalSettings = await repository.readSettings(this.memoryWorkspaceKey);
@@ -1030,6 +1052,12 @@ export class AgentMemoryWiring {
               ).every(Boolean)
             )
               throw new Error("experience_changed");
+            if (this.recallShadow && this.recallMode === "lexical")
+              this.scheduleShadowSelection(
+                recallQuery.query,
+                recallQueryRef,
+                finalSettings.version,
+              );
             const recallEventId = memory.trace
               ? await this.recallTracker.record({
                   ...memory.trace,
@@ -1041,6 +1069,8 @@ export class AgentMemoryWiring {
             for (const record of memory.items)
               if (record.sourceType)
                 this.experienceReferenceQueries.set(record.item.itemId, input.prompt);
+            if (this.recallMode !== "lexical")
+              for (const record of memory.items) this.surfacedItemIds.add(record.item.itemId);
             await this.experienceFeedbackRuntime?.recordReferences(memory, recallEventId);
             this.observeAutomaticRecall(memory);
             // no_hits/disabled stay silent: no "searched, found nothing" hint is injected.
@@ -1222,6 +1252,91 @@ export class AgentMemoryWiring {
       state.consecutiveNoHits = 0;
       state.skipRemaining = 2;
     }
+  }
+
+  private async selectMemoryCandidates(
+    query: string,
+    candidates: readonly AtomicMemorySelectionCandidate[],
+  ): Promise<readonly string[]> {
+    const factory = this.memoryModelFactory;
+    if (!factory) throw new Error("memory_selector_model_unavailable");
+    const lease = await factory();
+    try {
+      const selection = await selectMemories({
+        query,
+        candidates: candidates.map(({ itemId, summary }) => ({ itemId, summary })),
+        model: lease.model,
+      });
+      return selection.selected;
+    } finally {
+      try {
+        await lease.dispose?.();
+      } catch {
+        // Lease cleanup must never flip an otherwise valid selection.
+      }
+    }
+  }
+
+  /** Shadow work is best-effort: it never blocks or changes the injected lexical block. */
+  private scheduleShadowSelection(
+    query: string,
+    queryRef: MemoryRecallTrace["queryRef"] | undefined,
+    settingsVersion: number,
+  ): void {
+    const repository = this.memoryRepository;
+    if (!repository || !this.memoryModelFactory) return;
+    const shadowBuilder = new AtomicMemoryContextBuilder(repository, this.memoryWorkspaceKey);
+    const startedAt = performance.now();
+    const pending = (async () => {
+      let selected: readonly string[] = [];
+      let tokenEstimate = 0;
+      let outcome: MemoryRecallTrace["outcome"] = "fallback";
+      try {
+        const result = await shadowBuilder.build(query, {
+          mode: "automatic",
+          contentRedactor: redactMemoryContent,
+          selection: {
+            candidates: "lexical",
+            limit: 20,
+            select: (candidates) => this.selectMemoryCandidates(query, candidates),
+          },
+        });
+        selected = result.selector?.selected ?? [];
+        tokenEstimate = result.selector?.tokenEstimate ?? 0;
+        outcome = result.selector?.used ? "selected" : "fallback";
+      } catch (error) {
+        logger.warn(
+          { error: error instanceof Error ? error.message : String(error) },
+          "[Memory] shadow selector failed",
+        );
+      }
+      const trace = createMemoryRecallTrace({
+        mode: "selector_shadow",
+        workspaceKey: this.memoryWorkspaceKey,
+        query,
+        ...(queryRef ? { queryRef } : {}),
+        settingsVersion,
+        outcome,
+        budget: {
+          maxItems: 5,
+          maxTokens: 0,
+          usedItems: selected.length,
+          usedTokens: tokenEstimate,
+          truncated: false,
+        },
+        shadowSelected: selected,
+        elapsedMs: Math.max(0, performance.now() - startedAt),
+      });
+      const run = currentRuntimeRun();
+      if (run?.claimsSession(this.options.session)) await run.recordRecall(trace);
+    })().catch((error) => {
+      logger.warn(
+        { error: error instanceof Error ? error.message : String(error) },
+        "[Memory] shadow recall trace unavailable",
+      );
+    });
+    this.shadowWrites.add(pending);
+    void pending.finally(() => this.shadowWrites.delete(pending));
   }
 
   private async recordRecallOutcome(

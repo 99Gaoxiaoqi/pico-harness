@@ -125,8 +125,20 @@ export function parseUserDefaults(value: unknown): UserDefaultsView {
     ...(isRecord(defaults.memory) &&
     (defaults.memory.recallMode === "lexical" ||
       defaults.memory.recallMode === "selector" ||
-      defaults.memory.recallMode === "hybrid")
-      ? { memory: { recallMode: defaults.memory.recallMode } }
+      defaults.memory.recallMode === "hybrid" ||
+      typeof defaults.memory.recallShadow === "boolean")
+      ? {
+          memory: {
+            ...(defaults.memory.recallMode === "lexical" ||
+            defaults.memory.recallMode === "selector" ||
+            defaults.memory.recallMode === "hybrid"
+              ? { recallMode: defaults.memory.recallMode }
+              : {}),
+            ...(typeof defaults.memory.recallShadow === "boolean"
+              ? { recallShadow: defaults.memory.recallShadow }
+              : {}),
+          },
+        }
       : {}),
   };
 }

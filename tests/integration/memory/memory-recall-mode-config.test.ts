@@ -19,6 +19,17 @@ test("memory recallMode config parses known modes and resolves to lexical by def
   assert.equal(DEFAULT_MEMORY_RECALL_MODE, "lexical");
   assert.equal(resolveMemoryRecallMode(undefined), "lexical");
   assert.equal(resolveMemoryRecallMode("hybrid"), "hybrid");
+  assert.deepEqual(
+    parseUserConfig(
+      config({ recallMode: "hybrid", recallShadow: true }),
+      "config.json",
+    ).defaults?.memory,
+    { recallMode: "hybrid", recallShadow: true },
+  );
+  assert.deepEqual(
+    parseUserConfig(config({ recallShadow: false }), "config.json").defaults?.memory,
+    { recallShadow: false },
+  );
   assert.throws(
     () => parseUserConfig(config({ recallMode: "vector" }), "config.json"),
     /defaults.memory/,

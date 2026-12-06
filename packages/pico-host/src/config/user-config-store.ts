@@ -53,7 +53,10 @@ export interface PicoUserConfigDefaults {
   readonly permissionMode?: PicoPermissionMode;
   readonly thinkingEffort?: string;
   readonly webSearch?: { readonly enabled: boolean; readonly source: "model" | "external" };
-  readonly memory?: { readonly recallMode?: MemoryRecallMode };
+  readonly memory?: {
+    readonly recallMode?: MemoryRecallMode;
+    readonly recallShadow?: boolean;
+  };
 }
 
 export interface PicoUserConfigV1 {
@@ -639,17 +642,44 @@ export function parseUserMemory(
   if (value === undefined) return undefined;
   if (
     !isRecord(value) ||
-    Object.keys(value).some((key) => key !== "recallMode") ||
-    value["recallMode"] === undefined ||
-    !MEMORY_RECALL_MODES.includes(value["recallMode"] as MemoryRecallMode)
+    Object.keys(value).some((key) => key !== "recallMode" && key !== "recallShadow")
   ) {
     throw configError(
       configPath,
       "defaults.memory",
-      "must contain only recallMode:lexical|selector|hybrid",
+      "must contain only recallMode:lexical|selector|hybrid and recallShadow:boolean",
     );
   }
-  return { recallMode: value["recallMode"] as MemoryRecallMode };
+  const recallMode = value["recallMode"];
+  if (
+    recallMode !== undefined &&
+    !MEMORY_RECALL_MODES.includes(recallMode as MemoryRecallMode)
+  ) {
+    throw configError(
+      configPath,
+      "defaults.memory",
+      "must contain only recallMode:lexical|selector|hybrid and recallShadow:boolean",
+    );
+  }
+  const recallShadow = value["recallShadow"];
+  if (recallShadow !== undefined && typeof recallShadow !== "boolean") {
+    throw configError(
+      configPath,
+      "defaults.memory",
+      "must contain only recallMode:lexical|selector|hybrid and recallShadow:boolean",
+    );
+  }
+  if (recallMode === undefined && recallShadow === undefined) {
+    throw configError(
+      configPath,
+      "defaults.memory",
+      "must contain only recallMode:lexical|selector|hybrid and recallShadow:boolean",
+    );
+  }
+  return {
+    ...(recallMode !== undefined ? { recallMode: recallMode as MemoryRecallMode } : {}),
+    ...(recallShadow !== undefined ? { recallShadow } : {}),
+  };
 }
 
 function emptyUserConfig(): PicoUserConfig {

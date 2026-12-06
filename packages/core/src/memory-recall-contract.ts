@@ -5,6 +5,8 @@ export interface MemoryRecallTrace {
   readonly version: 1 | 2 | 3;
   readonly recordType?: "memory" | "case";
   readonly caseSelected?: readonly MemoryRecallCaseSelectedItem[];
+  /** Shadow-mode selector ids only; never injected into the prompt. */
+  readonly shadowSelected?: readonly string[];
   readonly queryPolicyVersion?: number;
   readonly limited?: boolean;
   readonly mode: "automatic" | "search" | "selector" | "selector_shadow";
@@ -143,6 +145,7 @@ export function isMemoryRecallTrace(v: unknown): v is MemoryRecallTrace {
       "version",
       "recordType",
       "caseSelected",
+      "shadowSelected",
       "queryPolicyVersion",
       "limited",
       "mode",
@@ -173,10 +176,14 @@ export function isMemoryRecallTrace(v: unknown): v is MemoryRecallTrace {
   const modes = version === 3 ? WAVE2_RECALL_MODES : BASE_RECALL_MODES;
   return (
     (version === 1
-      ? v["recordType"] !== "case" && v["caseSelected"] === undefined && v["limited"] === undefined
+      ? v["recordType"] !== "case" &&
+        v["caseSelected"] === undefined &&
+        v["limited"] === undefined &&
+        v["shadowSelected"] === undefined
       : version === 2
         ? v["recordType"] === "case" &&
           v["mode"] === "search" &&
+          v["shadowSelected"] === undefined &&
           Array.isArray(v["caseSelected"]) &&
           v["caseSelected"].length <= 3 &&
           v["caseSelected"].every(isMemoryRecallCaseSelectedItem) &&
@@ -195,6 +202,10 @@ export function isMemoryRecallTrace(v: unknown): v is MemoryRecallTrace {
           v["caseSelected"] === undefined &&
           v["limited"] === undefined) &&
     (v["recordType"] === undefined || ["memory", "case"].includes(v["recordType"] as string)) &&
+    (v["shadowSelected"] === undefined ||
+      (Array.isArray(v["shadowSelected"]) &&
+        v["shadowSelected"].length <= 5 &&
+        v["shadowSelected"].every(text))) &&
     (v["queryPolicyVersion"] === undefined || integer(v["queryPolicyVersion"])) &&
     modes.includes(v["mode"] as string) &&
     text(v["workspaceKey"]) &&

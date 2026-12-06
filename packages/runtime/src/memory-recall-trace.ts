@@ -56,6 +56,7 @@ export function createMemoryRecallTrace(input: {
   readonly counts?: MemoryRecallTrace["counts"] | undefined;
   readonly selected?: readonly MemoryRecallSelectedItem[] | undefined;
   readonly diagnostics?: readonly MemoryRecallDiagnostic[] | undefined;
+  readonly shadowSelected?: readonly string[] | undefined;
   readonly elapsedMs?: number | undefined;
 }): MemoryRecallTrace {
   const selected = (input.selected ?? []).map(selectedMetadata);
@@ -119,6 +120,7 @@ export function createMemoryRecallTrace(input: {
     },
     selected,
     diagnostics,
+    ...(input.shadowSelected?.length ? { shadowSelected: input.shadowSelected.slice(0, 5) } : {}),
     elapsedMs: input.elapsedMs ?? 0,
     traceTruncated: false,
     omittedDiagnosticCount: totalDiagnostics - diagnostics.length,
@@ -147,6 +149,11 @@ export function createMemoryRecallTrace(input: {
     if (withOptional) {
       delete withOptional.rank;
       delete withOptional.score;
+      continue;
+    }
+    if (trace.shadowSelected) {
+      delete trace.shadowSelected;
+      trace.traceTruncated = true;
       continue;
     }
     // An invalid/unbounded identity is a trace failure; never drop selected identities.
