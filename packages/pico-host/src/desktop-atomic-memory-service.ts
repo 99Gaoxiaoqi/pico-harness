@@ -995,6 +995,7 @@ function projectItem(
     itemId: item.itemId,
     version: item.version,
     content: item.content,
+    summary: item.summary,
     kind: item.kind,
     statementType: item.statementType,
     temporalType: item.temporalType,

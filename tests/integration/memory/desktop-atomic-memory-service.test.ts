@@ -83,6 +83,7 @@ test("desktop atomic memory exposes Item edits, archive/restore, delete, preview
         .length,
       0,
     );
+    assert.equal(created.item.summary, "Prefer short answers.");
     const restored = (
       await service.update(workspacePath, {
         workspacePath,
@@ -92,6 +93,24 @@ test("desktop atomic memory exposes Item edits, archive/restore, delete, preview
         lifecycleState: "active",
       })
     ).item;
+    assert.equal(restored.summary, "Prefer concise answers.");
+    const listed = parseRuntimeResult(
+      "memory.list",
+      await service.list(workspacePath, { workspacePath }),
+    );
+    assert.equal(listed.items[0]?.summary, "Prefer concise answers.");
+    const paged = parseRuntimeResult(
+      "memory.list",
+      await service.list(workspacePath, { workspacePath, paged: true }),
+    );
+    assert.equal(paged.items[0]?.summary, "Prefer concise answers.");
+    assert.equal(
+      parseRuntimeResult(
+        "memory.get",
+        await service.get(workspacePath, restored.itemId),
+      ).item.summary,
+      "Prefer concise answers.",
+    );
     const preview = parseRuntimeResult(
       "memory.context.preview",
       await service.previewContext(workspacePath, { workspacePath }),
