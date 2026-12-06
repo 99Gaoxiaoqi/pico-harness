@@ -261,3 +261,36 @@ test("execution learning management requires scoped revisions and body-free noti
     RUNTIME_ERROR_CODES.INVALID_REQUEST,
   );
 });
+
+test("memory.list accepts persisted summary digests on every Item projection", () => {
+  const item = { ...runtimeItem(), summary: "Use npm run build" };
+  assert.deepEqual(parseRuntimeResult("memory.list", { items: [item] }), { items: [item] });
+  const { sources: _sources, ...listItem } = item;
+  assert.deepEqual(
+    parseRuntimeResult("memory.list", {
+      items: [{ ...listItem, sourceCount: 1 }],
+      pageInfo: { revision: 1, counts: { active: 1, archived: 0, total: 1 } },
+    }).items,
+    [{ ...listItem, sourceCount: 1 }],
+  );
+  assert.deepEqual(parseRuntimeResult("memory.get", { item }), { item });
+  assert.deepEqual(parseRuntimeResult("memory.create", { item }), { item });
+  assert.deepEqual(parseRuntimeResult("memory.update", { item }), { item });
+  for (const learningVersion of [2, 3] as const) {
+    assert.deepEqual(
+      parseRuntimeResult("memory.list", { learningVersion, items: [item] }),
+      { learningVersion, items: [item] },
+    );
+    assert.deepEqual(parseRuntimeResult("memory.get", { learningVersion, item }), {
+      learningVersion,
+      item,
+    });
+  }
+  assertProtocolError(
+    () =>
+      parseRuntimeResult("memory.list", {
+        items: [{ ...item, summary: { text: "nested" } }],
+      }),
+    RUNTIME_ERROR_CODES.INVALID_REQUEST,
+  );
+});

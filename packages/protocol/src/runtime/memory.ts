@@ -74,6 +74,8 @@ type RuntimeMemoryItemFields = JsonObject & {
   readonly itemId: string;
   readonly version: number;
   readonly content: string;
+  /** One-line digest persisted with the Item; optional for pre-v21 snapshots. */
+  readonly summary?: string;
   readonly kind: RuntimeMemoryItemKind;
   readonly statementType: RuntimeMemoryStatementType;
   readonly temporalType: RuntimeMemoryTemporalType;
@@ -308,12 +310,16 @@ const taskAcceptanceResult = exactResultShape({
   claimHash: resultString,
   scopeHash: resultString,
 });
+const memoryItemOptionalResults = {
+  summary: resultNullable(resultString),
+};
 const memoryItemResult = exactResultShape(
   {
     ...memoryItemFieldsResult,
     sources: resultArray(memorySourceResult),
   },
   {
+    ...memoryItemOptionalResults,
     executionEvidence: executionEvidenceResult,
     sourceType: resultOneOf(["execution-validated"]),
     taskAcceptance: taskAcceptanceResult,
@@ -322,6 +328,7 @@ const memoryItemResult = exactResultShape(
 const memoryListItemResult = exactResultShape(
   { ...memoryItemFieldsResult, sourceCount: resultNonNegativeInteger },
   {
+    ...memoryItemOptionalResults,
     firstSource: memorySourceResult,
     executionEvidence: executionEvidenceResult,
     sourceType: resultOneOf(["execution-validated"]),
@@ -816,6 +823,7 @@ const learningCandidateResult = exactResultShape(
 const memoryItemV2Result = exactResultShape(
   { ...memoryItemFieldsResult, sources: resultArray(memorySourceResult) },
   {
+    ...memoryItemOptionalResults,
     executionEvidence: executionEvidenceResult,
     sourceType: resultOneOf(["execution-validated", "reviewed-reference"]),
     taskAcceptance: taskAcceptanceResult,
@@ -825,6 +833,7 @@ const memoryItemV2Result = exactResultShape(
 const memoryListItemV2Result = exactResultShape(
   { ...memoryItemFieldsResult, sourceCount: resultNonNegativeInteger },
   {
+    ...memoryItemOptionalResults,
     firstSource: memorySourceResult,
     executionEvidence: executionEvidenceResult,
     sourceType: resultOneOf(["execution-validated", "reviewed-reference"]),
@@ -835,6 +844,7 @@ const memoryListItemV2Result = exactResultShape(
 const memoryItemV3Result = exactResultShape(
   { ...memoryItemFieldsResult, sources: resultArray(memorySourceResult) },
   {
+    ...memoryItemOptionalResults,
     executionEvidence: executionEvidenceResult,
     sourceType: resultOneOf(["execution-validated", "reviewed-reference"]),
     taskAcceptance: taskAcceptanceResult,
@@ -844,6 +854,7 @@ const memoryItemV3Result = exactResultShape(
 const memoryListItemV3Result = exactResultShape(
   { ...memoryItemFieldsResult, sourceCount: resultNonNegativeInteger },
   {
+    ...memoryItemOptionalResults,
     firstSource: memorySourceResult,
     executionEvidence: executionEvidenceResult,
     sourceType: resultOneOf(["execution-validated", "reviewed-reference"]),
