@@ -4,6 +4,7 @@ import type {
   ExperienceDiagnostic,
   MemoryRecallMode,
   MemoryRecallTrace,
+  MemoryRecallTriggerPolicy,
   Message,
   RuntimeMemoryExtractionBoundary,
   ToolCall,
@@ -53,7 +54,15 @@ import { ExperienceFeedbackRuntime } from "./experience-feedback-runtime.js";
 import { logger } from "./logger.js";
 import { selectMemories } from "./memory-selector.js";
 import { isCredentialShapedQuery, redactMemoryContent } from "./memory-redaction.js";
-import { resolveMemoryRecallMode, resolveMemoryRecallQuery } from "./memory-recall-query.js";
+import {
+  resolveMemoryRecallMode,
+  resolveMemoryRecallQuery,
+} from "./memory-recall-query.js";
+import { evaluateAdaptiveTrigger } from "./memory-trigger-policy.js";
+import {
+  collectMemorySearchSignals,
+  normalizeMemorySearchText,
+} from "@pico/core/atomic-memory-search";
 import { buildMemorySearchTool, buildMemoryTriggerTools } from "./memory-trigger-tools.js";
 import { currentRuntimeRun } from "./product-runtime-run.js";
 import { readSessionInputArtifact } from "./session-input-attachments.js";
@@ -98,6 +107,12 @@ export interface AgentMemoryWiringHost {
   readonly memoryRecallMode?: MemoryRecallMode;
   /** Shadow selector: observe model choices without changing injection. */
   readonly memoryRecallShadow?: boolean;
+  /** "always" preserves the existing trigger behavior; "adaptive" gates predictable misses. */
+  readonly memoryRecallTriggerPolicy?: MemoryRecallTriggerPolicy;
+  readonly memoryRecallTriggerNoHits?: number;
+  readonly memoryRecallTriggerMaxSkips?: number;
+  /** Lexical recency multiplier for Items older than 90 days. */
+  readonly memoryRecallDecayFactor?: number;
   /** Foreground guard for experience-ledger bookkeeping (production default 100 ms). */
   readonly experienceFeedbackDeadlineMs?: number;
   /** Host opt-in for experimental learning from purely successful runs. */
@@ -163,11 +178,16 @@ export class AgentMemoryWiring {
   /** Resolved once per Run; Wave 2 will branch on this value. */
   readonly recallMode: MemoryRecallMode;
   readonly recallShadow: boolean;
+  readonly recallTriggerPolicy: MemoryRecallTriggerPolicy;
+  readonly recallTriggerNoHits: number;
+  readonly recallTriggerMaxSkips: number;
+  readonly recallDecayFactor: number;
 
   private readonly experienceReferenceQueries = new Map<string, string>();
   private readonly experienceDiagnosticWrites = new Set<Promise<void>>();
   private readonly shadowWrites = new Set<Promise<void>>();
   private readonly surfacedItemIds = new Set<string>();
+  private readonly triggerStats = { skipped: 0, forced: 0 };
   private readonly learningUserInputs = new Set<string>();
   /** Session-local automatic-recall throttle; one workspace per wiring instance. */
   private readonly recallFrequency = new Map<
@@ -212,6 +232,15 @@ export class AgentMemoryWiring {
     this.memoryWorkspaceKey = resolvePicoPaths(workDir, { picoHome }).workspace.id;
     this.recallMode = resolveMemoryRecallMode(options.host.memoryRecallMode);
     this.recallShadow = options.host.memoryRecallShadow === true;
+    this.recallTriggerPolicy = options.host.memoryRecallTriggerPolicy ?? "always";
+    this.recallTriggerNoHits = boundedInteger(options.host.memoryRecallTriggerNoHits, 5, 1, 20);
+    this.recallTriggerMaxSkips = boundedInteger(
+      options.host.memoryRecallTriggerMaxSkips,
+      3,
+      0,
+      10,
+    );
+    this.recallDecayFactor = boundedFactor(options.host.memoryRecallDecayFactor, 0.5);
 
     this.recallTracker = new MemoryRecallRequestTracker({
       record: async (trace) => {
@@ -976,7 +1005,21 @@ export class AgentMemoryWiring {
             recallQueryRef,
             initialSettings.version,
           );
-        } else if (this.consumeRecallFrequencySkip()) {
+        } else if (
+          this.recallTriggerPolicy === "adaptive" &&
+          (await this.shouldSkipRecallTrigger(input.prompt, recallQuery.query))
+        ) {
+          await this.recordRecallOutcome(
+            "automatic",
+            input.prompt,
+            "skipped_trigger",
+            recallQueryRef,
+            initialSettings.version,
+          );
+        } else if (
+          this.recallTriggerPolicy === "always" &&
+          this.consumeRecallFrequencySkip()
+        ) {
           await this.recordRecallOutcome(
             "automatic",
             input.prompt,
@@ -1022,6 +1065,7 @@ export class AgentMemoryWiring {
                   },
                   excludeItemIds: this.surfacedItemIds,
                 }),
+            timeDecay: { oldWeight: this.recallDecayFactor },
             trace: { ...(recallQueryRef ? { queryRef: recallQueryRef } : {}) },
           });
           const finalSettings = await repository.readSettings(this.memoryWorkspaceKey);
@@ -1254,6 +1298,87 @@ export class AgentMemoryWiring {
     }
   }
 
+  private async shouldSkipRecallTrigger(
+    rawPrompt: string,
+    query: string,
+  ): Promise<boolean> {
+    const traces = await this.recentRecallTraces();
+    const decision = evaluateAdaptiveTrigger({
+      rawPrompt,
+      outcomes: traces.map((trace) => trace.outcome),
+      selectorTopicMatch: await this.matchesRecentSelectorTopic(query, traces),
+      noHitThreshold: this.recallTriggerNoHits,
+      maxSkips: this.recallTriggerMaxSkips,
+    });
+    if (decision.skip) {
+      this.triggerStats.skipped += 1;
+      logger.info({ ...this.triggerStats }, "[Memory] adaptive trigger skipped");
+    } else if (decision.reason === "selector_history" || decision.reason === "skip_cap") {
+      this.triggerStats.forced += 1;
+      logger.info(
+        { ...this.triggerStats, reason: decision.reason },
+        "[Memory] adaptive trigger forced recall",
+      );
+    }
+    return decision.skip;
+  }
+
+  private async recentRecallTraces(): Promise<MemoryRecallTrace[]> {
+    const events = this.options.session.runtimeEventStore;
+    if (!events) return [];
+    try {
+      const slice = await events.readSessionEntriesOfKinds(this.options.session.id, [
+        "memory.recall.recorded",
+      ]);
+      return (slice?.entries ?? [])
+        .flatMap(({ event }) =>
+          event.kind === "memory.recall.recorded" &&
+          event.data.workspaceKey === this.memoryWorkspaceKey
+            ? [event.data]
+            : [],
+        )
+        .slice(-40);
+    } catch {
+      return [];
+    }
+  }
+
+  /** Recent selector picks that lexically match the current query force a real recall. */
+  private async matchesRecentSelectorTopic(
+    query: string,
+    traces: readonly MemoryRecallTrace[],
+  ): Promise<boolean> {
+    const repository = this.memoryRepository;
+    if (!repository) return false;
+    const ids = new Set<string>();
+    for (const trace of traces
+      .filter((candidate) => candidate.mode === "selector_shadow" || candidate.mode === "selector")
+      .slice(-10)) {
+      for (const itemId of trace.shadowSelected ?? []) ids.add(itemId);
+      if (trace.mode === "selector")
+        for (const item of trace.selected) ids.add(item.itemId);
+      if (ids.size >= 20) break;
+    }
+    if (!ids.size) return false;
+    const signals = collectMemorySearchSignals(query);
+    const terms = [...signals.paths, ...signals.tokens];
+    for (const itemId of [...ids].slice(0, 20)) {
+      let record: Awaited<ReturnType<SqliteMemoryItemStore["readItem"]>>;
+      try {
+        record = await repository.readItem(itemId);
+      } catch {
+        continue;
+      }
+      if (!record) continue;
+      const text = normalizeMemorySearchText(
+        `${record.item.summary} ${redactMemoryContent(record.item.content)}`,
+      );
+      if (terms.some((term) => term.length >= 2 && text.includes(term))) return true;
+      if (signals.cjkBigrams.filter((bigram) => text.includes(bigram)).length >= 2) return true;
+    }
+    return false;
+  }
+
   private async selectMemoryCandidates(
     query: string,
     candidates: readonly AtomicMemorySelectionCandidate[],
@@ -1264,7 +1389,12 @@ export class AgentMemoryWiring {
     try {
       const selection = await selectMemories({
         query,
-        candidates: candidates.map(({ itemId, summary }) => ({ itemId, summary })),
+        candidates: candidates.map(({ itemId, summary, sourceType, modified }) => ({
+          itemId,
+          summary,
+          ...(sourceType ? { sourceType } : {}),
+          modified,
+        })),
         model: lease.model,
       });
       return selection.selected;
@@ -1295,6 +1425,7 @@ export class AgentMemoryWiring {
         const result = await shadowBuilder.build(query, {
           mode: "automatic",
           contentRedactor: redactMemoryContent,
+          timeDecay: { oldWeight: this.recallDecayFactor },
           selection: {
             candidates: "lexical",
             limit: 20,
@@ -1367,4 +1498,19 @@ export class AgentMemoryWiring {
       this.recallTracker.unavailable(mode);
     }
   }
+}
+
+function boundedInteger(
+  value: number | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  return Number.isSafeInteger(value) ? Math.min(max, Math.max(min, value as number)) : fallback;
+}
+
+function boundedFactor(value: number | undefined, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(1, Math.max(0.05, value))
+    : fallback;
 }

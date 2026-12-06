@@ -26,6 +26,7 @@ export interface MemoryRecallTrace {
     | "disabled"
     | "admission_denied"
     | "skipped_frequency"
+    | "skipped_trigger"
     | "error"
     | "limited"
     | "fallback";
@@ -134,6 +135,7 @@ const RECALL_OUTCOMES: readonly string[] = [
   "disabled",
   "admission_denied",
   "skipped_frequency",
+  "skipped_trigger",
   "fallback",
   "error",
   "limited",

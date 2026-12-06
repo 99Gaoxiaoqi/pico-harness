@@ -163,6 +163,10 @@ export interface UserDefaultsView {
 export type MemoryRecallSettingsView = {
   readonly recallMode?: "lexical" | "selector" | "hybrid";
   readonly recallShadow?: boolean;
+  readonly recallTriggerPolicy?: "always" | "adaptive";
+  readonly recallTriggerNoHits?: number;
+  readonly recallTriggerMaxSkips?: number;
+  readonly recallDecayFactor?: number;
 };
 
 export type WebSearchSettingsView = {

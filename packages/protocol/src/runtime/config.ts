@@ -110,6 +110,10 @@ export type RuntimeUserDefaults = JsonObject & {
   readonly memory?: {
     readonly recallMode?: "lexical" | "selector" | "hybrid";
     readonly recallShadow?: boolean;
+    readonly recallTriggerPolicy?: "always" | "adaptive";
+    readonly recallTriggerNoHits?: number;
+    readonly recallTriggerMaxSkips?: number;
+    readonly recallDecayFactor?: number;
   };
 };
 
@@ -189,6 +193,10 @@ export const runtimeUserDefaultsParam: RuntimeParamRule = (value, path) => {
           {
             recallMode: oneOfParam(["lexical", "selector", "hybrid"]),
             recallShadow: booleanParam,
+            recallTriggerPolicy: oneOfParam(["always", "adaptive"]),
+            recallTriggerNoHits: finiteNumberParam,
+            recallTriggerMaxSkips: finiteNumberParam,
+            recallDecayFactor: finiteNumberParam,
           },
         ),
     },
@@ -286,6 +294,10 @@ const runtimeUserDefaultsResult = exactResultShape(
       {
         recallMode: resultOneOf(["lexical", "selector", "hybrid"]),
         recallShadow: resultBoolean,
+        recallTriggerPolicy: resultOneOf(["always", "adaptive"]),
+        recallTriggerNoHits: resultFiniteNumber,
+        recallTriggerMaxSkips: resultFiniteNumber,
+        recallDecayFactor: resultFiniteNumber,
       },
     ),
   },

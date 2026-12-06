@@ -30,6 +30,33 @@ test("memory recallMode config parses known modes and resolves to lexical by def
     parseUserConfig(config({ recallShadow: false }), "config.json").defaults?.memory,
     { recallShadow: false },
   );
+  assert.deepEqual(
+    parseUserConfig(
+      config({
+        recallTriggerPolicy: "adaptive",
+        recallTriggerNoHits: 6,
+        recallTriggerMaxSkips: 2,
+        recallDecayFactor: 0.4,
+      }),
+      "config.json",
+    ).defaults?.memory,
+    {
+      recallTriggerPolicy: "adaptive",
+      recallTriggerNoHits: 6,
+      recallTriggerMaxSkips: 2,
+      recallDecayFactor: 0.4,
+    },
+  );
+  for (const invalid of [
+    { recallTriggerPolicy: "sometimes" },
+    { recallTriggerNoHits: 0 },
+    { recallTriggerNoHits: 21 },
+    { recallTriggerMaxSkips: -1 },
+    { recallDecayFactor: 0 },
+    { recallDecayFactor: 1.5 },
+  ]) {
+    assert.throws(() => parseUserConfig(config(invalid), "config.json"), /defaults.memory/);
+  }
   assert.throws(
     () => parseUserConfig(config({ recallMode: "vector" }), "config.json"),
     /defaults.memory/,

@@ -21,7 +21,9 @@ import { resolvePicoHome } from "@pico/storage/pico-paths";
 import type { ModelProviderConfig } from "../provider/model-router.js";
 import {
   MEMORY_RECALL_MODES,
+  MEMORY_RECALL_TRIGGER_POLICIES,
   type MemoryRecallMode,
+  type MemoryRecallTriggerPolicy,
 } from "@pico/core/atomic-memory-runtime-contracts";
 import { parseModelProviderConfigs, parseModelRouteId } from "./pico-config.js";
 
@@ -56,6 +58,10 @@ export interface PicoUserConfigDefaults {
   readonly memory?: {
     readonly recallMode?: MemoryRecallMode;
     readonly recallShadow?: boolean;
+    readonly recallTriggerPolicy?: MemoryRecallTriggerPolicy;
+    readonly recallTriggerNoHits?: number;
+    readonly recallTriggerMaxSkips?: number;
+    readonly recallDecayFactor?: number;
   };
 }
 
@@ -635,6 +641,17 @@ export function parseUserWebSearch(
   return { enabled: value["enabled"], source: value["source"] };
 }
 
+const MEMORY_DEFAULT_KEYS = [
+  "recallMode",
+  "recallShadow",
+  "recallTriggerPolicy",
+  "recallTriggerNoHits",
+  "recallTriggerMaxSkips",
+  "recallDecayFactor",
+] as const;
+const MEMORY_DEFAULTS_ERROR =
+  "must contain only recallMode:lexical|selector|hybrid, recallShadow:boolean, recallTriggerPolicy:always|adaptive, recallTriggerNoHits:1..20, recallTriggerMaxSkips:0..10 and recallDecayFactor:0.05..1";
+
 export function parseUserMemory(
   value: unknown,
   configPath: string,
@@ -642,43 +659,63 @@ export function parseUserMemory(
   if (value === undefined) return undefined;
   if (
     !isRecord(value) ||
-    Object.keys(value).some((key) => key !== "recallMode" && key !== "recallShadow")
+    Object.keys(value).some((key) => !(MEMORY_DEFAULT_KEYS as readonly string[]).includes(key))
   ) {
-    throw configError(
-      configPath,
-      "defaults.memory",
-      "must contain only recallMode:lexical|selector|hybrid and recallShadow:boolean",
-    );
+    throw configError(configPath, "defaults.memory", MEMORY_DEFAULTS_ERROR);
   }
   const recallMode = value["recallMode"];
-  if (
-    recallMode !== undefined &&
-    !MEMORY_RECALL_MODES.includes(recallMode as MemoryRecallMode)
-  ) {
-    throw configError(
-      configPath,
-      "defaults.memory",
-      "must contain only recallMode:lexical|selector|hybrid and recallShadow:boolean",
-    );
-  }
+  const recallTriggerPolicy = value["recallTriggerPolicy"];
   const recallShadow = value["recallShadow"];
-  if (recallShadow !== undefined && typeof recallShadow !== "boolean") {
-    throw configError(
-      configPath,
-      "defaults.memory",
-      "must contain only recallMode:lexical|selector|hybrid and recallShadow:boolean",
-    );
+  const recallTriggerNoHits = value["recallTriggerNoHits"];
+  const recallTriggerMaxSkips = value["recallTriggerMaxSkips"];
+  const recallDecayFactor = value["recallDecayFactor"];
+  if (
+    (recallMode !== undefined &&
+      !MEMORY_RECALL_MODES.includes(recallMode as MemoryRecallMode)) ||
+    (recallTriggerPolicy !== undefined &&
+      !MEMORY_RECALL_TRIGGER_POLICIES.includes(
+        recallTriggerPolicy as MemoryRecallTriggerPolicy,
+      )) ||
+    (recallShadow !== undefined && typeof recallShadow !== "boolean") ||
+    (recallTriggerNoHits !== undefined &&
+      (!Number.isSafeInteger(recallTriggerNoHits) ||
+        (recallTriggerNoHits as number) < 1 ||
+        (recallTriggerNoHits as number) > 20)) ||
+    (recallTriggerMaxSkips !== undefined &&
+      (!Number.isSafeInteger(recallTriggerMaxSkips) ||
+        (recallTriggerMaxSkips as number) < 0 ||
+        (recallTriggerMaxSkips as number) > 10)) ||
+    (recallDecayFactor !== undefined &&
+      (typeof recallDecayFactor !== "number" ||
+        !Number.isFinite(recallDecayFactor) ||
+        recallDecayFactor < 0.05 ||
+        recallDecayFactor > 1))
+  ) {
+    throw configError(configPath, "defaults.memory", MEMORY_DEFAULTS_ERROR);
   }
-  if (recallMode === undefined && recallShadow === undefined) {
-    throw configError(
-      configPath,
-      "defaults.memory",
-      "must contain only recallMode:lexical|selector|hybrid and recallShadow:boolean",
-    );
+  if (
+    recallMode === undefined &&
+    recallShadow === undefined &&
+    recallTriggerPolicy === undefined &&
+    recallTriggerNoHits === undefined &&
+    recallTriggerMaxSkips === undefined &&
+    recallDecayFactor === undefined
+  ) {
+    throw configError(configPath, "defaults.memory", MEMORY_DEFAULTS_ERROR);
   }
   return {
     ...(recallMode !== undefined ? { recallMode: recallMode as MemoryRecallMode } : {}),
     ...(recallShadow !== undefined ? { recallShadow } : {}),
+    ...(recallTriggerPolicy !== undefined
+      ? { recallTriggerPolicy: recallTriggerPolicy as MemoryRecallTriggerPolicy }
+      : {}),
+    ...(recallTriggerNoHits !== undefined
+      ? { recallTriggerNoHits: recallTriggerNoHits as number }
+      : {}),
+    ...(recallTriggerMaxSkips !== undefined
+      ? { recallTriggerMaxSkips: recallTriggerMaxSkips as number }
+      : {}),
+    ...(recallDecayFactor !== undefined ? { recallDecayFactor } : {}),
   };
 }
 

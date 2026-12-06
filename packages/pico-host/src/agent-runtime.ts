@@ -10,7 +10,10 @@ import {
 } from "@pico/runtime/configured-subagent-output-store";
 import { WebSearchTool } from "@pico/pico-host/web-tools";
 import { UserConfigStore } from "@pico/pico-host/config/user-config-store";
-import type { MemoryRecallMode } from "@pico/core/atomic-memory-runtime-contracts";
+import type {
+  MemoryRecallMode,
+  MemoryRecallTriggerPolicy,
+} from "@pico/core/atomic-memory-runtime-contracts";
 import { resolveMemoryRecallMode } from "./memory-recall-query.js";
 import { resolveNativeWebSearchCapability } from "@pico/runtime";
 import {
@@ -331,6 +334,12 @@ export interface RunAgentCliDependencies extends RuntimeHost {
   memoryRecallMode?: MemoryRecallMode;
   /** Shadow selector observation; never changes the injected lexical block. */
   memoryRecallShadow?: boolean;
+  /** Adaptive trigger gate; "always" keeps the existing behavior. */
+  memoryRecallTriggerPolicy?: MemoryRecallTriggerPolicy;
+  memoryRecallTriggerNoHits?: number;
+  memoryRecallTriggerMaxSkips?: number;
+  /** Lexical recency multiplier for Items older than 90 days. */
+  memoryRecallDecayFactor?: number;
   /** 前台宿主持有的完整可信模型目录；子代理不得自行读取 endpoint 或凭证。 */
   modelRouter?: ModelRouter;
   toolDisclosure?: ToolDisclosure;
@@ -893,7 +902,11 @@ export async function executeAgentRuntime(
     !dependencies.isolatedHeadless &&
     (dependencies.webSearchSettings === undefined ||
       dependencies.memoryRecallMode === undefined ||
-      dependencies.memoryRecallShadow === undefined);
+      dependencies.memoryRecallShadow === undefined ||
+      dependencies.memoryRecallTriggerPolicy === undefined ||
+      dependencies.memoryRecallTriggerNoHits === undefined ||
+      dependencies.memoryRecallTriggerMaxSkips === undefined ||
+      dependencies.memoryRecallDecayFactor === undefined);
   const userConfigDefaults = needsUserDefaults
     ? (await new UserConfigStore({ picoHome }).read()).config.defaults
     : undefined;
@@ -908,6 +921,22 @@ export async function executeAgentRuntime(
   );
   const memoryRecallShadow =
     dependencies.memoryRecallShadow ?? userConfigDefaults?.memory?.recallShadow ?? false;
+  const memoryRecallTriggerPolicy =
+    dependencies.memoryRecallTriggerPolicy ??
+    userConfigDefaults?.memory?.recallTriggerPolicy ??
+    "always";
+  const memoryRecallTriggerNoHits =
+    dependencies.memoryRecallTriggerNoHits ??
+    userConfigDefaults?.memory?.recallTriggerNoHits ??
+    5;
+  const memoryRecallTriggerMaxSkips =
+    dependencies.memoryRecallTriggerMaxSkips ??
+    userConfigDefaults?.memory?.recallTriggerMaxSkips ??
+    3;
+  const memoryRecallDecayFactor =
+    dependencies.memoryRecallDecayFactor ??
+    userConfigDefaults?.memory?.recallDecayFactor ??
+    0.5;
   let searchUnavailableReason: string | undefined;
   const claudeCompatibility = picoConfig.compatibility.claude;
   const configuredAdditionalDirectories = picoConfig.additionalDirectories;
@@ -1231,6 +1260,10 @@ export async function executeAgentRuntime(
           : {}),
         memoryRecallMode,
         memoryRecallShadow,
+        memoryRecallTriggerPolicy,
+        memoryRecallTriggerNoHits,
+        memoryRecallTriggerMaxSkips,
+        memoryRecallDecayFactor,
         ...(dependencies.experienceFeedbackDeadlineMs !== undefined
           ? { experienceFeedbackDeadlineMs: dependencies.experienceFeedbackDeadlineMs }
           : {}),
