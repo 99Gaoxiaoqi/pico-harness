@@ -49,6 +49,7 @@ import {
 } from "./execution-learning-worker.js";
 import { ExperienceFeedbackRuntime } from "./experience-feedback-runtime.js";
 import { logger } from "./logger.js";
+import { isCredentialShapedQuery, redactMemoryContent } from "./memory-redaction.js";
 import { resolveMemoryRecallQuery } from "./memory-recall-query.js";
 import { buildMemorySearchTool, buildMemoryTriggerTools } from "./memory-trigger-tools.js";
 import { currentRuntimeRun } from "./product-runtime-run.js";
@@ -156,6 +157,11 @@ export class AgentMemoryWiring {
   private readonly experienceReferenceQueries = new Map<string, string>();
   private readonly experienceDiagnosticWrites = new Set<Promise<void>>();
   private readonly learningUserInputs = new Set<string>();
+  /** Session-local automatic-recall throttle; one workspace per wiring instance. */
+  private readonly recallFrequency = new Map<
+    string,
+    { consecutiveNoHits: number; skipRemaining: number }
+  >();
   private readonly experienceFeedbackDeadlineMs: number;
 
   private memoryRepository: SqliteMemoryItemStore | undefined;
@@ -734,6 +740,11 @@ export class AgentMemoryWiring {
             }
           };
           try {
+            if (isCredentialShapedQuery(query)) {
+              // Never turn prefix/content search into a credential oracle.
+              outcome = "admission_denied";
+              throw new Error("Memory search unavailable: credential_shaped_query");
+            }
             await checkSearchAdmission();
             if (recordType === "case") {
               const startedAt = performance.now();
@@ -788,6 +799,7 @@ export class AgentMemoryWiring {
             }
             const result = await builder.build(query, {
               experienceAllowed: (record) => experienceRecordAllowed(record, query),
+              contentRedactor: redactMemoryContent,
               executionTargets: await executionLearningRecallTargets(
                 repository,
                 this.memoryWorkspaceKey,
@@ -938,11 +950,30 @@ export class AgentMemoryWiring {
             recallQueryRef,
             initialSettings.version,
           );
+        } else if (isCredentialShapedQuery(recallQuery.query)) {
+          // Deny before touching the index: a credential-shaped query would make
+          // prefix/content retrieval a character-by-character oracle.
+          await this.recordRecallOutcome(
+            "automatic",
+            input.prompt,
+            "admission_denied",
+            recallQueryRef,
+            initialSettings.version,
+          );
+        } else if (this.consumeRecallFrequencySkip()) {
+          await this.recordRecallOutcome(
+            "automatic",
+            input.prompt,
+            "skipped_frequency",
+            recallQueryRef,
+            initialSettings.version,
+          );
         } else {
           const workspaceRoots = this.recallWorkspaceRoots;
           if (!workspaceRoots) throw new Error("Agent memory wiring is not registered");
           const memory = await builder.build(recallQuery.query, {
             experienceAllowed: this.experienceRecallAllowed,
+            contentRedactor: redactMemoryContent,
             executionTargets: await executionLearningRecallTargets(
               repository,
               this.memoryWorkspaceKey,
@@ -1005,6 +1036,10 @@ export class AgentMemoryWiring {
               if (record.sourceType)
                 this.experienceReferenceQueries.set(record.item.itemId, input.prompt);
             await this.experienceFeedbackRuntime?.recordReferences(memory, recallEventId);
+            this.observeAutomaticRecall(memory);
+            // no_hits/disabled stay silent: no "searched, found nothing" hint is injected.
+            if (memory.trace?.outcome === "no_hits" || memory.trace?.outcome === "disabled")
+              return undefined;
             return memory.block;
           }
         }
@@ -1141,6 +1176,46 @@ export class AgentMemoryWiring {
       supported: !!this.atomicMemoryRuntime,
       gate: () => this.memoryAutomaticAllowed(),
     });
+  }
+
+  private recallFrequencyState(): { consecutiveNoHits: number; skipRemaining: number } {
+    const key = this.memoryWorkspaceKey;
+    let state = this.recallFrequency.get(key);
+    if (!state) {
+      state = { consecutiveNoHits: 0, skipRemaining: 0 };
+      this.recallFrequency.set(key, state);
+    }
+    return state;
+  }
+
+  /** Three consecutive misses buy two prompt turns with no automatic recall query. */
+  private consumeRecallFrequencySkip(): boolean {
+    const state = this.recallFrequencyState();
+    if (state.skipRemaining <= 0) return false;
+    state.skipRemaining -= 1;
+    return true;
+  }
+
+  private observeAutomaticRecall(result: {
+    readonly items: readonly unknown[];
+    readonly trace?: MemoryRecallTrace;
+  }): void {
+    const state = this.recallFrequencyState();
+    if (
+      result.items.length > 0 ||
+      result.trace?.outcome === "selected" ||
+      result.trace?.outcome === "limited"
+    ) {
+      state.consecutiveNoHits = 0;
+      state.skipRemaining = 0;
+      return;
+    }
+    if (result.trace?.outcome !== "no_hits") return;
+    state.consecutiveNoHits += 1;
+    if (state.consecutiveNoHits >= 3) {
+      state.consecutiveNoHits = 0;
+      state.skipRemaining = 2;
+    }
   }
 
   private async recordRecallOutcome(
