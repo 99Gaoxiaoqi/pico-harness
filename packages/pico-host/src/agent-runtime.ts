@@ -14,10 +14,7 @@ import {
   type AgentRuntimeMemoryDependencyConfig,
 } from "./agent-runtime-memory-config.js";
 import { resolveNativeWebSearchCapability } from "@pico/runtime";
-import {
-  guardNativeSearchRequests,
-  webSearchUnavailableReason,
-} from "@pico/runtime/web-search";
+import { guardNativeSearchRequests, webSearchUnavailableReason } from "@pico/runtime/web-search";
 import { routeRuntimeWebSearch } from "@pico/pico-host/runtime-web-search";
 import {
   ConfiguredAgentListTool,
@@ -882,8 +879,10 @@ export async function executeAgentRuntime(
   const picoConfig = dependencies.isolatedHeadless
     ? createIsolatedPicoConfig(workDir)
     : await loadPicoProjectConfig(workDir);
-  const { webSearchSettings, wiring: memoryRecallWiring } =
-    await resolveAgentRuntimeMemoryConfig(dependencies, picoHome);
+  const { webSearchSettings, wiring: memoryRecallWiring } = await resolveAgentRuntimeMemoryConfig(
+    dependencies,
+    picoHome,
+  );
   let searchUnavailableReason: string | undefined;
   const claudeCompatibility = picoConfig.compatibility.claude;
   const configuredAdditionalDirectories = picoConfig.additionalDirectories;

@@ -84,13 +84,7 @@ test("adaptive policy skips predictable misses but forces a recall after three s
   const f = await fixture(t);
   for (let index = 1; index <= 5; index += 1)
     await f.run(`Unrelated long question number ${index} with no matching memory`);
-  assert.deepEqual(await f.outcomes(), [
-    "no_hits",
-    "no_hits",
-    "no_hits",
-    "no_hits",
-    "no_hits",
-  ]);
+  assert.deepEqual(await f.outcomes(), ["no_hits", "no_hits", "no_hits", "no_hits", "no_hits"]);
   for (let index = 0; index < 4; index += 1) await f.run("继续");
   assert.deepEqual(await f.outcomes(), [
     "no_hits",

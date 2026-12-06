@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  isCredentialShapedQuery,
-  redactMemoryContent,
-} from "@pico/pico-host/memory-redaction";
+import { isCredentialShapedQuery, redactMemoryContent } from "@pico/pico-host/memory-redaction";
 
 test("redactMemoryContent masks credential shapes without touching ordinary text", () => {
   const cases: readonly [string, string, RegExp][] = [

@@ -277,10 +277,10 @@ test("memory.list accepts persisted summary digests on every Item projection", (
   assert.deepEqual(parseRuntimeResult("memory.create", { item }), { item });
   assert.deepEqual(parseRuntimeResult("memory.update", { item }), { item });
   for (const learningVersion of [2, 3] as const) {
-    assert.deepEqual(
-      parseRuntimeResult("memory.list", { learningVersion, items: [item] }),
-      { learningVersion, items: [item] },
-    );
+    assert.deepEqual(parseRuntimeResult("memory.list", { learningVersion, items: [item] }), {
+      learningVersion,
+      items: [item],
+    });
     assert.deepEqual(parseRuntimeResult("memory.get", { learningVersion, item }), {
       learningVersion,
       item,

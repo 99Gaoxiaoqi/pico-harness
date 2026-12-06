@@ -123,11 +123,7 @@ const rankScore = (v: Record<string, unknown>) =>
   (v["rank"] === undefined || integer(v["rank"])) &&
   (v["score"] === undefined || (typeof v["score"] === "number" && Number.isFinite(v["score"])));
 const BASE_RECALL_MODES: readonly string[] = ["automatic", "search"];
-const WAVE2_RECALL_MODES: readonly string[] = [
-  ...BASE_RECALL_MODES,
-  "selector",
-  "selector_shadow",
-];
+const WAVE2_RECALL_MODES: readonly string[] = [...BASE_RECALL_MODES, "selector", "selector_shadow"];
 const RECALL_OUTCOMES: readonly string[] = [
   "selected",
   "no_hits",

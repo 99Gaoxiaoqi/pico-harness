@@ -283,11 +283,10 @@ test("ephemeral recall projection never enters persisted history or compaction i
       },
     },
   });
-  await compactor.preview(
-    { id: session.id },
-    session.getHistory(),
-    { trigger: "manual", inputBudgetTokens: 16000 },
-  );
+  await compactor.preview({ id: session.id }, session.getHistory(), {
+    trigger: "manual",
+    inputBudgetTokens: 16000,
+  });
   assert.ok(compactionPrompts.length > 0);
   assert.doesNotMatch(JSON.stringify(compactionPrompts), /atomic-memory-reference/u);
   assert.doesNotMatch(JSON.stringify(session.getHistory()), /atomic-memory-reference/u);

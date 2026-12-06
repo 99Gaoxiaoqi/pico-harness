@@ -235,12 +235,7 @@ export class AgentMemoryWiring {
     this.recallShadow = options.host.memoryRecallShadow === true;
     this.recallTriggerPolicy = options.host.memoryRecallTriggerPolicy ?? "always";
     this.recallTriggerNoHits = boundedInteger(options.host.memoryRecallTriggerNoHits, 5, 1, 20);
-    this.recallTriggerMaxSkips = boundedInteger(
-      options.host.memoryRecallTriggerMaxSkips,
-      3,
-      0,
-      10,
-    );
+    this.recallTriggerMaxSkips = boundedInteger(options.host.memoryRecallTriggerMaxSkips, 3, 0, 10);
     this.recallDecayFactor = boundedFactor(options.host.memoryRecallDecayFactor, 0.5);
 
     this.recallTracker = new MemoryRecallRequestTracker({
@@ -1017,10 +1012,7 @@ export class AgentMemoryWiring {
             recallQueryRef,
             initialSettings.version,
           );
-        } else if (
-          this.recallTriggerPolicy === "always" &&
-          this.consumeRecallFrequencySkip()
-        ) {
+        } else if (this.recallTriggerPolicy === "always" && this.consumeRecallFrequencySkip()) {
           await this.recordRecallOutcome(
             "automatic",
             input.prompt,
@@ -1299,10 +1291,7 @@ export class AgentMemoryWiring {
     }
   }
 
-  private async shouldSkipRecallTrigger(
-    rawPrompt: string,
-    query: string,
-  ): Promise<boolean> {
+  private async shouldSkipRecallTrigger(rawPrompt: string, query: string): Promise<boolean> {
     const traces = await this.recentRecallTraces();
     const decision = evaluateAdaptiveTrigger({
       rawPrompt,
@@ -1356,8 +1345,7 @@ export class AgentMemoryWiring {
       .filter((candidate) => candidate.mode === "selector_shadow" || candidate.mode === "selector")
       .slice(-10)) {
       for (const itemId of trace.shadowSelected ?? []) ids.add(itemId);
-      if (trace.mode === "selector")
-        for (const item of trace.selected) ids.add(item.itemId);
+      if (trace.mode === "selector") for (const item of trace.selected) ids.add(item.itemId);
       if (ids.size >= 20) break;
     }
     if (!ids.size) return false;

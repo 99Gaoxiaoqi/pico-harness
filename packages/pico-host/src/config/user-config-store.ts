@@ -670,12 +670,9 @@ export function parseUserMemory(
   const recallTriggerMaxSkips = value["recallTriggerMaxSkips"];
   const recallDecayFactor = value["recallDecayFactor"];
   if (
-    (recallMode !== undefined &&
-      !MEMORY_RECALL_MODES.includes(recallMode as MemoryRecallMode)) ||
+    (recallMode !== undefined && !MEMORY_RECALL_MODES.includes(recallMode as MemoryRecallMode)) ||
     (recallTriggerPolicy !== undefined &&
-      !MEMORY_RECALL_TRIGGER_POLICIES.includes(
-        recallTriggerPolicy as MemoryRecallTriggerPolicy,
-      )) ||
+      !MEMORY_RECALL_TRIGGER_POLICIES.includes(recallTriggerPolicy as MemoryRecallTriggerPolicy)) ||
     (recallShadow !== undefined && typeof recallShadow !== "boolean") ||
     (recallTriggerNoHits !== undefined &&
       (!Number.isSafeInteger(recallTriggerNoHits) ||
