@@ -78,7 +78,7 @@ test("offline context reset clears v7/v8/v9 execution facts atomically and prese
     configureSqliteLongTermMemoryDatabase(memory);
     initializeSqliteLongTermMemoryDatabase(memory);
     memory.exec(
-      `INSERT INTO memory_items VALUES('memory',1,'用户长期偏好必须保留','preference','fact','undated','global',NULL,NULL,NULL,1,'active','user_requested','${"a".repeat(64)}',1,1)`,
+      `INSERT INTO memory_items VALUES('memory',1,'用户长期偏好必须保留','摘要','preference','fact','undated','global',NULL,NULL,NULL,1,'active','user_requested','${"a".repeat(64)}',1,1)`,
     );
     memory.close();
     const originalMemory = await readFile(memoryPath);

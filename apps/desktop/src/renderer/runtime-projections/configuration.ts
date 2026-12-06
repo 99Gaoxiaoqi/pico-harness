@@ -122,6 +122,12 @@ export function parseUserDefaults(value: unknown): UserDefaultsView {
     (defaults.webSearch.source === "model" || defaults.webSearch.source === "external")
       ? { webSearch: { enabled: defaults.webSearch.enabled, source: defaults.webSearch.source } }
       : {}),
+    ...(isRecord(defaults.memory) &&
+    (defaults.memory.recallMode === "lexical" ||
+      defaults.memory.recallMode === "selector" ||
+      defaults.memory.recallMode === "hybrid")
+      ? { memory: { recallMode: defaults.memory.recallMode } }
+      : {}),
   };
 }
 

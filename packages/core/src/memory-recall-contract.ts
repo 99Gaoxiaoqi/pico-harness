@@ -2,12 +2,12 @@ import type { MemoryItemSource } from "./atomic-memory-contracts.js";
 
 /** No query, key or memory body is permitted in this durable diagnostic. */
 export interface MemoryRecallTrace {
-  readonly version: 1 | 2;
+  readonly version: 1 | 2 | 3;
   readonly recordType?: "memory" | "case";
   readonly caseSelected?: readonly MemoryRecallCaseSelectedItem[];
   readonly queryPolicyVersion?: number;
   readonly limited?: boolean;
-  readonly mode: "automatic" | "search";
+  readonly mode: "automatic" | "search" | "selector" | "selector_shadow";
   readonly workspaceKey: string;
   readonly settingsVersion?: number;
   readonly queryHash: string;
@@ -25,7 +25,8 @@ export interface MemoryRecallTrace {
     | "admission_denied"
     | "skipped_frequency"
     | "error"
-    | "limited";
+    | "limited"
+    | "fallback";
   readonly stages: {
     readonly exact: number;
     readonly prefix: number;
@@ -118,6 +119,23 @@ const match = (v: unknown) => ["key", "content", "preference"].includes(v as str
 const rankScore = (v: Record<string, unknown>) =>
   (v["rank"] === undefined || integer(v["rank"])) &&
   (v["score"] === undefined || (typeof v["score"] === "number" && Number.isFinite(v["score"])));
+const BASE_RECALL_MODES: readonly string[] = ["automatic", "search"];
+const WAVE2_RECALL_MODES: readonly string[] = [
+  ...BASE_RECALL_MODES,
+  "selector",
+  "selector_shadow",
+];
+const RECALL_OUTCOMES: readonly string[] = [
+  "selected",
+  "no_hits",
+  "budget_exhausted",
+  "disabled",
+  "admission_denied",
+  "skipped_frequency",
+  "fallback",
+  "error",
+  "limited",
+];
 export function isMemoryRecallTrace(v: unknown): v is MemoryRecallTrace {
   if (
     !record(v) ||
@@ -151,28 +169,34 @@ export function isMemoryRecallTrace(v: unknown): v is MemoryRecallTrace {
     budget = v["budget"],
     counts = v["counts"],
     ref = v["queryRef"];
+  const version = v["version"];
+  const modes = version === 3 ? WAVE2_RECALL_MODES : BASE_RECALL_MODES;
   return (
-    (v["version"] === 1
+    (version === 1
       ? v["recordType"] !== "case" && v["caseSelected"] === undefined && v["limited"] === undefined
-      : v["version"] === 2 &&
-        v["recordType"] === "case" &&
-        v["mode"] === "search" &&
-        Array.isArray(v["caseSelected"]) &&
-        v["caseSelected"].length <= 3 &&
-        v["caseSelected"].every(isMemoryRecallCaseSelectedItem) &&
-        Array.isArray(v["selected"]) &&
-        v["selected"].length === 0 &&
-        Array.isArray(v["diagnostics"]) &&
-        v["diagnostics"].length === 0 &&
-        record(budget) &&
-        budget["maxItems"] === 3 &&
-        budget["maxTokens"] === 1500 &&
-        (budget["usedTokens"] as number) <= 1500 &&
-        budget["usedItems"] === v["caseSelected"].length &&
-        (v["limited"] === undefined || typeof v["limited"] === "boolean")) &&
+      : version === 2
+        ? v["recordType"] === "case" &&
+          v["mode"] === "search" &&
+          Array.isArray(v["caseSelected"]) &&
+          v["caseSelected"].length <= 3 &&
+          v["caseSelected"].every(isMemoryRecallCaseSelectedItem) &&
+          Array.isArray(v["selected"]) &&
+          v["selected"].length === 0 &&
+          Array.isArray(v["diagnostics"]) &&
+          v["diagnostics"].length === 0 &&
+          record(budget) &&
+          budget["maxItems"] === 3 &&
+          budget["maxTokens"] === 1500 &&
+          (budget["usedTokens"] as number) <= 1500 &&
+          budget["usedItems"] === v["caseSelected"].length &&
+          (v["limited"] === undefined || typeof v["limited"] === "boolean")
+        : version === 3 &&
+          v["recordType"] !== "case" &&
+          v["caseSelected"] === undefined &&
+          v["limited"] === undefined) &&
     (v["recordType"] === undefined || ["memory", "case"].includes(v["recordType"] as string)) &&
     (v["queryPolicyVersion"] === undefined || integer(v["queryPolicyVersion"])) &&
-    ["automatic", "search"].includes(v["mode"] as string) &&
+    modes.includes(v["mode"] as string) &&
     text(v["workspaceKey"]) &&
     hash(v["queryHash"]) &&
     (v["blockHash"] === undefined || hash(v["blockHash"])) &&
@@ -183,16 +207,7 @@ export function isMemoryRecallTrace(v: unknown): v is MemoryRecallTrace {
         (ref["anchorEventId"] === undefined || text(ref["anchorEventId"])) &&
         (ref["eventId"] === undefined || text(ref["eventId"])) &&
         (ref["toolCallId"] === undefined || text(ref["toolCallId"])))) &&
-    [
-      "selected",
-      "no_hits",
-      "budget_exhausted",
-      "disabled",
-      "admission_denied",
-      "skipped_frequency",
-      "error",
-      "limited",
-    ].includes(v["outcome"] as string) &&
+    RECALL_OUTCOMES.includes(v["outcome"] as string) &&
     record(stages) &&
     keys(stages, ["exact", "prefix", "content", "compound", "candidates"]) &&
     ["exact", "prefix", "content", "compound", "candidates"].every((k) => integer(stages[k])) &&

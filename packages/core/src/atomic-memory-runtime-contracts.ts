@@ -12,6 +12,10 @@ import type {
   UndoMemoryConsolidationResult,
 } from "./atomic-memory-contracts.js";
 
+/** Host configuration skeleton; this phase only selects the existing lexical recall path. */
+export const MEMORY_RECALL_MODES = ["lexical", "selector", "hybrid"] as const;
+export type MemoryRecallMode = (typeof MEMORY_RECALL_MODES)[number];
+
 /** Host identity, never an LLM-selected session identifier. */
 export function memorySessionKey(workspaceKey: string, sessionId: string): string {
   return JSON.stringify([workspaceKey, sessionId]);

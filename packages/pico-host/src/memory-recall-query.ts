@@ -1,7 +1,15 @@
 import { isUserTaskMessage } from "@pico/core";
+import type { MemoryRecallMode } from "@pico/core/atomic-memory-runtime-contracts";
 import { countTokens, primeTokenizer } from "@pico/runtime";
 import type { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtime-event-store";
 import { validateCanonicalTaskExperienceSource } from "./task-experience-runtime.js";
+
+export const DEFAULT_MEMORY_RECALL_MODE: MemoryRecallMode = "lexical";
+
+/** Config read point. Wave 2 selector behavior is not wired in this phase. */
+export function resolveMemoryRecallMode(value: MemoryRecallMode | undefined): MemoryRecallMode {
+  return value ?? DEFAULT_MEMORY_RECALL_MODE;
+}
 
 const CONTINUATIONS = new Set([
   "ok",

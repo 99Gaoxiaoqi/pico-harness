@@ -18,6 +18,7 @@ export interface EffectiveConfigDefaults {
   readonly permissionMode?: PicoPermissionMode;
   readonly thinkingEffort?: string;
   readonly webSearch?: PicoUserConfigDefaults["webSearch"];
+  readonly memory?: PicoUserConfigDefaults["memory"];
 }
 
 export interface EffectiveConfigSnapshot {
@@ -98,6 +99,7 @@ function resolveDefaults(
     permissionMode?: PicoPermissionMode;
     thinkingEffort?: string;
     webSearch?: PicoUserConfigDefaults["webSearch"];
+    memory?: PicoUserConfigDefaults["memory"];
   } = {};
   if (userDefaults?.modelRouteId !== undefined) {
     defaults.modelRouteId = userDefaults.modelRouteId;
@@ -122,6 +124,10 @@ function resolveDefaults(
   if (userDefaults?.webSearch !== undefined) {
     defaults.webSearch = Object.freeze({ ...userDefaults.webSearch });
     sources["defaults.webSearch"] = "user";
+  }
+  if (userDefaults?.memory !== undefined) {
+    defaults.memory = Object.freeze({ ...userDefaults.memory });
+    sources["defaults.memory"] = "user";
   }
   return defaults;
 }

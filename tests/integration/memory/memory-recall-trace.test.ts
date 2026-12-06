@@ -13,6 +13,7 @@ import {
 import { AtomicMemoryContextBuilder } from "@pico/runtime/atomic-memory/context-builder";
 import {
   MemoryRecallRequestTracker,
+  createMemoryRecallTrace,
   memoryRecallTextHash,
   capturePreparedMemoryRecall,
   AtomicMemoryLifecycle,
@@ -752,4 +753,32 @@ test("cross-Run reused tool IDs match actual history text, preserve reuse and re
   ]);
   assert.equal(emptyFacts.coverage, "unrecorded");
   assert.deepEqual(emptyFacts.recalls, []);
+});
+
+test("trace contract v3 admits selector modes and wave-2 outcomes while legacy versions stay strict", () => {
+  const base = createMemoryRecallTrace({
+    mode: "automatic",
+    workspaceKey: "workspace",
+    outcome: "selected",
+    budget: { maxItems: 3, maxTokens: 320, usedItems: 0, usedTokens: 0, truncated: false },
+  });
+  assert.equal(base.version, 3);
+  assert.equal(isMemoryRecallTrace(base), true);
+  assert.equal(isMemoryRecallTrace({ ...base, mode: "selector", outcome: "fallback" }), true);
+  assert.equal(
+    isMemoryRecallTrace({ ...base, mode: "selector_shadow", outcome: "skipped_frequency" }),
+    true,
+  );
+  assert.equal(isMemoryRecallTrace({ ...base, mode: "selector", outcome: "nope" }), false);
+  assert.equal(isMemoryRecallTrace({ ...base, mode: "lexical" }), false);
+  assert.equal(isMemoryRecallTrace({ ...base, recordType: "case" }), false);
+  assert.equal(isMemoryRecallTrace({ ...base, version: 4 }), false);
+  assert.equal(
+    isMemoryRecallTrace({ ...base, version: 1, mode: "selector", outcome: "fallback" }),
+    false,
+  );
+  assert.equal(
+    isMemoryRecallTrace({ ...base, version: 2, recordType: "case", caseSelected: [] }),
+    false,
+  );
 });
