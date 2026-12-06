@@ -17,7 +17,9 @@ import { extname } from "node:path";
 
 const input = process.argv[2];
 if (!input) {
-  console.error("Usage: node scripts/memory-shadow-report.mjs <events.jsonl|events.json|db.sqlite>");
+  console.error(
+    "Usage: node scripts/memory-shadow-report.mjs <events.jsonl|events.json|db.sqlite>",
+  );
   process.exit(2);
 }
 
@@ -70,7 +72,9 @@ const lexicalTokens = sum(rows.map((row) => row.lexicalTokens));
 const shadowTokens = sum(rows.map((row) => row.shadowTokens));
 const tokenDelta = lexicalTokens ? (shadowTokens - lexicalTokens) / lexicalTokens : 0;
 
-console.log("| queryHash | lexical ids | shadow ids | overlap | agreement | lexical tokens | shadow tokens |");
+console.log(
+  "| queryHash | lexical ids | shadow ids | overlap | agreement | lexical tokens | shadow tokens |",
+);
 console.log("| --- | --- | --- | ---: | ---: | ---: | ---: |");
 for (const row of rows) {
   console.log(
@@ -84,8 +88,12 @@ console.log(`- selector traces (hybrid/selector): ${selectors.length}`);
 console.log(`- avg lexical items: ${average(rows.map((row) => row.lexicalIds.length)).toFixed(2)}`);
 console.log(`- avg shadow items: ${average(rows.map((row) => row.shadowIds.length)).toFixed(2)}`);
 console.log(`- avg agreement: ${(average(rows.map((row) => row.agreement)) * 100).toFixed(1)}%`);
-console.log(`- lexical tokens: ${lexicalTokens} (avg ${average(rows.map((row) => row.lexicalTokens)).toFixed(1)})`);
-console.log(`- shadow summary tokens (estimated): ${shadowTokens} (avg ${average(rows.map((row) => row.shadowTokens)).toFixed(1)})`);
+console.log(
+  `- lexical tokens: ${lexicalTokens} (avg ${average(rows.map((row) => row.lexicalTokens)).toFixed(1)})`,
+);
+console.log(
+  `- shadow summary tokens (estimated): ${shadowTokens} (avg ${average(rows.map((row) => row.shadowTokens)).toFixed(1)})`,
+);
 console.log(`- token delta: ${(tokenDelta * 100).toFixed(1)}%`);
 
 function selectedIds(trace) {
