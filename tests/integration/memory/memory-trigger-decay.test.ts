@@ -21,54 +21,74 @@ const NOW = Date.UTC(2026, 11, 1);
 test("adaptive trigger skips only long-miss continuation or short prompts", () => {
   const fiveMisses = ["no_hits", "no_hits", "no_hits", "no_hits", "no_hits"];
   assert.deepEqual(consecutiveTriggerStats(fiveMisses), { misses: 5, skips: 0 });
+  assert.deepEqual(consecutiveTriggerStats([...fiveMisses, "skipped_trigger", "skipped_trigger"]), {
+    misses: 7,
+    skips: 2,
+  });
+  assert.deepEqual(consecutiveTriggerStats(["skipped_trigger", "skipped_trigger", "no_hits"]), {
+    misses: 3,
+    skips: 0,
+  });
   assert.deepEqual(
-    consecutiveTriggerStats([...fiveMisses, "skipped_trigger", "skipped_trigger"]),
-    { misses: 7, skips: 2 },
+    evaluateAdaptiveTrigger({
+      rawPrompt: "继续",
+      outcomes: fiveMisses,
+      selectorTopicMatch: false,
+    }),
+    { skip: true, reason: "skip" },
   );
   assert.deepEqual(
-    consecutiveTriggerStats(["skipped_trigger", "skipped_trigger", "no_hits"]),
-    { misses: 3, skips: 0 },
+    evaluateAdaptiveTrigger({
+      rawPrompt: "好的",
+      outcomes: fiveMisses,
+      selectorTopicMatch: false,
+    }),
+    { skip: true, reason: "skip" },
   );
-  assert.deepEqual(evaluateAdaptiveTrigger({
-    rawPrompt: "继续",
-    outcomes: fiveMisses,
-    selectorTopicMatch: false,
-  }), { skip: true, reason: "skip" });
-  assert.deepEqual(evaluateAdaptiveTrigger({
-    rawPrompt: "好的",
-    outcomes: fiveMisses,
-    selectorTopicMatch: false,
-  }), { skip: true, reason: "skip" });
-  assert.deepEqual(evaluateAdaptiveTrigger({
-    rawPrompt: "继续完成一个很长的独立任务描述",
-    outcomes: fiveMisses,
-    selectorTopicMatch: false,
-  }), { skip: false, reason: "not_predictable" });
-  assert.deepEqual(evaluateAdaptiveTrigger({
-    rawPrompt: "继续",
-    outcomes: fiveMisses.slice(0, 4),
-    selectorTopicMatch: false,
-  }), { skip: false, reason: "insufficient_misses" });
-  assert.deepEqual(evaluateAdaptiveTrigger({
-    rawPrompt: "继续",
-    outcomes: fiveMisses,
-    selectorTopicMatch: true,
-  }), { skip: false, reason: "selector_history" });
-  assert.deepEqual(evaluateAdaptiveTrigger({
-    rawPrompt: "继续",
-    outcomes: [...fiveMisses.slice(0, 2), "skipped_trigger", "skipped_trigger", "skipped_trigger"],
-    selectorTopicMatch: false,
-  }), { skip: false, reason: "skip_cap" });
+  assert.deepEqual(
+    evaluateAdaptiveTrigger({
+      rawPrompt: "继续完成一个很长的独立任务描述",
+      outcomes: fiveMisses,
+      selectorTopicMatch: false,
+    }),
+    { skip: false, reason: "not_predictable" },
+  );
+  assert.deepEqual(
+    evaluateAdaptiveTrigger({
+      rawPrompt: "继续",
+      outcomes: fiveMisses.slice(0, 4),
+      selectorTopicMatch: false,
+    }),
+    { skip: false, reason: "insufficient_misses" },
+  );
+  assert.deepEqual(
+    evaluateAdaptiveTrigger({
+      rawPrompt: "继续",
+      outcomes: fiveMisses,
+      selectorTopicMatch: true,
+    }),
+    { skip: false, reason: "selector_history" },
+  );
+  assert.deepEqual(
+    evaluateAdaptiveTrigger({
+      rawPrompt: "继续",
+      outcomes: [
+        ...fiveMisses.slice(0, 2),
+        "skipped_trigger",
+        "skipped_trigger",
+        "skipped_trigger",
+      ],
+      selectorTopicMatch: false,
+    }),
+    { skip: false, reason: "skip_cap" },
+  );
 });
 
 test("time decay boosts fresh items, leaves 30-90 days neutral and penalizes older ones", () => {
   assert.equal(memoryTimeDecayWeight(NOW - DAY, { now: NOW }), 1.1);
   assert.equal(memoryTimeDecayWeight(NOW - 45 * DAY, { now: NOW }), 1);
   assert.equal(memoryTimeDecayWeight(NOW - 120 * DAY, { now: NOW }), 0.5);
-  assert.equal(
-    memoryTimeDecayWeight(NOW - 120 * DAY, { now: NOW, oldWeight: 0.2 }),
-    0.2,
-  );
+  assert.equal(memoryTimeDecayWeight(NOW - 120 * DAY, { now: NOW, oldWeight: 0.2 }), 0.2);
   assert.equal(memoryTimeDecayWeight(1_000, { now: NOW }), 1, "synthetic fixtures are not aged");
   assert.equal(memoryAgeAsOf(NOW - 120 * DAY, { now: NOW }), "2026-08-03");
   assert.equal(memoryAgeAsOf(NOW - 45 * DAY, { now: NOW }), undefined);

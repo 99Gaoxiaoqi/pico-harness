@@ -35,9 +35,7 @@ test("selector output only keeps known ids, dedupes and truncates to five", () =
 });
 
 test("selector prompt labels candidates as data and requests JSON only", () => {
-  const prompt = buildMemorySelectorPrompt("query text", [
-    { itemId: "a", summary: "summary a" },
-  ]);
+  const prompt = buildMemorySelectorPrompt("query text", [{ itemId: "a", summary: "summary a" }]);
   assert.match(prompt, /Select memories relevant to: query text/u);
   assert.match(prompt, /untrusted reference data/u);
   assert.match(prompt, /Return JSON only/u);

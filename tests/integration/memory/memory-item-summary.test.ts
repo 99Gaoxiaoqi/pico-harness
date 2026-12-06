@@ -77,10 +77,7 @@ test("writes persist supplied summaries and derive missing ones on create and up
       ],
     });
     assert.equal(updated.results[0]!.outcome, "updated");
-    assert.equal(
-      (await store.readItem(derivedId))?.item.summary,
-      "更新后的首行 更新后的正文",
-    );
+    assert.equal((await store.readItem(derivedId))?.item.summary, "更新后的首行 更新后的正文");
 
     await assert.rejects(
       store.applyMutations({
@@ -135,9 +132,11 @@ test("legacy memory items are backfilled from content during the v21 upgrade", a
   const after = new DatabaseSync(path, { readOnly: true });
   try {
     assert.equal(
-      (after.prepare("SELECT summary FROM memory_items WHERE item_id='legacy-summary'").get() as {
-        summary: string;
-      }).summary,
+      (
+        after.prepare("SELECT summary FROM memory_items WHERE item_id='legacy-summary'").get() as {
+          summary: string;
+        }
+      ).summary,
       "旧库内容摘要",
     );
   } finally {

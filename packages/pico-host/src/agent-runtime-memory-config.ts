@@ -72,9 +72,7 @@ export async function resolveAgentRuntimeMemoryConfig(
       memoryRecallShadow:
         dependencies.memoryRecallShadow ?? defaults?.memory?.recallShadow ?? false,
       memoryRecallTriggerPolicy:
-        dependencies.memoryRecallTriggerPolicy ??
-        defaults?.memory?.recallTriggerPolicy ??
-        "always",
+        dependencies.memoryRecallTriggerPolicy ?? defaults?.memory?.recallTriggerPolicy ?? "always",
       memoryRecallTriggerNoHits:
         dependencies.memoryRecallTriggerNoHits ?? defaults?.memory?.recallTriggerNoHits ?? 5,
       memoryRecallTriggerMaxSkips:

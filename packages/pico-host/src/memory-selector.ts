@@ -27,9 +27,7 @@ export interface MemorySelectorSelection {
 }
 
 /** One bounded LLM call; the runtime never calls the model directly. */
-export async function selectMemories(
-  input: MemorySelectorInput,
-): Promise<MemorySelectorSelection> {
+export async function selectMemories(input: MemorySelectorInput): Promise<MemorySelectorSelection> {
   const startedAt = performance.now();
   if (!input.candidates.length) return { selected: [], elapsedMs: 0 };
   const allowed = new Set(input.candidates.map(({ itemId }) => itemId));
@@ -43,11 +41,7 @@ export async function selectMemories(
     raw = await raceWithDeadlineReject(
       input.model.call({
         stage: "canonicalize",
-        prompt: buildMemorySelectorPrompt(
-          input.query,
-          input.candidates,
-          maxSelected,
-        ),
+        prompt: buildMemorySelectorPrompt(input.query, input.candidates, maxSelected),
         signal: controller.signal,
         maxOutputTokens: MEMORY_SELECTOR_MAX_OUTPUT_TOKENS,
       }),

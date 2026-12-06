@@ -105,10 +105,8 @@ test("desktop atomic memory exposes Item edits, archive/restore, delete, preview
     );
     assert.equal(paged.items[0]?.summary, "Prefer concise answers.");
     assert.equal(
-      parseRuntimeResult(
-        "memory.get",
-        await service.get(workspacePath, restored.itemId),
-      ).item.summary,
+      parseRuntimeResult("memory.get", await service.get(workspacePath, restored.itemId)).item
+        .summary,
       "Prefer concise answers.",
     );
     const preview = parseRuntimeResult(

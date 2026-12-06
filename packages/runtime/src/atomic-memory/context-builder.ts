@@ -530,21 +530,21 @@ export class AtomicMemoryContextBuilder {
     let candidateCount = candidates.length;
     if (options.selection) {
       const selection = options.selection;
-      const byId = new Map(candidates.map((candidate) => [candidate.record.item.itemId, candidate]));
+      const byId = new Map(
+        candidates.map((candidate) => [candidate.record.item.itemId, candidate]),
+      );
       const pool: Candidate[] =
         selection.candidates === "all"
           ? [
               ...new Map(
-                residents
-                  .filter(visible)
-                  .map((record) => [
-                    record.item.itemId,
-                    byId.get(record.item.itemId) ?? {
-                      record,
-                      score: 0,
-                      match: "content" as const,
-                    },
-                  ]),
+                residents.filter(visible).map((record) => [
+                  record.item.itemId,
+                  byId.get(record.item.itemId) ?? {
+                    record,
+                    score: 0,
+                    match: "content" as const,
+                  },
+                ]),
               ).values(),
             ].sort((left, right) => compareRecent(left.record, right.record))
           : candidates;

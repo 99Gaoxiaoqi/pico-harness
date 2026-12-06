@@ -107,7 +107,10 @@ test("automatic recall redacts credentials before the reference block reaches th
       },
     }),
   );
-  const injected = requests.flat().map((message) => message.content).join("\n");
+  const injected = requests
+    .flat()
+    .map((message) => message.content)
+    .join("\n");
   assert.match(injected, /DeployAnchor/u);
   assert.match(injected, /\[REDACTED\]/u);
   assert.ok(!injected.includes(SECRET));
@@ -138,7 +141,10 @@ test("automatic recall denies credential-shaped prompts before querying the inde
       },
     }),
   );
-  const injected = requests.flat().map((message) => message.content).join("\n");
+  const injected = requests
+    .flat()
+    .map((message) => message.content)
+    .join("\n");
   assert.ok(!injected.includes("<atomic-memory-reference"));
   const automatic = (await f.recallEvents()).find((trace) => trace.mode === "automatic")!;
   assert.equal(automatic.outcome, "admission_denied");
@@ -165,7 +171,13 @@ test("attachment descriptors do not make an ordinary prompt credential-shaped", 
       },
     }),
   );
-  assert.match(requests.flat().map((message) => message.content).join("\n"), /DeployAnchor/u);
+  assert.match(
+    requests
+      .flat()
+      .map((message) => message.content)
+      .join("\n"),
+    /DeployAnchor/u,
+  );
   const automatic = (await f.recallEvents()).find((trace) => trace.mode === "automatic")!;
   assert.equal(automatic.outcome, "selected");
 });
@@ -236,7 +248,10 @@ test("automatic recall with no hits injects no reference block and records no_hi
       },
     }),
   );
-  const injected = requests.flat().map((message) => message.content).join("\n");
+  const injected = requests
+    .flat()
+    .map((message) => message.content)
+    .join("\n");
   assert.ok(!injected.includes("<atomic-memory-reference"));
   assert.ok(!injected.includes("No matching active memory"));
   const automatic = (await f.recallEvents()).find((trace) => trace.mode === "automatic")!;
@@ -267,9 +282,7 @@ test("three consecutive no_hits skip the next two turns and a later selection re
           const record = await f.store.readItem(itemId);
           await f.store.applyMutations({
             operationId: "archive-frequencies",
-            mutations: [
-              { type: "archive", itemId, expectedVersion: record!.item.version },
-            ],
+            mutations: [{ type: "archive", itemId, expectedVersion: record!.item.version }],
           });
         }
         if (calls >= 10) return { role: "assistant", content: "Done." };
