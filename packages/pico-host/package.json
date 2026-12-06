@@ -31,6 +31,10 @@
       "types": "./dist/memory-trigger-tools.d.ts",
       "import": "./dist/memory-trigger-tools.js"
     },
+    "./memory-redaction": {
+      "types": "./dist/memory-redaction.d.ts",
+      "import": "./dist/memory-redaction.js"
+    },
     "./session-permissions": {
       "types": "./dist/session-permissions.d.ts",
       "import": "./dist/session-permissions.js"

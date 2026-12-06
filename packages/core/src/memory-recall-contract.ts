@@ -23,6 +23,7 @@ export interface MemoryRecallTrace {
     | "budget_exhausted"
     | "disabled"
     | "admission_denied"
+    | "skipped_frequency"
     | "error"
     | "limited";
   readonly stages: {
@@ -188,6 +189,7 @@ export function isMemoryRecallTrace(v: unknown): v is MemoryRecallTrace {
       "budget_exhausted",
       "disabled",
       "admission_denied",
+      "skipped_frequency",
       "error",
       "limited",
     ].includes(v["outcome"] as string) &&

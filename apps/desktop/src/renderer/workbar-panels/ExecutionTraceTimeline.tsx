@@ -715,6 +715,7 @@ function MemoryRecallDetail({ memory }: { memory: NonNullable<RuntimeExecutionSt
     budget_exhausted: "预算耗尽",
     disabled: "已禁用",
     admission_denied: "准入拒绝",
+    skipped_frequency: "降频跳过",
     error: "构建失败",
   };
   const states = {
