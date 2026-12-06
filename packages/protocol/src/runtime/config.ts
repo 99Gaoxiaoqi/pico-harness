@@ -107,7 +107,10 @@ export type RuntimeUserDefaults = JsonObject & {
   readonly permissionMode?: RuntimePermissionMode;
   readonly thinkingEffort?: string;
   readonly webSearch?: { readonly enabled: boolean; readonly source: "model" | "external" };
-  readonly memory?: { readonly recallMode?: "lexical" | "selector" | "hybrid" };
+  readonly memory?: {
+    readonly recallMode?: "lexical" | "selector" | "hybrid";
+    readonly recallShadow?: boolean;
+  };
 };
 
 export type RuntimeUserConfig = JsonObject & {
@@ -183,7 +186,10 @@ export const runtimeUserDefaultsParam: RuntimeParamRule = (value, path) => {
           value,
           path,
           {},
-          { recallMode: oneOfParam(["lexical", "selector", "hybrid"]) },
+          {
+            recallMode: oneOfParam(["lexical", "selector", "hybrid"]),
+            recallShadow: booleanParam,
+          },
         ),
     },
   );
@@ -277,7 +283,10 @@ const runtimeUserDefaultsResult = exactResultShape(
     }),
     memory: exactResultShape(
       {},
-      { recallMode: resultOneOf(["lexical", "selector", "hybrid"]) },
+      {
+        recallMode: resultOneOf(["lexical", "selector", "hybrid"]),
+        recallShadow: resultBoolean,
+      },
     ),
   },
 );

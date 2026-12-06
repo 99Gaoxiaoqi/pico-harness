@@ -26,6 +26,8 @@ export const ATOMIC_MEMORY_CONTEXT_LIMITS = {
 } as const;
 const SEARCH_LIMIT = 100;
 const RESIDENT_WINDOW = 500;
+const SELECTION_CANDIDATE_MAX = 500;
+const SELECTOR_MAX_SELECTED = 5;
 // Persisted by the Host reference-note helper; keep the layers independent.
 const REFERENCE_NOTE_LABEL = "用户要求保留的助手笔记（未经独立核实）";
 const HEADER = `<atomic-memory-reference trust="low" truncated="false">
@@ -58,6 +60,24 @@ export interface AtomicMemoryRecallDiagnostic {
   readonly match: RecallMatch;
 }
 
+/** Digest-only view handed to an injected selector; never includes full memory bodies. */
+export interface AtomicMemorySelectionCandidate {
+  readonly itemId: string;
+  readonly summary: string;
+  readonly sourceType?: "execution-validated" | "reviewed-reference";
+  readonly modified: number;
+}
+
+export interface AtomicMemorySelectionOptions {
+  /** lexical reuses the existing four-stage ranking; all scans active workspace/global memory. */
+  readonly candidates: "lexical" | "all";
+  readonly limit: number;
+  /** Undefined or an empty array means fall back to the lexical result. */
+  readonly select: (
+    candidates: readonly AtomicMemorySelectionCandidate[],
+  ) => Promise<readonly string[] | undefined>;
+}
+
 export interface AtomicMemoryContextOptions {
   /** Host task exclusion/permission check for current experience sources before selection. */
   readonly experienceAllowed?: (record: MemoryItemRecord) => Promise<boolean>;
@@ -78,6 +98,10 @@ export interface AtomicMemoryContextOptions {
   readonly mode?: "automatic" | "search";
   readonly maxItems?: number;
   readonly maxTokens?: number;
+  /** Wave 3 selector injection; runtime never calls a model itself. */
+  readonly selection?: AtomicMemorySelectionOptions;
+  /** Session-surfaced ids that must not be injected again. */
+  readonly excludeItemIds?: ReadonlySet<string>;
   /**
    * Host-owned content redaction. Applied before scoring, selection and rendering so
    * credential-shaped text cannot reach the model, the block hash or the trace.
@@ -94,6 +118,14 @@ export interface AtomicMemoryContextResult {
   readonly diagnostics: readonly AtomicMemoryRecallDiagnostic[];
   readonly tokenCount: number;
   readonly truncated: boolean;
+  readonly selector?: {
+    readonly attempted: true;
+    readonly used: boolean;
+    readonly fallback: boolean;
+    readonly selected: readonly string[];
+    /** Estimated tokens of the redacted summaries selected by the model. */
+    readonly tokenEstimate: number;
+  };
   readonly trace?: MemoryRecallTrace;
   readonly traceUnavailable?: true;
 }
@@ -159,6 +191,7 @@ export class AtomicMemoryContextBuilder {
     const traceSelected: MemoryRecallSelectedItem[] = [];
     const traceDiagnostics: MemoryRecallDiagnostic[] = [];
     let traceUnavailable = false;
+    let selector: AtomicMemoryContextResult["selector"];
     const finish = (
       result: AtomicMemoryContextResult,
       outcome: MemoryRecallTrace["outcome"],
@@ -170,20 +203,22 @@ export class AtomicMemoryContextBuilder {
         candidates: 0,
       },
     ): AtomicMemoryContextResult => {
-      if (!options.trace) return result;
-      if (traceUnavailable) return { ...result, traceUnavailable: true };
+      const withSelector = selector ? { ...result, selector } : result;
+      if (!options.trace) return withSelector;
+      if (traceUnavailable) return { ...withSelector, traceUnavailable: true };
       try {
         const counts = { selected: 0, duplicate: 0, budget: 0, item_limit: 0 };
         for (const diagnostic of result.diagnostics) counts[diagnostic.reason]++;
+        const selectorUsed = selector?.used === true;
         return {
-          ...result,
+          ...withSelector,
           trace: createMemoryRecallTrace({
-            mode: search ? "search" : "automatic",
+            mode: selectorUsed ? "selector" : search ? "search" : "automatic",
             workspaceKey: this.workspaceKey,
             settingsVersion: settings.version,
             ...(query !== undefined ? { query } : {}),
             ...(options.trace.queryRef ? { queryRef: options.trace.queryRef } : {}),
-            outcome,
+            outcome: selector && !selector.used ? "fallback" : outcome,
             block: result.block,
             stages,
             budget: {
@@ -201,7 +236,7 @@ export class AtomicMemoryContextBuilder {
           }),
         };
       } catch {
-        return { ...result, traceUnavailable: true };
+        return { ...withSelector, traceUnavailable: true };
       }
     };
     if (!settings.enabled || !settings.recallEnabled) return finish(emptyResult(), "disabled");
@@ -222,6 +257,7 @@ export class AtomicMemoryContextBuilder {
             maxTokens,
             options.executionTargets ?? [],
             options.reviewedExperiences ?? [],
+            options.selection?.candidates ?? null,
           ]);
     const cacheKey =
       candidateKey && candidateKey.length <= CANDIDATE_CACHE_KEY_CODE_UNITS
@@ -263,6 +299,7 @@ export class AtomicMemoryContextBuilder {
             })
           : [],
         !search ||
+        options.selection?.candidates === "all" ||
         signals.cjkBigrams.length >= 2 ||
         !!options.executionTargets?.length ||
         !!options.reviewedExperiences?.length
@@ -346,6 +383,7 @@ export class AtomicMemoryContextBuilder {
       );
     }
     const visible = (record: MemoryItemRecord): boolean =>
+      !options.excludeItemIds?.has(record.item.itemId) &&
       !record.executionEvidence &&
       !excludedExperienceItems.has(record.item.itemId) &&
       (!record.taskExperience || record.sourceType === "reviewed-reference") &&
@@ -436,14 +474,81 @@ export class AtomicMemoryContextBuilder {
         .sort(compareRecent)[0];
       if (preference) candidates.push({ record: preference, score: 0, match: "preference" });
     }
+    let ranked: Candidate[] = candidates;
+    let candidateCount = candidates.length;
+    if (options.selection) {
+      const selection = options.selection;
+      const byId = new Map(candidates.map((candidate) => [candidate.record.item.itemId, candidate]));
+      const pool: Candidate[] =
+        selection.candidates === "all"
+          ? [
+              ...new Map(
+                residents
+                  .filter(visible)
+                  .map((record) => [
+                    record.item.itemId,
+                    byId.get(record.item.itemId) ?? {
+                      record,
+                      score: 0,
+                      match: "content" as const,
+                    },
+                  ]),
+              ).values(),
+            ].sort((left, right) => compareRecent(left.record, right.record))
+          : candidates;
+      candidateCount = pool.length;
+      const limit = Number.isSafeInteger(selection.limit)
+        ? Math.min(SELECTION_CANDIDATE_MAX, Math.max(1, selection.limit))
+        : SELECTION_CANDIDATE_MAX;
+      const top = pool.slice(0, limit);
+      let chosenIds: readonly string[] | undefined;
+      let failed = false;
+      try {
+        chosenIds = await selection.select(
+          top.map(({ record }) => ({
+            itemId: record.item.itemId,
+            summary: redact(record.item.summary),
+            ...(record.sourceType ? { sourceType: record.sourceType } : {}),
+            modified: record.item.updatedAt,
+          })),
+        );
+      } catch {
+        failed = true;
+      }
+      const allowed = new Set(top.map(({ record }) => record.item.itemId));
+      const chosen = [...new Set(chosenIds ?? [])]
+        .filter((itemId) => allowed.has(itemId))
+        .slice(0, SELECTOR_MAX_SELECTED);
+      const used = !failed && chosen.length > 0;
+      const order = new Map(chosen.map((itemId, index) => [itemId, index]));
+      const chosenCandidates = top
+        .filter(({ record }) => order.has(record.item.itemId))
+        .sort(
+          (left, right) =>
+            order.get(left.record.item.itemId)! - order.get(right.record.item.itemId)!,
+        );
+      selector = {
+        attempted: true,
+        used,
+        fallback: !used,
+        selected: used ? chosen : [],
+        tokenEstimate: used
+          ? countTokens(
+              chosenCandidates.map(({ record }) => redact(record.item.summary)).join("\n"),
+            )
+          : 0,
+      };
+      if (used) ranked = chosenCandidates;
+    }
     const stages = {
       exact: exact.filter(visible).length,
       prefix: prefix.filter(visible).length,
       content: content.filter(visible).length,
       compound: compoundMatches.filter(visible).length,
-      candidates: candidates.length,
+      candidates: candidateCount,
     };
-    if (!candidates.length) return finish(emptyResult(), "no_hits", stages);
+    if (!ranked.length)
+      return finish(emptyResult(), selector && !selector.used ? "fallback" : "no_hits", stages);
 
     await primeTokenizer();
     const selected: MemoryItemRecord[] = [];
@@ -454,7 +559,7 @@ export class AtomicMemoryContextBuilder {
     let truncated = false;
     let executionSelected = 0;
     const maxExperiences = search ? 3 : 1;
-    for (const [index, { record, match, score }] of candidates.entries()) {
+    for (const [index, { record, match, score }] of ranked.entries()) {
       const note = referenceNote(record);
       const body = contentBody(record);
       const fullContent = redact(record.item.content);

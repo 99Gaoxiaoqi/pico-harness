@@ -86,6 +86,8 @@ export interface MemoryModelRequest {
   readonly sourceMessages?: readonly Message[];
   readonly sourceTools?: readonly ToolDefinition[];
   readonly signal?: AbortSignal;
+  /** Small bounded auxiliaries such as the recall selector cap their output. */
+  readonly maxOutputTokens?: number;
   readonly trigger?: MemoryExtractionSnapshot["trigger"];
   readonly operationId?: string;
 }

@@ -81,6 +81,7 @@
     "pretest:compaction-e2e": "npm run check:storage && npm run build:packages",
     "test:compaction-e2e": "node --import tsx --import @pico/cli/tui/preload-env --test --test-concurrency=1 tests/e2e/compaction-quality.real-llm.test.ts tests/e2e/compaction-auto-trigger.real-llm.test.ts",
     "check:storage": "node --import tsx scripts/check-storage-capability.mjs",
+    "mem:shadow-report": "node scripts/memory-shadow-report.mjs",
     "check:architecture": "node scripts/check-architecture-boundaries.mjs",
     "check:renderer-styles": "node scripts/check-renderer-styles.mjs",
     "check:freshness": "node scripts/check-generated-freshness.mjs",
