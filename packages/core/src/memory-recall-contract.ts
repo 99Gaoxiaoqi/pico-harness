@@ -23,10 +23,10 @@ export interface MemoryRecallTrace {
     | "budget_exhausted"
     | "disabled"
     | "admission_denied"
+    | "skipped_frequency"
     | "error"
     | "limited"
-    | "fallback"
-    | "skipped_frequency";
+    | "fallback";
   readonly stages: {
     readonly exact: number;
     readonly prefix: number;
@@ -125,19 +125,16 @@ const WAVE2_RECALL_MODES: readonly string[] = [
   "selector",
   "selector_shadow",
 ];
-const BASE_RECALL_OUTCOMES: readonly string[] = [
+const RECALL_OUTCOMES: readonly string[] = [
   "selected",
   "no_hits",
   "budget_exhausted",
   "disabled",
   "admission_denied",
+  "skipped_frequency",
+  "fallback",
   "error",
   "limited",
-];
-const WAVE2_RECALL_OUTCOMES: readonly string[] = [
-  ...BASE_RECALL_OUTCOMES,
-  "fallback",
-  "skipped_frequency",
 ];
 export function isMemoryRecallTrace(v: unknown): v is MemoryRecallTrace {
   if (
@@ -174,7 +171,6 @@ export function isMemoryRecallTrace(v: unknown): v is MemoryRecallTrace {
     ref = v["queryRef"];
   const version = v["version"];
   const modes = version === 3 ? WAVE2_RECALL_MODES : BASE_RECALL_MODES;
-  const outcomes = version === 3 ? WAVE2_RECALL_OUTCOMES : BASE_RECALL_OUTCOMES;
   return (
     (version === 1
       ? v["recordType"] !== "case" && v["caseSelected"] === undefined && v["limited"] === undefined
@@ -211,7 +207,7 @@ export function isMemoryRecallTrace(v: unknown): v is MemoryRecallTrace {
         (ref["anchorEventId"] === undefined || text(ref["anchorEventId"])) &&
         (ref["eventId"] === undefined || text(ref["eventId"])) &&
         (ref["toolCallId"] === undefined || text(ref["toolCallId"])))) &&
-    outcomes.includes(v["outcome"] as string) &&
+    RECALL_OUTCOMES.includes(v["outcome"] as string) &&
     record(stages) &&
     keys(stages, ["exact", "prefix", "content", "compound", "candidates"]) &&
     ["exact", "prefix", "content", "compound", "candidates"].every((k) => integer(stages[k])) &&

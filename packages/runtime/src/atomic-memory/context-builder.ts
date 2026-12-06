@@ -78,6 +78,11 @@ export interface AtomicMemoryContextOptions {
   readonly mode?: "automatic" | "search";
   readonly maxItems?: number;
   readonly maxTokens?: number;
+  /**
+   * Host-owned content redaction. Applied before scoring, selection and rendering so
+   * credential-shaped text cannot reach the model, the block hash or the trace.
+   */
+  readonly contentRedactor?: (text: string) => string;
   /** Host-owned provenance. Preview omits this and remains a read-only projection. */
   readonly trace?: { readonly queryRef?: MemoryRecallTrace["queryRef"] };
 }
@@ -148,6 +153,9 @@ export class AtomicMemoryContextBuilder {
     const maxTokens = boundedLimit(options.maxTokens, search ? SEARCH_MAX_TOKENS : AUTO_MAX_TOKENS);
     const traceStartedAt = options.trace ? performance.now() : 0;
     const settings = await this.store.readSettings(this.workspaceKey);
+    const redact = options.contentRedactor ?? ((text: string) => text);
+    const contentBody = (record: MemoryItemRecord): string =>
+      redact(referenceNote(record)?.body ?? record.item.content);
     const traceSelected: MemoryRecallSelectedItem[] = [];
     const traceDiagnostics: MemoryRecallDiagnostic[] = [];
     let traceUnavailable = false;
@@ -382,15 +390,12 @@ export class AtomicMemoryContextBuilder {
     const candidates: Candidate[] = [...unique.values()]
       .map((record) => {
         const keyScore = relevanceScore(record, signals);
-        const contentScore = scoreMemoryContent(
-          referenceNote(record)?.body ?? record.item.content,
-          signals,
-        );
+        const contentScore = scoreMemoryContent(contentBody(record), signals);
         const aliasScore = Math.min(
           0.25,
           Math.max(
             relevanceScore(record, aliases),
-            scoreMemoryContent(referenceNote(record)?.body ?? record.item.content, aliases),
+            scoreMemoryContent(contentBody(record), aliases),
           ) / 100,
         );
         return {
@@ -451,6 +456,8 @@ export class AtomicMemoryContextBuilder {
     const maxExperiences = search ? 3 : 1;
     for (const [index, { record, match, score }] of candidates.entries()) {
       const note = referenceNote(record);
+      const body = contentBody(record);
+      const fullContent = redact(record.item.content);
       const source =
         record.sourceType === "execution-validated"
           ? "execution-validated"
@@ -493,12 +500,11 @@ export class AtomicMemoryContextBuilder {
         continue;
       }
       const render = (start: number, end: number): RenderedReference =>
-        renderReference(record, note, source, match, start, end, search);
+        renderReference(record, note, source, match, start, end, search, body, fullContent);
       const fits = ({ line }: RenderedReference): boolean =>
         (source !== "reviewed-reference" || countTokens(line) <= AUTO_MAX_TOKENS) &&
         (!search || countTokens(line) <= SEARCH_ITEM_TOKENS) &&
         [false, true].every((cut) => countTokens(formatBlock([...lines, line], cut)) <= maxTokens);
-      const body = note?.body ?? record.item.content;
       const requiredPrefixLength =
         source === "reviewed-reference"
           ? options.reviewedExperiences?.find(
@@ -701,14 +707,16 @@ function renderReference(
   start: number,
   end: number,
   search: boolean,
+  body: string,
+  fullContent: string,
 ): RenderedReference {
   const { item } = record;
-  const points = Array.from(note?.body ?? item.content);
+  const points = Array.from(body);
   const excerpt = start > 0 || end < points.length;
   const offset = note ? Array.from(note.label).length : 0;
   const reference: AtomicMemoryReference = {
     itemId: item.itemId,
-    content: note && !excerpt ? item.content : points.slice(start, end).join(""),
+    content: note && !excerpt ? fullContent : points.slice(start, end).join(""),
     source,
     ...(source === "reviewed-reference"
       ? {
@@ -720,7 +728,7 @@ function renderReference(
     range: {
       start: note && !excerpt ? 0 : offset + start,
       end: offset + end,
-      total: Array.from(item.content).length,
+      total: Array.from(fullContent).length,
     },
   };
   const display = `${note && excerpt ? note.label : ""}${start > 0 ? "…" : ""}${reference.content}${end < points.length ? "…" : ""}`;
