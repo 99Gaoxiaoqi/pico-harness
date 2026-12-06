@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { SilentReporter } from "@pico/runtime/silent-reporter";
-import type { MemoryRecallTrace, MemoryModelRequest } from "@pico/core";
+import type { MemoryRecallTrace, MemoryModelRequest, Message } from "@pico/core";
 import { AtomicMemoryLifecycle } from "@pico/runtime";
+import { FullCompactor } from "@pico/runtime/full-compactor";
 import { AtomicMemoryContextBuilder } from "@pico/runtime/atomic-memory/context-builder";
 import { executeAgentRuntime, type AgentRuntimeDependencies } from "@pico/pico-host/agent-runtime";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
@@ -238,4 +239,56 @@ test("surfaced item ids are excluded from the next selector candidate pool", asy
     excludeItemIds: new Set(first.items.map((record) => record.item.itemId)),
   });
   assert.deepEqual(second.items, []);
+});
+
+test("ephemeral recall projection never enters persisted history or compaction input", async (t) => {
+  const f = await fixture(t);
+  const prompts: string[] = [];
+  await runPrompt(f, {
+    sessionId: "compaction-hygiene",
+    prompt: "HybridAnchor please",
+    selector: async () => JSON.stringify({ selected: [f.itemIds[0]!] }),
+    prompts,
+  });
+  assert.match(memoryBlock(prompts[0] ?? ""), /<atomic-memory-reference/u);
+  const session = globalSessionManager.get("compaction-hygiene", f.workDir, {
+    picoHome: f.picoHome,
+  })!;
+  assert.ok(session);
+  assert.doesNotMatch(JSON.stringify(session.getHistory()), /atomic-memory-reference/u);
+  await session.commitMessages({ role: "assistant", content: "filler one" });
+  await session.commitMessages({ role: "assistant", content: "filler two" });
+  const compactionPrompts: Message[][] = [];
+  const summary = `## Goal
+保留当前任务。
+## Progress
+### Done
+已读取若干无关中继消息。${"细节。".repeat(300)}
+## Key Decisions
+保持当前任务。
+## Constraints
+当前任务仍需核对。
+## Next Steps
+1. 继续当前任务。
+## Critical Context
+无。
+## Evidence
+(none)`;
+  const compactor = new FullCompactor({
+    maxAttempts: 1,
+    provider: {
+      async generate(messages) {
+        compactionPrompts.push(structuredClone(messages));
+        return { role: "assistant", content: summary };
+      },
+    },
+  });
+  await compactor.preview(
+    { id: session.id },
+    session.getHistory(),
+    { trigger: "manual", inputBudgetTokens: 16000 },
+  );
+  assert.ok(compactionPrompts.length > 0);
+  assert.doesNotMatch(JSON.stringify(compactionPrompts), /atomic-memory-reference/u);
+  assert.doesNotMatch(JSON.stringify(session.getHistory()), /atomic-memory-reference/u);
 });

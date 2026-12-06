@@ -5,10 +5,25 @@ import type { SqliteRuntimeEventStore } from "@pico/storage/sqlite/sqlite-runtim
 import { validateCanonicalTaskExperienceSource } from "./task-experience-runtime.js";
 
 export const DEFAULT_MEMORY_RECALL_MODE: MemoryRecallMode = "lexical";
+export const DEFAULT_MEMORY_SHORT_QUERY_CODE_POINTS = 12;
 
 /** Config read point. Wave 2 selector behavior is not wired in this phase. */
 export function resolveMemoryRecallMode(value: MemoryRecallMode | undefined): MemoryRecallMode {
   return value ?? DEFAULT_MEMORY_RECALL_MODE;
+}
+
+/** Adaptive trigger hint: continuation phrases never carry a new memory topic. */
+export function isMemoryContinuationQuery(text: string): boolean {
+  return continuation(text);
+}
+
+/** Adaptive trigger hint: short utterances rarely justify another recall query. */
+export function isShortMemoryQuery(
+  text: string,
+  maxCodePoints = DEFAULT_MEMORY_SHORT_QUERY_CODE_POINTS,
+): boolean {
+  const request = requestText(text);
+  return request.length > 0 && Array.from(request).length <= maxCodePoints;
 }
 
 const CONTINUATIONS = new Set([

@@ -16,6 +16,9 @@ import type {
 export const MEMORY_RECALL_MODES = ["lexical", "selector", "hybrid"] as const;
 export type MemoryRecallMode = (typeof MEMORY_RECALL_MODES)[number];
 
+export const MEMORY_RECALL_TRIGGER_POLICIES = ["always", "adaptive"] as const;
+export type MemoryRecallTriggerPolicy = (typeof MEMORY_RECALL_TRIGGER_POLICIES)[number];
+
 /** Host identity, never an LLM-selected session identifier. */
 export function memorySessionKey(workspaceKey: string, sessionId: string): string {
   return JSON.stringify([workspaceKey, sessionId]);

@@ -28,6 +28,56 @@ const SEARCH_LIMIT = 100;
 const RESIDENT_WINDOW = 500;
 const SELECTION_CANDIDATE_MAX = 500;
 const SELECTOR_MAX_SELECTED = 5;
+const DAY_MS = 24 * 60 * 60 * 1_000;
+/** Fixtures may use synthetic small timestamps; only real epoch times carry age. */
+const PLAUSIBLE_EPOCH_MS = Date.UTC(2020, 0, 1);
+
+export const MEMORY_TIME_DECAY_DEFAULTS = {
+  staleAfterMs: 30 * DAY_MS,
+  oldAfterMs: 90 * DAY_MS,
+  oldWeight: 0.5,
+  freshBoost: 0.1,
+} as const;
+
+export interface AtomicMemoryTimeDecay {
+  readonly now?: number;
+  readonly staleAfterMs?: number;
+  readonly oldAfterMs?: number;
+  /** Multiplier for Items older than oldAfterMs. */
+  readonly oldWeight?: number;
+  /** Additive boost for Items fresher than staleAfterMs. */
+  readonly freshBoost?: number;
+}
+
+/** Zep-style recency: fresh memories get a small boost, stale ones a bounded penalty. */
+export function memoryTimeDecayWeight(
+  modified: number,
+  options: AtomicMemoryTimeDecay = {},
+): number {
+  const now = options.now ?? Date.now();
+  const staleAfterMs = options.staleAfterMs ?? MEMORY_TIME_DECAY_DEFAULTS.staleAfterMs;
+  const oldAfterMs = options.oldAfterMs ?? MEMORY_TIME_DECAY_DEFAULTS.oldAfterMs;
+  const oldWeight = options.oldWeight ?? MEMORY_TIME_DECAY_DEFAULTS.oldWeight;
+  const freshBoost = options.freshBoost ?? MEMORY_TIME_DECAY_DEFAULTS.freshBoost;
+  if (!Number.isFinite(modified) || modified < PLAUSIBLE_EPOCH_MS) return 1;
+  const age = Math.max(0, now - modified);
+  if (age <= staleAfterMs) return 1 + Math.max(0, freshBoost);
+  if (age <= oldAfterMs) return 1;
+  return Math.min(1, Math.max(0, oldWeight));
+}
+
+/** ISO calendar date for memories older than the staleness horizon, else undefined. */
+export function memoryAgeAsOf(
+  modified: number,
+  options: AtomicMemoryTimeDecay = {},
+): string | undefined {
+  const now = options.now ?? Date.now();
+  const oldAfterMs = options.oldAfterMs ?? MEMORY_TIME_DECAY_DEFAULTS.oldAfterMs;
+  if (!Number.isFinite(modified) || modified < PLAUSIBLE_EPOCH_MS) return undefined;
+  if (Math.max(0, now - modified) <= oldAfterMs) return undefined;
+  return new Date(modified).toISOString().slice(0, 10);
+}
+
 // Persisted by the Host reference-note helper; keep the layers independent.
 const REFERENCE_NOTE_LABEL = "用户要求保留的助手笔记（未经独立核实）";
 const HEADER = `<atomic-memory-reference trust="low" truncated="false">
@@ -102,6 +152,8 @@ export interface AtomicMemoryContextOptions {
   readonly selection?: AtomicMemorySelectionOptions;
   /** Session-surfaced ids that must not be injected again. */
   readonly excludeItemIds?: ReadonlySet<string>;
+  /** Lexical ranking and rendered `as of` annotations. */
+  readonly timeDecay?: AtomicMemoryTimeDecay;
   /**
    * Host-owned content redaction. Applied before scoring, selection and rendering so
    * credential-shaped text cannot reach the model, the block hash or the trace.
@@ -436,25 +488,25 @@ export class AtomicMemoryContextBuilder {
             scoreMemoryContent(contentBody(record), aliases),
           ) / 100,
         );
+        const baseScore =
+          record.sourceType === "reviewed-reference"
+            ? (options.reviewedExperiences?.find(
+                (target) =>
+                  target.candidateId === record.taskExperience!.candidateId &&
+                  target.contentVersion === record.taskExperience!.contentVersion &&
+                  target.recordRevision === record.taskExperience!.recordRevision &&
+                  (target.itemId === undefined || target.itemId === record.item.itemId) &&
+                  (target.itemVersion === undefined || target.itemVersion === record.item.version),
+              )?.relevanceScore ?? 0)
+            : Math.max(
+                keyScore,
+                contentScore,
+                aliasScore,
+                record.sourceType === "execution-validated" ? 1 : 0,
+              );
         return {
           record,
-          score:
-            record.sourceType === "reviewed-reference"
-              ? (options.reviewedExperiences?.find(
-                  (target) =>
-                    target.candidateId === record.taskExperience!.candidateId &&
-                    target.contentVersion === record.taskExperience!.contentVersion &&
-                    target.recordRevision === record.taskExperience!.recordRevision &&
-                    (target.itemId === undefined || target.itemId === record.item.itemId) &&
-                    (target.itemVersion === undefined ||
-                      target.itemVersion === record.item.version),
-                )?.relevanceScore ?? 0)
-              : Math.max(
-                  keyScore,
-                  contentScore,
-                  aliasScore,
-                  record.sourceType === "execution-validated" ? 1 : 0,
-                ),
+          score: baseScore * memoryTimeDecayWeight(record.item.updatedAt, options.timeDecay),
           match: keyScore > 0 ? ("key" as const) : ("content" as const),
         };
       })
@@ -605,7 +657,18 @@ export class AtomicMemoryContextBuilder {
         continue;
       }
       const render = (start: number, end: number): RenderedReference =>
-        renderReference(record, note, source, match, start, end, search, body, fullContent);
+        renderReference(
+          record,
+          note,
+          source,
+          match,
+          start,
+          end,
+          search,
+          body,
+          fullContent,
+          options.timeDecay,
+        );
       const fits = ({ line }: RenderedReference): boolean =>
         (source !== "reviewed-reference" || countTokens(line) <= AUTO_MAX_TOKENS) &&
         (!search || countTokens(line) <= SEARCH_ITEM_TOKENS) &&
@@ -814,6 +877,7 @@ function renderReference(
   search: boolean,
   body: string,
   fullContent: string,
+  timeDecay: AtomicMemoryTimeDecay | undefined,
 ): RenderedReference {
   const { item } = record;
   const points = Array.from(body);
@@ -837,6 +901,8 @@ function renderReference(
     },
   };
   const display = `${note && excerpt ? note.label : ""}${start > 0 ? "…" : ""}${reference.content}${end < points.length ? "…" : ""}`;
+  const asOf = memoryAgeAsOf(item.updatedAt, timeDecay);
+  const displayWithAge = asOf ? `${display} (as of ${asOf})` : display;
   const id = search ? ` id="${escapeXml(item.itemId)}"` : "";
   const version =
     search || source === "reviewed-reference" || source === "execution-validated"
@@ -845,7 +911,7 @@ function renderReference(
   const times = ` temporal="${item.temporalType}" observed-at="${item.observedAt}"${item.eventStartedAt === null ? "" : ` event-start="${item.eventStartedAt}"`}${item.eventEndedAt === null ? "" : ` event-end="${item.eventEndedAt}"`}`;
   const origin = source === "assistant-note" ? ' verified="false"' : "";
   const range = reference.range;
-  const line = `<memory${id}${version} kind="${escapeXml(item.kind)}" scope="${escapeXml(item.scopeType)}" statement="${escapeXml(item.statementType)}"${times} source="${source}"${origin} excerpt="${excerpt}" range="${range.start}-${range.end}/${range.total}">${reference.applicability ? `${escapeXml(reference.applicability)}\n` : ""}${escapeXml(display)}</memory>`;
+  const line = `<memory${id}${version} kind="${escapeXml(item.kind)}" scope="${escapeXml(item.scopeType)}" statement="${escapeXml(item.statementType)}"${times} source="${source}"${origin} excerpt="${excerpt}" range="${range.start}-${range.end}/${range.total}">${reference.applicability ? `${escapeXml(reference.applicability)}\n` : ""}${escapeXml(displayWithAge)}</memory>`;
   return { line, reference };
 }
 

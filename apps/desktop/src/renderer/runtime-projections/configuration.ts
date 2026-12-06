@@ -126,7 +126,12 @@ export function parseUserDefaults(value: unknown): UserDefaultsView {
     (defaults.memory.recallMode === "lexical" ||
       defaults.memory.recallMode === "selector" ||
       defaults.memory.recallMode === "hybrid" ||
-      typeof defaults.memory.recallShadow === "boolean")
+      typeof defaults.memory.recallShadow === "boolean" ||
+      defaults.memory.recallTriggerPolicy === "always" ||
+      defaults.memory.recallTriggerPolicy === "adaptive" ||
+      typeof defaults.memory.recallTriggerNoHits === "number" ||
+      typeof defaults.memory.recallTriggerMaxSkips === "number" ||
+      typeof defaults.memory.recallDecayFactor === "number")
       ? {
           memory: {
             ...(defaults.memory.recallMode === "lexical" ||
@@ -136,6 +141,19 @@ export function parseUserDefaults(value: unknown): UserDefaultsView {
               : {}),
             ...(typeof defaults.memory.recallShadow === "boolean"
               ? { recallShadow: defaults.memory.recallShadow }
+              : {}),
+            ...(defaults.memory.recallTriggerPolicy === "always" ||
+            defaults.memory.recallTriggerPolicy === "adaptive"
+              ? { recallTriggerPolicy: defaults.memory.recallTriggerPolicy }
+              : {}),
+            ...(typeof defaults.memory.recallTriggerNoHits === "number"
+              ? { recallTriggerNoHits: defaults.memory.recallTriggerNoHits }
+              : {}),
+            ...(typeof defaults.memory.recallTriggerMaxSkips === "number"
+              ? { recallTriggerMaxSkips: defaults.memory.recallTriggerMaxSkips }
+              : {}),
+            ...(typeof defaults.memory.recallDecayFactor === "number"
+              ? { recallDecayFactor: defaults.memory.recallDecayFactor }
               : {}),
           },
         }
