@@ -55,6 +55,7 @@ import { logger } from "./logger.js";
 import { selectMemories } from "./memory-selector.js";
 import { isCredentialShapedQuery, redactMemoryContent } from "./memory-redaction.js";
 import {
+  memoryRecallRequestText,
   resolveMemoryRecallMode,
   resolveMemoryRecallQuery,
 } from "./memory-recall-query.js";
@@ -995,7 +996,7 @@ export class AgentMemoryWiring {
             recallQueryRef,
             initialSettings.version,
           );
-        } else if (isCredentialShapedQuery(recallQuery.query)) {
+        } else if (isCredentialShapedQuery(memoryRecallRequestText(recallQuery.query))) {
           // Deny before touching the index: a credential-shaped query would make
           // prefix/content retrieval a character-by-character oracle.
           await this.recordRecallOutcome(

@@ -54,6 +54,10 @@ const requestText = (text: string): string =>
     .filter((line) => !/^\s*>/u.test(line))
     .join("\n")
     .trim();
+/** Credential heuristics ignore attachment descriptors; artifact ids are not secrets. */
+export function memoryRecallRequestText(text: string): string {
+  return requestText(text);
+}
 const continuation = (text: string): boolean =>
   CONTINUATIONS.has(
     requestText(text)
