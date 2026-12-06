@@ -157,7 +157,12 @@ export interface UserDefaultsView {
   readonly permissionMode?: RuntimePermissionMode | undefined;
   readonly thinkingEffort?: string | undefined;
   readonly webSearch?: WebSearchSettingsView | undefined;
+  readonly memory?: MemoryRecallSettingsView | undefined;
 }
+
+export type MemoryRecallSettingsView = {
+  readonly recallMode?: "lexical" | "selector" | "hybrid";
+};
 
 export type WebSearchSettingsView = {
   readonly enabled: boolean;

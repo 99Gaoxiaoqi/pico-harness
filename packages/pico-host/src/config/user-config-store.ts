@@ -19,6 +19,10 @@ import {
 import { renameWithTransientRetry, syncDirectory } from "@pico/storage";
 import { resolvePicoHome } from "@pico/storage/pico-paths";
 import type { ModelProviderConfig } from "../provider/model-router.js";
+import {
+  MEMORY_RECALL_MODES,
+  type MemoryRecallMode,
+} from "@pico/core/atomic-memory-runtime-contracts";
 import { parseModelProviderConfigs, parseModelRouteId } from "./pico-config.js";
 
 const USER_CONFIG_VERSION = 1 as const;
@@ -49,6 +53,7 @@ export interface PicoUserConfigDefaults {
   readonly permissionMode?: PicoPermissionMode;
   readonly thinkingEffort?: string;
   readonly webSearch?: { readonly enabled: boolean; readonly source: "model" | "external" };
+  readonly memory?: { readonly recallMode?: MemoryRecallMode };
 }
 
 export interface PicoUserConfigV1 {
@@ -595,8 +600,10 @@ function parseDefaults(value: unknown, configPath: string): PicoUserConfigDefaul
     throw configError(configPath, "defaults.thinkingEffort", "must be a non-empty string");
   }
   const webSearch = parseUserWebSearch(value["webSearch"], configPath);
+  const memory = parseUserMemory(value["memory"], configPath);
   return {
     ...(webSearch !== undefined ? { webSearch } : {}),
+    ...(memory !== undefined ? { memory } : {}),
     ...(modelRouteId !== undefined ? { modelRouteId } : {}),
     ...(collaborationMode !== undefined ? { collaborationMode } : {}),
     ...(orchestrationMode !== undefined ? { orchestrationMode } : {}),
@@ -623,6 +630,26 @@ export function parseUserWebSearch(
     );
   }
   return { enabled: value["enabled"], source: value["source"] };
+}
+
+export function parseUserMemory(
+  value: unknown,
+  configPath: string,
+): PicoUserConfigDefaults["memory"] {
+  if (value === undefined) return undefined;
+  if (
+    !isRecord(value) ||
+    Object.keys(value).some((key) => key !== "recallMode") ||
+    value["recallMode"] === undefined ||
+    !MEMORY_RECALL_MODES.includes(value["recallMode"] as MemoryRecallMode)
+  ) {
+    throw configError(
+      configPath,
+      "defaults.memory",
+      "must contain only recallMode:lexical|selector|hybrid",
+    );
+  }
+  return { recallMode: value["recallMode"] as MemoryRecallMode };
 }
 
 function emptyUserConfig(): PicoUserConfig {

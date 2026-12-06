@@ -40,6 +40,7 @@ import { createRequire } from "node:module";
 import type { DatabaseSync } from "node:sqlite";
 import {
   MemoryItemStoreConflictError,
+  deriveMemoryItemSummary,
   isMemoryItemKind,
   isMemoryItemOrigin,
   isMemoryKeyOrigin,
@@ -49,6 +50,7 @@ import {
   isMemoryStatementType,
   isMemoryTemporalType,
   normalizeLongTermMemoryContent,
+  normalizeMemoryItemSummary,
   validateMemoryTemporalBounds,
   type ApplyMemoryMutationsRequest,
   type CommitMemoryExtractionRequest,
@@ -153,6 +155,7 @@ interface MemoryListCursor {
 
 interface NormalizedMemoryWrite {
   readonly content: string;
+  readonly summary: string;
   readonly kind: MemoryItem["kind"];
   readonly statementType: MemoryItem["statementType"];
   readonly temporalType: MemoryItem["temporalType"];
@@ -182,6 +185,7 @@ interface MemoryItemRow {
   item_id: unknown;
   version: unknown;
   content: unknown;
+  summary: unknown;
   kind: unknown;
   statement_type: unknown;
   temporal_type: unknown;
@@ -2327,14 +2331,15 @@ export class SqliteMemoryItemStore implements AtomicMemoryStore {
     this.#database
       .prepare(
         `INSERT INTO memory_items(
-           item_id, version, content, kind, statement_type, temporal_type,
+           item_id, version, content, summary, kind, statement_type, temporal_type,
            scope_type, scope_key, event_started_at, event_ended_at, observed_at,
            lifecycle_state, origin, content_hash, created_at, updated_at
-         ) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`,
+         ) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`,
       )
       .run(
         itemId,
         write.content,
+        write.summary,
         write.kind,
         write.statementType,
         write.temporalType,
@@ -2382,13 +2387,14 @@ export class SqliteMemoryItemStore implements AtomicMemoryStore {
       .prepare(
         `UPDATE memory_items
          SET version = version + 1,
-             content = ?, kind = ?, statement_type = ?, temporal_type = ?,
+             content = ?, summary = ?, kind = ?, statement_type = ?, temporal_type = ?,
              scope_type = ?, scope_key = ?, event_started_at = ?, event_ended_at = ?,
              observed_at = ?, origin = ?, content_hash = ?, updated_at = ?
          WHERE item_id = ? AND version = ?`,
       )
       .run(
         mutation.item.content,
+        mutation.item.summary,
         mutation.item.kind,
         mutation.item.statementType,
         mutation.item.temporalType,
@@ -2944,10 +2950,19 @@ function validateExtractionObservedAtForCommit(
   }
 }
 
+function deriveSummary(content: string): string {
+  const derived = deriveMemoryItemSummary(content);
+  if (!derived) throw new Error("Memory Item summary cannot be derived from empty content");
+  return derived;
+}
+
 function normalizeWrite(input: MemoryItemWrite): NormalizedMemoryWrite {
   if (!input || typeof input !== "object") throw new Error("Memory Item write must be an object");
   const content = normalizeLongTermMemoryContent(input.content);
   if (!content.ok) throw new Error(content.message);
+  const summary = input.summary === undefined ? deriveSummary(content.value) : input.summary;
+  const normalizedSummary = normalizeMemoryItemSummary(summary);
+  if (!normalizedSummary.ok) throw new Error(normalizedSummary.message);
   if (!isMemoryItemKind(input.kind)) throw new Error("Invalid Memory Item kind");
   if (!isMemoryStatementType(input.statementType)) throw new Error("Invalid Memory statement type");
   if (!isMemoryTemporalType(input.temporalType)) throw new Error("Invalid Memory temporal type");
@@ -2965,6 +2980,7 @@ function normalizeWrite(input: MemoryItemWrite): NormalizedMemoryWrite {
   const observedAt = normalizeTimestamp(input.observedAt, "observedAt");
   return {
     content: content.value,
+    summary: normalizedSummary.value,
     kind: input.kind,
     statementType: input.statementType,
     temporalType: input.temporalType,
@@ -3210,6 +3226,7 @@ function recordMatchesWrite(record: MemoryItemRecord, write: NormalizedMemoryWri
 function writeFromRecord(record: MemoryItemRecord): NormalizedMemoryWrite {
   return {
     content: record.item.content,
+    summary: record.item.summary,
     kind: record.item.kind,
     statementType: record.item.statementType,
     temporalType: record.item.temporalType,
@@ -3259,6 +3276,9 @@ function decodeItem(row: MemoryItemRow): MemoryItem {
   const content = requiredNonEmptyString(row.content, "content");
   const normalizedContent = normalizeLongTermMemoryContent(content);
   if (!normalizedContent.ok || normalizedContent.value !== content) throw invalidColumn("content");
+  const summary = requiredString(row.summary, "summary");
+  const normalizedSummary = normalizeMemoryItemSummary(summary);
+  if (!normalizedSummary.ok || normalizedSummary.value !== summary) throw invalidColumn("summary");
   const scopeKey = nullableIdentifierString(row.scope_key, "scope_key");
   const eventStartedAt = nullableNonNegativeInteger(row.event_started_at, "event_started_at");
   const eventEndedAt = nullableNonNegativeInteger(row.event_ended_at, "event_ended_at");
@@ -3279,6 +3299,7 @@ function decodeItem(row: MemoryItemRow): MemoryItem {
     itemId,
     version,
     content,
+    summary,
     kind,
     statementType,
     temporalType,

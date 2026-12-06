@@ -329,7 +329,7 @@ test("case empty/error/budget/limited/write failure and cross-run duplicate tool
     outcome: "no_hits",
     budget: { maxItems: 3, maxTokens: 100, usedItems: 0, usedTokens: 0, truncated: false },
   });
-  assert.equal(legacy.version, 1);
+  assert.equal(legacy.version, 3);
   assert.equal(isMemoryRecallTrace(legacy), true);
   assert.equal(isMemoryRecallRequestFacts({ version: 1, coverage: "recorded", recalls: [] }), true);
   assert.equal(

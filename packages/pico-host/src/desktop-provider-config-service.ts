@@ -13,6 +13,7 @@ import {
 } from "./config/pico-config.js";
 import {
   parseUserConfig,
+  parseUserMemory,
   parseUserWebSearch,
   UserConfigLockTimeoutError,
   UserConfigRevisionConflictError,
@@ -1281,6 +1282,7 @@ function normalizeRuntimeUserDefaults(value: unknown): PicoUserConfigDefaults {
       "permissionMode",
       "thinkingEffort",
       "webSearch",
+      "memory",
     ],
     "defaults",
   );
@@ -1290,8 +1292,10 @@ function normalizeRuntimeUserDefaults(value: unknown): PicoUserConfigDefaults {
   const permissionMode = record["permissionMode"];
   const thinkingEffort = record["thinkingEffort"];
   let webSearch: PicoUserConfigDefaults["webSearch"];
+  let memory: PicoUserConfigDefaults["memory"];
   try {
     webSearch = parseUserWebSearch(record["webSearch"], "runtime");
+    memory = parseUserMemory(record["memory"], "runtime");
   } catch (error) {
     throw new RuntimeProtocolError(
       RUNTIME_ERROR_CODES.INVALID_PARAMS,
@@ -1345,6 +1349,7 @@ function normalizeRuntimeUserDefaults(value: unknown): PicoUserConfigDefaults {
   }
   return {
     ...(webSearch !== undefined ? { webSearch } : {}),
+    ...(memory !== undefined ? { memory } : {}),
     ...(typeof modelRouteId === "string" ? { modelRouteId: modelRouteId.trim() } : {}),
     ...(isOneOf(collaborationMode, ["agent", "plan", "research"] as const)
       ? { collaborationMode }

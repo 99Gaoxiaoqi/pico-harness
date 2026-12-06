@@ -61,6 +61,8 @@ export type MemoryMutationType = (typeof MEMORY_MUTATION_TYPES)[number];
 export type MemoryWriteOperationType = MemoryMutationType | "batch" | "delete";
 
 export const LONG_TERM_MEMORY_CONTENT_MAX_CODE_POINTS = 2_000;
+/** One-line selector-facing digest; derived from content when a writer omits it. */
+export const MEMORY_ITEM_SUMMARY_MAX_CODE_POINTS = 120;
 
 const LONG_TERM_MEMORY_CONTROL_CHARS = new RegExp(
   `[${String.fromCharCode(0x00)}-${String.fromCharCode(0x1f)}${String.fromCharCode(0x7f)}-${String.fromCharCode(0x9f)}]`,
@@ -71,11 +73,17 @@ const LONG_TERM_MEMORY_ZERO_WIDTH_CHARS = new RegExp(
   "g",
 );
 const LONG_TERM_MEMORY_SURROGATE_CHARS = /\p{Cs}/u;
+const LONG_TERM_MEMORY_VISIBLE_TEXT_REJECT = new RegExp(
+  `[${String.fromCharCode(0x00)}-${String.fromCharCode(0x1f)}${String.fromCharCode(0x7f)}-${String.fromCharCode(0x9f)}${String.fromCharCode(0x200b)}-${String.fromCharCode(0x200d)}${String.fromCharCode(0xfeff)}]`,
+  "u",
+);
 
 export interface MemoryItem {
   readonly itemId: string;
   readonly version: number;
   readonly content: string;
+  /** At most MEMORY_ITEM_SUMMARY_MAX_CODE_POINTS; never empty for a stored Item. */
+  readonly summary: string;
   readonly kind: MemoryItemKind;
   readonly statementType: MemoryStatementType;
   readonly temporalType: MemoryTemporalType;
@@ -113,6 +121,8 @@ export interface MemoryItemSource {
 /** Complete current-fact state admitted by trusted Runtime code. */
 export interface MemoryItemWrite {
   readonly content: string;
+  /** Omitted writers get the first content line truncated to the summary bound. */
+  readonly summary?: string | undefined;
   readonly kind: MemoryItemKind;
   readonly statementType: MemoryStatementType;
   readonly temporalType: MemoryTemporalType;
@@ -598,6 +608,47 @@ export function normalizeLongTermMemoryContent(
     return {
       ok: false,
       message: `Long-term Memory Item content must be ${LONG_TERM_MEMORY_CONTENT_MAX_CODE_POINTS} code points or fewer`,
+    };
+  }
+  return { ok: true, value };
+}
+
+/** First content line, deterministically truncated. Never calls a model. */
+export function deriveMemoryItemSummary(content: string): string {
+  const firstLine = (content.normalize("NFC").split(/\r?\n/u, 1)[0] ?? "")
+    .replace(LONG_TERM_MEMORY_CONTROL_CHARS, " ")
+    .replace(LONG_TERM_MEMORY_ZERO_WIDTH_CHARS, "")
+    .trim();
+  return Array.from(firstLine).slice(0, MEMORY_ITEM_SUMMARY_MAX_CODE_POINTS).join("");
+}
+
+/** Writers may supply a digest, but it must obey the same one-line visible-text bound. */
+export function normalizeMemoryItemSummary(
+  input: unknown,
+):
+  | { readonly ok: true; readonly value: string }
+  | { readonly ok: false; readonly message: string } {
+  if (typeof input !== "string") {
+    return { ok: false, message: "Memory Item summary must be a string" };
+  }
+  if (LONG_TERM_MEMORY_SURROGATE_CHARS.test(input)) {
+    return {
+      ok: false,
+      message: "Memory Item summary cannot contain unpaired surrogate code points",
+    };
+  }
+  const value = input.normalize("NFC").trim();
+  if (value === "") return { ok: false, message: "Memory Item summary cannot be empty" };
+  if (LONG_TERM_MEMORY_VISIBLE_TEXT_REJECT.test(value)) {
+    return {
+      ok: false,
+      message: "Memory Item summary cannot contain control or zero-width characters",
+    };
+  }
+  if (Array.from(value).length > MEMORY_ITEM_SUMMARY_MAX_CODE_POINTS) {
+    return {
+      ok: false,
+      message: `Memory Item summary must be ${MEMORY_ITEM_SUMMARY_MAX_CODE_POINTS} code points or fewer`,
     };
   }
   return { ok: true, value };

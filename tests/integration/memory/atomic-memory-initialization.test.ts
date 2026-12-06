@@ -19,7 +19,7 @@ const retiredTables = [
 test("opening an incompatible memory database rejects it without upgrading or clearing it", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "pico-memory-incompatible-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  for (const version of [0, 7, 8, 21]) {
+  for (const version of [0, 7, 8, 22]) {
     const path = join(root, `memory-${version}.sqlite`);
     const db = new DatabaseSync(path);
     db.exec(
@@ -32,7 +32,7 @@ test("opening an incompatible memory database rejects it without upgrading or cl
       () => new SqliteMemoryItemStore(path),
       version === 0
         ? /non-empty unversioned/
-        : /Only schemas 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19 can be upgraded automatically/,
+        : /Only schemas 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20 can be upgraded automatically/,
     );
     assert.deepEqual(await readFile(path), before);
   }
@@ -61,7 +61,7 @@ test("a real v16 memory schema upgrades while preserving facts, settings, and ex
 
   const store = new SqliteMemoryItemStore(path);
   try {
-    assert.equal(store.schemaVersion(), 20);
+    assert.equal(store.schemaVersion(), 21);
   } finally {
     store.close();
   }

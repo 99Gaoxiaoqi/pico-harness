@@ -18,6 +18,7 @@
  */
 
 import type { DatabaseSync } from "node:sqlite";
+import { deriveMemoryItemSummary } from "@pico/core/atomic-memory-contracts";
 import { MEMORY_CONTENT_INDEX_SCHEMA_SQL } from "./memory-content-index.js";
 import { EXECUTION_LEARNING_SCHEMA_SQL, TASK_EXPERIENCE_SCHEMA_SQL } from "./experience-schema.js";
 import { migrateExperienceFeedback } from "./experience-feedback-schema.js";
@@ -27,7 +28,7 @@ import {
   retireExecutionLessons,
 } from "./retire-execution-lessons.js";
 
-export const SQLITE_LONG_TERM_MEMORY_SCHEMA_VERSION = 20;
+export const SQLITE_LONG_TERM_MEMORY_SCHEMA_VERSION = 21;
 
 const MEMORY_EXTRACTION_JOB_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS memory_extraction_jobs (
@@ -240,6 +241,7 @@ CREATE TABLE memory_items (
       item_id TEXT PRIMARY KEY,
       version INTEGER NOT NULL CHECK (version >= 1),
       content TEXT NOT NULL CHECK (length(content) > 0),
+      summary TEXT NOT NULL CHECK (length(summary) <= 120),
       kind TEXT NOT NULL CHECK (
         kind IN ('preference', 'identity', 'context', 'knowledge', 'failure', 'note')
       ),
@@ -419,6 +421,7 @@ const CURRENT_SCHEMA_SHAPE = {
         "item_id",
         "version",
         "content",
+        "summary",
         "kind",
         "statement_type",
         "temporal_type",
@@ -541,6 +544,23 @@ export function initializeSqliteLongTermMemoryDatabase(db: DatabaseSync): void {
           lease_until=0, reason='retry_exhausted'
           WHERE model_calls>0 AND state IN ('pending','working')`);
       }
+      if (version > 0 && version < 21) {
+        const hasSummary = (
+          db.prepare("PRAGMA table_info(memory_items)").all() as Array<{ name?: unknown }>
+        ).some((column) => column.name === "summary");
+        if (!hasSummary) {
+          db.exec(
+            "ALTER TABLE memory_items ADD COLUMN summary TEXT NOT NULL DEFAULT '' CHECK(length(summary) <= 120)",
+          );
+        }
+        const update = db.prepare("UPDATE memory_items SET summary = ? WHERE item_id = ?");
+        for (const row of db.prepare("SELECT item_id, content FROM memory_items").all() as Array<{
+          item_id: string;
+          content: string;
+        }>) {
+          update.run(deriveMemoryItemSummary(row.content), row.item_id);
+        }
+      }
       db.exec(`PRAGMA user_version = ${SQLITE_LONG_TERM_MEMORY_SCHEMA_VERSION}`);
     }
     validateMinimumSchemaShape(db);
@@ -567,10 +587,11 @@ export function assertSupportedSqliteLongTermMemorySchemaVersion(db: DatabaseSyn
     version !== 17 &&
     version !== 18 &&
     version !== 19 &&
+    version !== 20 &&
     version !== SQLITE_LONG_TERM_MEMORY_SCHEMA_VERSION
   ) {
     throw new Error(
-      `Long-term memory SQLite schema ${version} is unsupported; expected ${SQLITE_LONG_TERM_MEMORY_SCHEMA_VERSION}. Only schemas 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19 can be upgraded automatically.`,
+      `Long-term memory SQLite schema ${version} is unsupported; expected ${SQLITE_LONG_TERM_MEMORY_SCHEMA_VERSION}. Only schemas 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20 can be upgraded automatically.`,
     );
   }
   if (
@@ -837,6 +858,7 @@ function validateMinimumSchemaShape(
         column === "model_call_budget"
       )
         continue;
+      if (schemaVersion < 21 && table.name === "memory_items" && column === "summary") continue;
       if (!columns.has(column)) {
         throw incompleteSchemaError(`table ${table.name} is missing required column ${column}`);
       }

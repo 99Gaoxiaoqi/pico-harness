@@ -73,7 +73,7 @@ export function createMemoryRecallTrace(input: {
   const totalDiagnostics = counts.duplicate + counts.budget + counts.item_limit;
   const queryRef = input.queryRef;
   const trace = {
-    version: 1 as const,
+    version: 3 as const,
     mode: input.mode,
     workspaceKey: input.workspaceKey,
     ...(input.settingsVersion !== undefined ? { settingsVersion: input.settingsVersion } : {}),

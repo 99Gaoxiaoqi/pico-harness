@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import type {
   ExperienceDiagnostic,
+  MemoryRecallMode,
   MemoryRecallTrace,
   Message,
   RuntimeMemoryExtractionBoundary,
@@ -49,7 +50,7 @@ import {
 } from "./execution-learning-worker.js";
 import { ExperienceFeedbackRuntime } from "./experience-feedback-runtime.js";
 import { logger } from "./logger.js";
-import { resolveMemoryRecallQuery } from "./memory-recall-query.js";
+import { resolveMemoryRecallMode, resolveMemoryRecallQuery } from "./memory-recall-query.js";
 import { buildMemorySearchTool, buildMemoryTriggerTools } from "./memory-trigger-tools.js";
 import { currentRuntimeRun } from "./product-runtime-run.js";
 import { readSessionInputArtifact } from "./session-input-attachments.js";
@@ -90,6 +91,8 @@ export interface AgentMemoryWiringHost {
     "idleMs" | "pollMs"
   >;
   readonly atomicMemoryModelFactory?: () => Promise<AtomicMemoryModelLease>;
+  /** Host-resolved config skeleton; this phase stores it without changing recall behavior. */
+  readonly memoryRecallMode?: MemoryRecallMode;
   /** Foreground guard for experience-ledger bookkeeping (production default 100 ms). */
   readonly experienceFeedbackDeadlineMs?: number;
   /** Host opt-in for experimental learning from purely successful runs. */
@@ -152,6 +155,8 @@ export class AgentMemoryWiring {
   readonly memoryTrustStore: WorkspaceTrustStore;
   readonly memoryWorkspaceKey: string;
   readonly recallTracker: MemoryRecallRequestTracker;
+  /** Resolved once per Run; Wave 2 will branch on this value. */
+  readonly recallMode: MemoryRecallMode;
 
   private readonly experienceReferenceQueries = new Map<string, string>();
   private readonly experienceDiagnosticWrites = new Set<Promise<void>>();
@@ -191,6 +196,7 @@ export class AgentMemoryWiring {
     this.memoryTrustStore =
       options.host.memoryTrustStore ?? new WorkspaceTrustStore({ userStateDirectory: picoHome });
     this.memoryWorkspaceKey = resolvePicoPaths(workDir, { picoHome }).workspace.id;
+    this.recallMode = resolveMemoryRecallMode(options.host.memoryRecallMode);
 
     this.recallTracker = new MemoryRecallRequestTracker({
       record: async (trace) => {
@@ -1144,7 +1150,7 @@ export class AgentMemoryWiring {
   }
 
   private async recordRecallOutcome(
-    mode: MemoryRecallTrace["mode"],
+    mode: "automatic" | "search",
     query: string,
     outcome: MemoryRecallTrace["outcome"],
     queryRef?: MemoryRecallTrace["queryRef"],

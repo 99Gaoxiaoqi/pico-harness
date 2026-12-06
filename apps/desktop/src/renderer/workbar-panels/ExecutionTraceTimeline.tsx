@@ -716,6 +716,8 @@ function MemoryRecallDetail({ memory }: { memory: NonNullable<RuntimeExecutionSt
     disabled: "已禁用",
     admission_denied: "准入拒绝",
     error: "构建失败",
+    fallback: "回退词法检索",
+    skipped_frequency: "低频跳过",
   };
   const states = {
     unchanged: "当前版本一致",
