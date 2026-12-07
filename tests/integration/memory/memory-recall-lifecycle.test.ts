@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
@@ -358,6 +358,119 @@ test("search tool still works after a skipped automatic turn and the stale block
     "the skipped request must not claim the previous automatic block",
   );
   assert.ok(turn2.recalls.some((recall) => recall.recallEventId === search.eventId));
+});
+
+test("unavailable identity is served once and recovers with exactly one rebuild", async (t) => {
+  const f = await fixture(t);
+  const seam = f.wiring as unknown as {
+    currentAutoRecallIdentity(): Promise<
+      { readonly revision: string; readonly settingsVersion: number } | undefined
+    >;
+  };
+  const identity = seam.currentAutoRecallIdentity.bind(f.wiring);
+  let unavailable = true;
+  seam.currentAutoRecallIdentity = async () => (unavailable ? undefined : identity());
+
+  assert.match(
+    (await f.wiring.recallForPrompt({
+      prompt: PROMPT,
+      eventId: EVENT,
+      inheritedConversation: false,
+    })) ?? "",
+    /pnpm build/,
+  );
+  assert.equal(f.automaticBuilds().length, 1);
+  assert.equal(
+    await f.wiring.recallForPrompt({
+      prompt: PROMPT,
+      eventId: EVENT,
+      inheritedConversation: false,
+    }),
+    undefined,
+  );
+  assert.equal(f.automaticBuilds().length, 1, "sentinel marker must skip, not retry");
+
+  unavailable = false;
+  assert.match(
+    (await f.wiring.recallForPrompt({
+      prompt: PROMPT,
+      eventId: EVENT,
+      inheritedConversation: false,
+    })) ?? "",
+    /pnpm build/,
+  );
+  assert.equal(f.automaticBuilds().length, 2, "recovered identity rebuilds exactly once");
+  assert.equal(
+    await f.wiring.recallForPrompt({
+      prompt: PROMPT,
+      eventId: EVENT,
+      inheritedConversation: false,
+    }),
+    undefined,
+  );
+  assert.equal(f.automaticBuilds().length, 2);
+});
+
+test("isolated headless admits automatic recall once across three model turns", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "pico-memory-recall-headless-"));
+  const workDir = join(root, "workspace");
+  const picoHome = join(root, "home");
+  const sessionId = "lifecycle-headless";
+  await mkdir(workDir);
+  await mkdir(picoHome);
+  await writeFile(join(workDir, "probe.txt"), "probe", "utf8");
+  const paths = resolvePicoPaths(workDir, { picoHome });
+  const events = new SqliteRuntimeEventStore({ storageRoot: paths.workspace.root });
+  const lifecycle = new AtomicMemoryLifecycle();
+  t.after(async () => {
+    await lifecycle.close();
+    await globalSessionManager.delete(sessionId, workDir, { picoHome })?.close();
+    events.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  let calls = 0;
+  await executeAgentRuntime(
+    {
+      prompt: PROMPT,
+      dir: workDir,
+      provider: "openai",
+      modelRouteId: "test/test",
+      sessionSelection: { mode: "new", sessionId },
+      permissionMode: "auto",
+      allowedTools: ["read_file"],
+    },
+    {
+      picoHome,
+      reporter: new SilentReporter(),
+      isolatedHeadless: true,
+      atomicMemoryLifecycle: lifecycle,
+      provider: {
+        async generate() {
+          calls += 1;
+          if (calls < 4)
+            return {
+              role: "assistant",
+              content: "",
+              toolCalls: [
+                {
+                  id: `read-${calls}`,
+                  name: "read_file",
+                  arguments: JSON.stringify({ path: join(workDir, "probe.txt") }),
+                },
+              ],
+            };
+          return { role: "assistant", content: "done" };
+        },
+      },
+    },
+  );
+  assert.ok(calls >= 4, "tool turns must keep the same user turn");
+  const recalls = (
+    await events.readSessionEntriesOfKinds(sessionId, ["memory.recall.recorded"])
+  ).entries.flatMap(({ event }) => (event.kind === "memory.recall.recorded" ? [event] : []));
+  const automatic = recalls.filter((event) => event.data.mode === "automatic");
+  assert.equal(automatic.length, 1, "one admission check and trace per user turn");
+  assert.equal(automatic[0]?.data.outcome, "admission_denied");
 });
 
 test("memory defaults parse auto recall scope and reject out-of-range budgets", () => {

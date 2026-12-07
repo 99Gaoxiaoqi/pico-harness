@@ -111,7 +111,7 @@ export interface AgentMemoryWiringHost {
   readonly memoryRecallShadow?: boolean;
   /** "user_turn" builds once per user event; "model_turn" keeps legacy per-turn builds. */
   readonly memoryAutoRecallScope?: MemoryAutoRecallScope;
-  /** Automatic recall budget; preview (3/320) and search (10/5120/480) stay fixed. */
+  /** Automatic recall budget; user config rejects out-of-range values, internal callers clamp. */
   readonly memoryAutoMaxItems?: number;
   readonly memoryAutoMaxTokens?: number;
   /** "always" preserves the existing trigger behavior; "adaptive" gates predictable misses. */
@@ -177,6 +177,9 @@ interface AutoRecallTurnMarker {
   readonly revision: string;
   readonly settingsVersion: number;
 }
+
+const UNAVAILABLE_RECALL_REVISION = "";
+const UNAVAILABLE_RECALL_SETTINGS_VERSION = -1;
 
 /**
  * GOV-26 phase 1：AgentRuntime 的记忆/经验接线。
@@ -992,11 +995,15 @@ export class AgentMemoryWiring {
     const servedTurn = this.autoRecallTurn;
     if (this.autoRecallScope === "user_turn" && servedTurn?.key === recallKey) {
       const identity = await this.currentAutoRecallIdentity();
-      if (
-        identity &&
-        identity.revision === servedTurn.revision &&
-        identity.settingsVersion === servedTurn.settingsVersion
-      ) {
+      const unavailableMarker =
+        servedTurn.revision === UNAVAILABLE_RECALL_REVISION &&
+        servedTurn.settingsVersion === UNAVAILABLE_RECALL_SETTINGS_VERSION;
+      const stillServed = unavailableMarker
+        ? !this.memoryContextBuilder || !identity
+        : identity !== undefined &&
+          identity.revision === servedTurn.revision &&
+          identity.settingsVersion === servedTurn.settingsVersion;
+      if (stillServed) {
         this.autoRecallSkips += 1;
         // The skipped request carries no new block, so the previous automatic
         // candidate must not stay linked to this request's diagnostics.
@@ -1037,6 +1044,7 @@ export class AgentMemoryWiring {
         await this.commitAutoRecall(recallKey);
       } else if (!this.memoryContextBuilder) {
         await this.recordRecallOutcome("automatic", input.prompt, "error", recallQueryRef);
+        await this.commitAutoRecall(recallKey);
       } else {
         const repository = this.memoryRepository!;
         const builder = this.memoryContextBuilder;
@@ -1551,11 +1559,15 @@ export class AgentMemoryWiring {
   private async commitAutoRecall(key: string): Promise<void> {
     if (this.autoRecallScope !== "user_turn") return;
     const identity = await this.currentAutoRecallIdentity();
-    if (!identity) {
-      this.autoRecallTurn = undefined;
-      return;
-    }
-    this.autoRecallTurn = { key, ...identity };
+    // Profiles without a repository cannot read revision/settings, but the turn
+    // is still served: a sentinel keeps later model turns from retrying admission.
+    this.autoRecallTurn = identity
+      ? { key, ...identity }
+      : {
+          key,
+          revision: UNAVAILABLE_RECALL_REVISION,
+          settingsVersion: UNAVAILABLE_RECALL_SETTINGS_VERSION,
+        };
   }
 
   private async recordRecallOutcome(
