@@ -57,6 +57,14 @@ export class MemoryRecallRequestTracker {
     }
   }
 
+  /**
+   * Drop the previous automatic candidate when the current request intentionally
+   * carries no new block (per-user-turn recall). Coverage stays recorded.
+   */
+  releaseAutomatic(): void {
+    this.automatic = undefined;
+  }
+
   async context(messages: readonly Message[]): Promise<MemoryRecallRequestFacts> {
     this.history ??= this.loadHistory();
     await this.history;

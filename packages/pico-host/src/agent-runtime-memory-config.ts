@@ -1,4 +1,5 @@
 import type {
+  MemoryAutoRecallScope,
   MemoryRecallMode,
   MemoryRecallTriggerPolicy,
 } from "@pico/core/atomic-memory-runtime-contracts";
@@ -18,6 +19,11 @@ export interface AgentRuntimeMemoryDependencyConfig {
   readonly webSearchSettings?: RuntimeWebSearchSettings;
   /** Host-resolved memory recall mode; omitted callers read user config. */
   readonly memoryRecallMode?: MemoryRecallMode;
+  /** "user_turn" (default) recalls once per user event; "model_turn" is the legacy path. */
+  readonly memoryAutoRecallScope?: MemoryAutoRecallScope;
+  /** Automatic recall budget; preview and search budgets are independent. */
+  readonly memoryAutoMaxItems?: number;
+  readonly memoryAutoMaxTokens?: number;
   /** Shadow selector observation; never changes the injected lexical block. */
   readonly memoryRecallShadow?: boolean;
   /** Adaptive trigger gate; "always" keeps the existing behavior. */
@@ -33,6 +39,9 @@ export interface AgentRuntimeMemoryConfig {
   /** Fields passed verbatim to AgentMemoryWiringHost. */
   readonly wiring: {
     readonly memoryRecallMode: MemoryRecallMode;
+    readonly memoryAutoRecallScope: MemoryAutoRecallScope;
+    readonly memoryAutoMaxItems: number;
+    readonly memoryAutoMaxTokens: number;
     readonly memoryRecallShadow: boolean;
     readonly memoryRecallTriggerPolicy: MemoryRecallTriggerPolicy;
     readonly memoryRecallTriggerNoHits: number;
@@ -50,6 +59,9 @@ export async function resolveAgentRuntimeMemoryConfig(
     !dependencies.isolatedHeadless &&
     (dependencies.webSearchSettings === undefined ||
       dependencies.memoryRecallMode === undefined ||
+      dependencies.memoryAutoRecallScope === undefined ||
+      dependencies.memoryAutoMaxItems === undefined ||
+      dependencies.memoryAutoMaxTokens === undefined ||
       dependencies.memoryRecallShadow === undefined ||
       dependencies.memoryRecallTriggerPolicy === undefined ||
       dependencies.memoryRecallTriggerNoHits === undefined ||
@@ -69,6 +81,11 @@ export async function resolveAgentRuntimeMemoryConfig(
       memoryRecallMode: resolveMemoryRecallMode(
         dependencies.memoryRecallMode ?? defaults?.memory?.recallMode,
       ),
+      memoryAutoRecallScope:
+        dependencies.memoryAutoRecallScope ?? defaults?.memory?.autoRecallScope ?? "user_turn",
+      memoryAutoMaxItems: dependencies.memoryAutoMaxItems ?? defaults?.memory?.autoMaxItems ?? 4,
+      memoryAutoMaxTokens:
+        dependencies.memoryAutoMaxTokens ?? defaults?.memory?.autoMaxTokens ?? 480,
       memoryRecallShadow:
         dependencies.memoryRecallShadow ?? defaults?.memory?.recallShadow ?? false,
       memoryRecallTriggerPolicy:

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import type {
   ExperienceDiagnostic,
+  MemoryAutoRecallScope,
   MemoryRecallMode,
   MemoryRecallTrace,
   MemoryRecallTriggerPolicy,
@@ -108,6 +109,11 @@ export interface AgentMemoryWiringHost {
   readonly memoryRecallMode?: MemoryRecallMode;
   /** Shadow selector: observe model choices without changing injection. */
   readonly memoryRecallShadow?: boolean;
+  /** "user_turn" builds once per user event; "model_turn" keeps legacy per-turn builds. */
+  readonly memoryAutoRecallScope?: MemoryAutoRecallScope;
+  /** Automatic recall budget; user config rejects out-of-range values, internal callers clamp. */
+  readonly memoryAutoMaxItems?: number;
+  readonly memoryAutoMaxTokens?: number;
   /** "always" preserves the existing trigger behavior; "adaptive" gates predictable misses. */
   readonly memoryRecallTriggerPolicy?: MemoryRecallTriggerPolicy;
   readonly memoryRecallTriggerNoHits?: number;
@@ -165,6 +171,16 @@ export interface PreparedRecallDispatch {
   readonly diagnostic: PreparedMemoryRecallDiagnostic;
 }
 
+/** Run-scoped marker for the served automatic recall turn; no block reuse. */
+interface AutoRecallTurnMarker {
+  readonly key: string;
+  readonly revision: string;
+  readonly settingsVersion: number;
+}
+
+const UNAVAILABLE_RECALL_REVISION = "";
+const UNAVAILABLE_RECALL_SETTINGS_VERSION = -1;
+
 /**
  * GOV-26 phase 1：AgentRuntime 的记忆/经验接线。
  *
@@ -179,6 +195,9 @@ export class AgentMemoryWiring {
   /** Resolved once per Run; Wave 2 will branch on this value. */
   readonly recallMode: MemoryRecallMode;
   readonly recallShadow: boolean;
+  readonly autoRecallScope: MemoryAutoRecallScope;
+  readonly autoMaxItems: number;
+  readonly autoMaxTokens: number;
   readonly recallTriggerPolicy: MemoryRecallTriggerPolicy;
   readonly recallTriggerNoHits: number;
   readonly recallTriggerMaxSkips: number;
@@ -189,6 +208,9 @@ export class AgentMemoryWiring {
   private readonly shadowWrites = new Set<Promise<void>>();
   private readonly surfacedItemIds = new Set<string>();
   private readonly triggerStats = { skipped: 0, forced: 0 };
+  /** Run marker: which user turn automatic recall already served and its validity. */
+  private autoRecallTurn: AutoRecallTurnMarker | undefined;
+  private autoRecallSkips = 0;
   private readonly learningUserInputs = new Set<string>();
   /** Session-local automatic-recall throttle; one workspace per wiring instance. */
   private readonly recallFrequency = new Map<
@@ -233,6 +255,10 @@ export class AgentMemoryWiring {
     this.memoryWorkspaceKey = resolvePicoPaths(workDir, { picoHome }).workspace.id;
     this.recallMode = resolveMemoryRecallMode(options.host.memoryRecallMode);
     this.recallShadow = options.host.memoryRecallShadow === true;
+    this.autoRecallScope =
+      options.host.memoryAutoRecallScope === "model_turn" ? "model_turn" : "user_turn";
+    this.autoMaxItems = boundedInteger(options.host.memoryAutoMaxItems, 4, 1, 10);
+    this.autoMaxTokens = boundedInteger(options.host.memoryAutoMaxTokens, 480, 320, 1024);
     this.recallTriggerPolicy = options.host.memoryRecallTriggerPolicy ?? "always";
     this.recallTriggerNoHits = boundedInteger(options.host.memoryRecallTriggerNoHits, 5, 1, 20);
     this.recallTriggerMaxSkips = boundedInteger(options.host.memoryRecallTriggerMaxSkips, 3, 0, 10);
@@ -952,6 +978,44 @@ export class AgentMemoryWiring {
 
   /** Prompt assembly: automatic recall injection; returns the tail block to append. */
   async recallForPrompt(input: AgentMemoryRecallInput): Promise<string | undefined> {
+    // User-turn identity: the canonical user event wins; a prompt hash covers
+    // callers without event ids so the fallback is still stable across turns.
+    const queryHash = createHash("sha256").update(input.prompt).digest("hex");
+    const turnKey = input.eventId ?? `prompt:${queryHash}`;
+    // Turn marker key: every input that changes the rendered block or its budget.
+    const recallKey = JSON.stringify([
+      this.memoryWorkspaceKey,
+      turnKey,
+      queryHash,
+      this.recallMode,
+      this.autoMaxItems,
+      this.autoMaxTokens,
+      this.recallDecayFactor,
+    ]);
+    const servedTurn = this.autoRecallTurn;
+    if (this.autoRecallScope === "user_turn" && servedTurn?.key === recallKey) {
+      const identity = await this.currentAutoRecallIdentity();
+      const unavailableMarker =
+        servedTurn.revision === UNAVAILABLE_RECALL_REVISION &&
+        servedTurn.settingsVersion === UNAVAILABLE_RECALL_SETTINGS_VERSION;
+      const stillServed = unavailableMarker
+        ? !this.memoryContextBuilder || !identity
+        : identity !== undefined &&
+          identity.revision === servedTurn.revision &&
+          identity.settingsVersion === servedTurn.settingsVersion;
+      if (stillServed) {
+        this.autoRecallSkips += 1;
+        // The skipped request carries no new block, so the previous automatic
+        // candidate must not stay linked to this request's diagnostics.
+        this.recallTracker.releaseAutomatic();
+        logger.debug(
+          { workDir: this.options.workDir, skips: this.autoRecallSkips },
+          "[Memory] automatic recall already served this user turn",
+        );
+        return undefined;
+      }
+      this.autoRecallTurn = undefined;
+    }
     const recallQuery = await resolveMemoryRecallQuery({
       query: input.prompt,
       ...(input.eventId ? { currentEventId: input.eventId } : {}),
@@ -977,8 +1041,10 @@ export class AgentMemoryWiring {
           "admission_denied",
           recallQueryRef,
         );
+        await this.commitAutoRecall(recallKey);
       } else if (!this.memoryContextBuilder) {
         await this.recordRecallOutcome("automatic", input.prompt, "error", recallQueryRef);
+        await this.commitAutoRecall(recallKey);
       } else {
         const repository = this.memoryRepository!;
         const builder = this.memoryContextBuilder;
@@ -991,6 +1057,7 @@ export class AgentMemoryWiring {
             recallQueryRef,
             initialSettings.version,
           );
+          await this.commitAutoRecall(recallKey);
         } else if (isCredentialShapedQuery(memoryRecallRequestText(recallQuery.query))) {
           // Deny before touching the index: a credential-shaped query would make
           // prefix/content retrieval a character-by-character oracle.
@@ -1001,6 +1068,7 @@ export class AgentMemoryWiring {
             recallQueryRef,
             initialSettings.version,
           );
+          await this.commitAutoRecall(recallKey);
         } else if (
           this.recallTriggerPolicy === "adaptive" &&
           (await this.shouldSkipRecallTrigger(input.prompt, recallQuery.query))
@@ -1012,6 +1080,7 @@ export class AgentMemoryWiring {
             recallQueryRef,
             initialSettings.version,
           );
+          await this.commitAutoRecall(recallKey);
         } else if (this.recallTriggerPolicy === "always" && this.consumeRecallFrequencySkip()) {
           await this.recordRecallOutcome(
             "automatic",
@@ -1020,10 +1089,13 @@ export class AgentMemoryWiring {
             recallQueryRef,
             initialSettings.version,
           );
+          await this.commitAutoRecall(recallKey);
         } else {
           const workspaceRoots = this.recallWorkspaceRoots;
           if (!workspaceRoots) throw new Error("Agent memory wiring is not registered");
           const memory = await builder.build(recallQuery.query, {
+            maxItems: this.autoMaxItems,
+            maxTokens: this.autoMaxTokens,
             experienceAllowed: this.experienceRecallAllowed,
             contentRedactor: redactMemoryContent,
             executionTargets: await executionLearningRecallTargets(
@@ -1070,6 +1142,7 @@ export class AgentMemoryWiring {
               recallQueryRef,
               finalSettings.version,
             );
+            await this.commitAutoRecall(recallKey);
           } else if (!finalSettings.enabled || !finalSettings.recallEnabled) {
             await this.recordRecallOutcome(
               "automatic",
@@ -1078,6 +1151,7 @@ export class AgentMemoryWiring {
               recallQueryRef,
               finalSettings.version,
             );
+            await this.commitAutoRecall(recallKey);
           } else {
             if (
               !(
@@ -1110,6 +1184,7 @@ export class AgentMemoryWiring {
               for (const record of memory.items) this.surfacedItemIds.add(record.item.itemId);
             await this.experienceFeedbackRuntime?.recordReferences(memory, recallEventId);
             this.observeAutomaticRecall(memory);
+            await this.commitAutoRecall(recallKey);
             // no_hits/disabled stay silent: no "searched, found nothing" hint is injected.
             if (memory.trace?.outcome === "no_hits" || memory.trace?.outcome === "disabled")
               return undefined;
@@ -1118,6 +1193,7 @@ export class AgentMemoryWiring {
         }
       }
     } catch (error) {
+      this.autoRecallTurn = undefined;
       await this.recordRecallOutcome("automatic", input.prompt, "error", recallQueryRef);
       this.experienceDiagnosticSink("reference", "experience_feedback_unavailable");
       logger.warn(
@@ -1459,6 +1535,41 @@ export class AgentMemoryWiring {
     void pending.finally(() => this.shadowWrites.delete(pending));
   }
 
+  /** Current store/settings identity; undefined when the repository is unavailable. */
+  private async currentAutoRecallIdentity(): Promise<
+    { readonly revision: string; readonly settingsVersion: number } | undefined
+  > {
+    const repository = this.memoryRepository;
+    if (!repository) return undefined;
+    try {
+      const [revision, settings] = await Promise.all([
+        repository.readRecallRevision(),
+        repository.readSettings(this.memoryWorkspaceKey),
+      ]);
+      return { revision, settingsVersion: settings.version };
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * Record the served user turn. Only an explicit user_turn scope skips later
+   * model turns; model_turn keeps the legacy per-turn rebuild for A/B rollback.
+   */
+  private async commitAutoRecall(key: string): Promise<void> {
+    if (this.autoRecallScope !== "user_turn") return;
+    const identity = await this.currentAutoRecallIdentity();
+    // Profiles without a repository cannot read revision/settings, but the turn
+    // is still served: a sentinel keeps later model turns from retrying admission.
+    this.autoRecallTurn = identity
+      ? { key, ...identity }
+      : {
+          key,
+          revision: UNAVAILABLE_RECALL_REVISION,
+          settingsVersion: UNAVAILABLE_RECALL_SETTINGS_VERSION,
+        };
+  }
+
   private async recordRecallOutcome(
     mode: "automatic" | "search",
     query: string,
@@ -1476,7 +1587,9 @@ export class AgentMemoryWiring {
           ...(queryRef ? { queryRef } : {}),
           ...(settingsVersion !== undefined ? { settingsVersion } : {}),
           budget: {
-            ...ATOMIC_MEMORY_CONTEXT_LIMITS[mode],
+            ...(mode === "automatic"
+              ? { maxItems: this.autoMaxItems, maxTokens: this.autoMaxTokens }
+              : ATOMIC_MEMORY_CONTEXT_LIMITS[mode]),
             usedItems: 0,
             usedTokens: 0,
             truncated: false,
