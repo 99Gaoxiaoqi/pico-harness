@@ -17,7 +17,6 @@ import {
   ATOMIC_MEMORY_CONTEXT_LIMITS,
   AtomicMemoryContextBuilder,
   type AtomicMemoryContextOptions,
-  type AtomicMemoryContextResult,
   type AtomicMemorySelectionCandidate,
 } from "@pico/runtime/atomic-memory/context-builder";
 import {
@@ -172,13 +171,11 @@ export interface PreparedRecallDispatch {
   readonly diagnostic: PreparedMemoryRecallDiagnostic;
 }
 
-/** Run-scoped identity of the last automatic recall. Released with the wiring instance. */
-interface AutoRecallState {
+/** Run-scoped marker for the served automatic recall turn; no block reuse. */
+interface AutoRecallTurnMarker {
   readonly key: string;
   readonly revision: string;
   readonly settingsVersion: number;
-  readonly block?: string;
-  readonly result?: AtomicMemoryContextResult;
 }
 
 /**
@@ -208,8 +205,8 @@ export class AgentMemoryWiring {
   private readonly shadowWrites = new Set<Promise<void>>();
   private readonly surfacedItemIds = new Set<string>();
   private readonly triggerStats = { skipped: 0, forced: 0 };
-  /** Single-entry Run cache: the last automatic recall result and its identity. */
-  private autoRecallState: AutoRecallState | undefined;
+  /** Run marker: which user turn automatic recall already served and its validity. */
+  private autoRecallTurn: AutoRecallTurnMarker | undefined;
   private autoRecallSkips = 0;
   private readonly learningUserInputs = new Set<string>();
   /** Session-local automatic-recall throttle; one workspace per wiring instance. */
@@ -982,7 +979,7 @@ export class AgentMemoryWiring {
     // callers without event ids so the fallback is still stable across turns.
     const queryHash = createHash("sha256").update(input.prompt).digest("hex");
     const turnKey = input.eventId ?? `prompt:${queryHash}`;
-    // Run cache key: every input that changes the rendered block or its budget.
+    // Turn marker key: every input that changes the rendered block or its budget.
     const recallKey = JSON.stringify([
       this.memoryWorkspaceKey,
       turnKey,
@@ -992,12 +989,13 @@ export class AgentMemoryWiring {
       this.autoMaxTokens,
       this.recallDecayFactor,
     ]);
-    if (this.autoRecallScope === "user_turn" && this.autoRecallState?.key === recallKey) {
+    const servedTurn = this.autoRecallTurn;
+    if (this.autoRecallScope === "user_turn" && servedTurn?.key === recallKey) {
       const identity = await this.currentAutoRecallIdentity();
       if (
         identity &&
-        identity.revision === this.autoRecallState.revision &&
-        identity.settingsVersion === this.autoRecallState.settingsVersion
+        identity.revision === servedTurn.revision &&
+        identity.settingsVersion === servedTurn.settingsVersion
       ) {
         this.autoRecallSkips += 1;
         // The skipped request carries no new block, so the previous automatic
@@ -1009,7 +1007,7 @@ export class AgentMemoryWiring {
         );
         return undefined;
       }
-      this.autoRecallState = undefined;
+      this.autoRecallTurn = undefined;
     }
     const recallQuery = await resolveMemoryRecallQuery({
       query: input.prompt,
@@ -1178,7 +1176,7 @@ export class AgentMemoryWiring {
               for (const record of memory.items) this.surfacedItemIds.add(record.item.itemId);
             await this.experienceFeedbackRuntime?.recordReferences(memory, recallEventId);
             this.observeAutomaticRecall(memory);
-            await this.commitAutoRecall(recallKey, memory);
+            await this.commitAutoRecall(recallKey);
             // no_hits/disabled stay silent: no "searched, found nothing" hint is injected.
             if (memory.trace?.outcome === "no_hits" || memory.trace?.outcome === "disabled")
               return undefined;
@@ -1187,7 +1185,7 @@ export class AgentMemoryWiring {
         }
       }
     } catch (error) {
-      this.autoRecallState = undefined;
+      this.autoRecallTurn = undefined;
       await this.recordRecallOutcome("automatic", input.prompt, "error", recallQueryRef);
       this.experienceDiagnosticSink("reference", "experience_feedback_unavailable");
       logger.warn(
@@ -1550,18 +1548,14 @@ export class AgentMemoryWiring {
    * Record the served user turn. Only an explicit user_turn scope skips later
    * model turns; model_turn keeps the legacy per-turn rebuild for A/B rollback.
    */
-  private async commitAutoRecall(key: string, result?: AtomicMemoryContextResult): Promise<void> {
+  private async commitAutoRecall(key: string): Promise<void> {
     if (this.autoRecallScope !== "user_turn") return;
     const identity = await this.currentAutoRecallIdentity();
     if (!identity) {
-      this.autoRecallState = undefined;
+      this.autoRecallTurn = undefined;
       return;
     }
-    this.autoRecallState = {
-      key,
-      ...identity,
-      ...(result ? { result, block: result.block } : {}),
-    };
+    this.autoRecallTurn = { key, ...identity };
   }
 
   private async recordRecallOutcome(

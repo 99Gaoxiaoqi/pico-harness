@@ -3,16 +3,20 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { RuntimeCleanupScope } from "@pico/runtime";
+import type { LLMProviderRequestOptions, Message } from "@pico/core";
+import { AtomicMemoryLifecycle, RuntimeCleanupScope } from "@pico/runtime";
 import {
   AtomicMemoryContextBuilder,
   type AtomicMemoryContextOptions,
-  type AtomicMemoryContextResult,
 } from "@pico/runtime/atomic-memory/context-builder";
+import { SilentReporter } from "@pico/runtime/silent-reporter";
 import type { MemoryItemWrite } from "@pico/core/atomic-memory-contracts";
 import type { MemoryAutoRecallScope } from "@pico/core/atomic-memory-runtime-contracts";
+import { executeAgentRuntime, type AgentRuntimeDependencies } from "@pico/pico-host/agent-runtime";
 import { parseUserConfig } from "@pico/pico-host/config/user-config-store";
+import { SqliteRuntimeEventStore } from "@pico/pico-host/product-runtime-event-store";
 import type { Session } from "@pico/pico-host/session";
+import { globalSessionManager } from "@pico/pico-host/session";
 import { WorkspaceTrustStore } from "@pico/pico-host/workspace-trust";
 import { resolvePicoPaths } from "@pico/storage/pico-paths";
 import { SqliteMemoryItemStore } from "@pico/storage/sqlite/sqlite-memory-item-store";
@@ -39,11 +43,6 @@ function memory(content: string, keys: string[], scopeKey: string): MemoryItemWr
 interface BuildCall {
   readonly query: string | undefined;
   readonly options: AtomicMemoryContextOptions;
-}
-
-interface RecallTestSeam {
-  memoryContextBuilder: AtomicMemoryContextBuilder;
-  recallWorkspaceRoots: { assertAllowed(): void };
 }
 
 async function fixture(
@@ -95,10 +94,9 @@ async function fixture(
     allowedTools: () => undefined,
     cleanupScope: cleanup,
   });
-  // Neither field has a production accessor: register() supplies roots and the
-  // builder is created in create(). The test seam is structural and local.
-  const seam = wiring as unknown as RecallTestSeam;
-  seam.recallWorkspaceRoots = { assertAllowed: () => {} };
+  // register() normally supplies the workspace roots; recall only needs the read gate.
+  const wiringSeam = wiring as unknown as { recallWorkspaceRoots: { assertAllowed(): void } };
+  wiringSeam.recallWorkspaceRoots = { assertAllowed: () => {} };
   const builds: BuildCall[] = [];
   const originalBuild = AtomicMemoryContextBuilder.prototype.build;
   t.mock.method(
@@ -119,7 +117,61 @@ async function fixture(
     store.close();
     await rm(root, { recursive: true, force: true });
   });
-  return { wiring, seam, store, paths, builds, automaticBuilds };
+  return { wiring, store, paths, builds, automaticBuilds };
+}
+
+async function runtimeFixture(t: TestContext) {
+  const root = await mkdtemp(join(tmpdir(), "pico-memory-recall-runtime-"));
+  const workDir = join(root, "workspace");
+  const picoHome = join(root, "home");
+  const sessionId = "lifecycle-runtime";
+  await mkdir(workDir);
+  await mkdir(picoHome);
+  const paths = resolvePicoPaths(workDir, { picoHome });
+  const trust = new WorkspaceTrustStore({ userStateDirectory: picoHome });
+  await trust.trust(await trust.canonicalize(workDir));
+  const seedStore = new SqliteMemoryItemStore(join(picoHome, "memory.sqlite"));
+  await seedStore.applyMutations({
+    operationId: "seed",
+    mutations: [
+      {
+        type: "create",
+        item: memory("Release builds use pnpm build.", ["build"], paths.workspace.id),
+      },
+    ],
+  });
+  seedStore.close();
+  const events = new SqliteRuntimeEventStore({ storageRoot: paths.workspace.root });
+  const lifecycle = new AtomicMemoryLifecycle();
+  const builds: BuildCall[] = [];
+  const originalBuild = AtomicMemoryContextBuilder.prototype.build;
+  t.mock.method(
+    AtomicMemoryContextBuilder.prototype,
+    "build",
+    async function (
+      this: AtomicMemoryContextBuilder,
+      query?: string,
+      options: AtomicMemoryContextOptions = {},
+    ) {
+      builds.push({ query, options });
+      return originalBuild.call(this, query, options);
+    },
+  );
+  t.after(async () => {
+    await lifecycle.close();
+    await globalSessionManager.delete(sessionId, workDir, { picoHome })?.close();
+    events.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  return {
+    workDir,
+    picoHome,
+    sessionId,
+    events,
+    lifecycle,
+    trust,
+    automaticBuilds: () => builds.filter((call) => call.options.mode !== "search"),
+  };
 }
 
 test("automatic recall builds once per user turn and reuses the turn after a new event id", async (t) => {
@@ -236,33 +288,76 @@ test("automatic budget defaults to 4/480 and forwards configured bounds", async 
   assert.equal(large.automaticBuilds()[0]?.options.maxTokens, 1024);
 });
 
-test("search remains available after automatic recall is skipped", async (t) => {
-  const f = await fixture(t);
-  assert.match(
-    (await f.wiring.recallForPrompt({
+test("search tool still works after a skipped automatic turn and the stale block is unlinked", async (t) => {
+  const f = await runtimeFixture(t);
+  const observedFacts: Array<NonNullable<LLMProviderRequestOptions["contextFacts"]>> = [];
+  const requests: Message[][] = [];
+  let calls = 0;
+  const dependencies: AgentRuntimeDependencies = {
+    picoHome: f.picoHome,
+    memoryTrustStore: f.trust,
+    atomicMemoryLifecycle: f.lifecycle,
+    reporter: new SilentReporter(),
+    provider: {
+      async generate(messages, _tools, options) {
+        requests.push(structuredClone(messages));
+        observedFacts.push(structuredClone(options!.contextFacts!));
+        if (calls++ === 0)
+          return {
+            role: "assistant",
+            content: "",
+            toolCalls: [
+              {
+                id: "search-build",
+                name: "memory_search",
+                arguments: JSON.stringify({ query: "build release" }),
+              },
+            ],
+          };
+        return { role: "assistant", content: "Done." };
+      },
+    },
+  };
+  await executeAgentRuntime(
+    {
       prompt: PROMPT,
-      eventId: EVENT,
-      inheritedConversation: false,
-    })) ?? "",
-    /pnpm/,
+      dir: f.workDir,
+      provider: "openai",
+      modelRouteId: "test/test",
+      sessionSelection: { mode: "new", sessionId: f.sessionId },
+      allowedTools: ["memory_search"],
+    },
+    dependencies,
   );
-  assert.equal(
-    await f.wiring.recallForPrompt({
-      prompt: PROMPT,
-      eventId: EVENT,
-      inheritedConversation: false,
-    }),
-    undefined,
+  assert.equal(calls, 2, "tool call plus final answer");
+  assert.equal(f.automaticBuilds().length, 1, "the second model turn must skip automatic recall");
+
+  const toolResult = requests[1]!.find((message) => message.toolCallId === "search-build");
+  assert.ok(toolResult, "search tool result must reach the next provider request");
+  assert.match(toolResult.content, /pnpm build/);
+
+  const recalls = (
+    await f.events.readSessionEntriesOfKinds(f.sessionId, ["memory.recall.recorded"])
+  ).entries.flatMap(({ event }) => (event.kind === "memory.recall.recorded" ? [event] : []));
+  const automatic = recalls.filter((event) => event.data.mode === "automatic");
+  const search = recalls.find((event) => event.data.mode === "search");
+  assert.equal(automatic.length, 1);
+  assert.ok(search);
+  assert.equal(search.data.queryRef?.toolCallId, "search-build");
+  assert.equal(search.data.budget.maxItems, 10);
+  assert.equal(search.data.budget.maxTokens, 5_120);
+  assert.equal(search.data.budget.maxItemTokens, 480);
+
+  const turn1 = observedFacts[0]!.memoryRecall!;
+  const turn2 = observedFacts[1]!.memoryRecall!;
+  assert.equal(turn1.coverage, "recorded");
+  assert.ok(turn1.recalls.some((recall) => recall.recallEventId === automatic[0]!.eventId));
+  assert.equal(turn2.coverage, "recorded");
+  assert.ok(
+    !turn2.recalls.some((recall) => recall.recallEventId === automatic[0]!.eventId),
+    "the skipped request must not claim the previous automatic block",
   );
-  const builder = f.seam.memoryContextBuilder;
-  const search: AtomicMemoryContextResult = await builder.build(PROMPT, {
-    mode: "search",
-    trace: {},
-  });
-  assert.match(search.block, /pnpm build/);
-  assert.equal(search.trace?.budget.maxItems, 10);
-  assert.equal(search.trace?.budget.maxTokens, 5_120);
-  assert.equal(search.trace?.budget.maxItemTokens, 480);
+  assert.ok(turn2.recalls.some((recall) => recall.recallEventId === search.eventId));
 });
 
 test("memory defaults parse auto recall scope and reject out-of-range budgets", () => {

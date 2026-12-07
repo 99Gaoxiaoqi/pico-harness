@@ -66,7 +66,7 @@ superseded、stale、low_value 不自动执行。updatedAt 是编辑时间，不
 
 自动召回、主动事实搜索和预览共用 ContextBuilder。先收集路径、完整词和 CJK 双字信号，总量最多32；精确/前缀 key、正文和有限近期补位各有独立窗口，再按授权、生命周期、版本、资格和预算构造低信任原文引用。正文匹配不以“最近500条”作为全库资格边界。长事实优先保留完整条件/否定和原文区间；预算不足时跳过，不能把截断半句变成确定结论。
 
-自动召回默认每个用户轮一次（`defaults.memory.autoRecallScope = "user_turn"`）：同一用户事件 id 在一个 Run 内只构建一次 block，后续模型轮不重复查询、渲染、计数或写 trace，需要更多记忆时由模型调用 `memory_search`。用户轮身份优先取规范用户事件 id，缺失时用 prompt 的稳定 hash。同一用户轮内 memory revision 或设置版本变化时允许重建一次；Run 级缓存只保留最近一次结果与身份，随 wiring 实例释放，不跨 revision 缓存授权或最终正文。`autoRecallScope = "model_turn"` 保留旧行为（每个模型轮重新召回），用于回退与 A/B。自动预算默认 4 项 / 480 tokens，可用 `autoMaxItems`（1..10）与 `autoMaxTokens`（320..1024）调整；只影响自动注入，预览仍为 3 项 / 320 tokens，`memory_search` 仍为 10 项 / 5120 tokens、单项 480。
+自动召回默认每个用户轮一次（`defaults.memory.autoRecallScope = "user_turn"`）：同一用户事件 id 在一个 Run 内只构建一次 block，后续模型轮不重复查询、渲染、计数或写 trace，需要更多记忆时由模型调用 `memory_search`。用户轮身份优先取规范用户事件 id，缺失时用 prompt 的稳定 hash。同一用户轮内 memory revision 或设置版本变化时允许重建一次；Run 内只保留最近一次用户轮的轮标记（key、memory revision、设置版本），随 wiring 实例释放，用于失效判定而不复用 block；真正的跨轮 block 缓存留待 P1。`autoRecallScope = "model_turn"` 保留旧行为（每个模型轮重新召回），用于回退与 A/B。自动预算默认 4 项 / 480 tokens，可用 `autoMaxItems`（1..10）与 `autoMaxTokens`（320..1024）调整；只影响自动注入，预览仍为 3 项 / 320 tokens，`memory_search` 仍为 10 项 / 5120 tokens、单项 480。
 
 “继续”“按刚才方案”等有限续接语，可以从当前同一 session 的规范用户事件向前找有效任务锚点。候选须同工作区、可验证且没有取消/重置等断点；side/继承对话、引用/代码、缺源事件、显式新问题不借别的任务补锚点。查找有条数与长度预算，不能证明就用原问题。锚点只是查询提示，不是新指令、权限或提取来源。
 
