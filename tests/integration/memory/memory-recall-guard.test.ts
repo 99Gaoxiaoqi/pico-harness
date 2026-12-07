@@ -66,6 +66,8 @@ async function fixture(t: TestContext, sessionId: string) {
     picoHome,
     memoryTrustStore: trust,
     atomicMemoryLifecycle: lifecycle,
+    // These tests cover per-model-turn frequency/admission behavior.
+    memoryAutoRecallScope: "model_turn",
     reporter: new SilentReporter(),
     provider,
   });

@@ -143,6 +143,8 @@ test("Memory admission separates recall from extraction across runtime profiles"
             backgroundTrustStore: trust,
             isolatedHeadless: profile === "headless",
             atomicMemoryLifecycle: lifecycle,
+            // This test asserts recall visibility on every provider call.
+            memoryAutoRecallScope: "model_turn",
             reporter: new SilentReporter(),
             atomicMemoryModelFactory: async () => ({
               model: {
