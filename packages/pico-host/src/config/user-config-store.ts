@@ -20,8 +20,10 @@ import { renameWithTransientRetry, syncDirectory } from "@pico/storage";
 import { resolvePicoHome } from "@pico/storage/pico-paths";
 import type { ModelProviderConfig } from "../provider/model-router.js";
 import {
+  MEMORY_AUTO_RECALL_SCOPES,
   MEMORY_RECALL_MODES,
   MEMORY_RECALL_TRIGGER_POLICIES,
+  type MemoryAutoRecallScope,
   type MemoryRecallMode,
   type MemoryRecallTriggerPolicy,
 } from "@pico/core/atomic-memory-runtime-contracts";
@@ -58,6 +60,9 @@ export interface PicoUserConfigDefaults {
   readonly memory?: {
     readonly recallMode?: MemoryRecallMode;
     readonly recallShadow?: boolean;
+    readonly autoRecallScope?: MemoryAutoRecallScope;
+    readonly autoMaxItems?: number;
+    readonly autoMaxTokens?: number;
     readonly recallTriggerPolicy?: MemoryRecallTriggerPolicy;
     readonly recallTriggerNoHits?: number;
     readonly recallTriggerMaxSkips?: number;
@@ -644,13 +649,16 @@ export function parseUserWebSearch(
 const MEMORY_DEFAULT_KEYS = [
   "recallMode",
   "recallShadow",
+  "autoRecallScope",
+  "autoMaxItems",
+  "autoMaxTokens",
   "recallTriggerPolicy",
   "recallTriggerNoHits",
   "recallTriggerMaxSkips",
   "recallDecayFactor",
 ] as const;
 const MEMORY_DEFAULTS_ERROR =
-  "must contain only recallMode:lexical|selector|hybrid, recallShadow:boolean, recallTriggerPolicy:always|adaptive, recallTriggerNoHits:1..20, recallTriggerMaxSkips:0..10 and recallDecayFactor:0.05..1";
+  "must contain only recallMode:lexical|selector|hybrid, recallShadow:boolean, autoRecallScope:user_turn|model_turn, autoMaxItems:1..10, autoMaxTokens:320..1024, recallTriggerPolicy:always|adaptive, recallTriggerNoHits:1..20, recallTriggerMaxSkips:0..10 and recallDecayFactor:0.05..1";
 
 export function parseUserMemory(
   value: unknown,
@@ -666,6 +674,9 @@ export function parseUserMemory(
   const recallMode = value["recallMode"];
   const recallTriggerPolicy = value["recallTriggerPolicy"];
   const recallShadow = value["recallShadow"];
+  const autoRecallScope = value["autoRecallScope"];
+  const autoMaxItems = value["autoMaxItems"];
+  const autoMaxTokens = value["autoMaxTokens"];
   const recallTriggerNoHits = value["recallTriggerNoHits"];
   const recallTriggerMaxSkips = value["recallTriggerMaxSkips"];
   const recallDecayFactor = value["recallDecayFactor"];
@@ -674,6 +685,16 @@ export function parseUserMemory(
     (recallTriggerPolicy !== undefined &&
       !MEMORY_RECALL_TRIGGER_POLICIES.includes(recallTriggerPolicy as MemoryRecallTriggerPolicy)) ||
     (recallShadow !== undefined && typeof recallShadow !== "boolean") ||
+    (autoRecallScope !== undefined &&
+      !MEMORY_AUTO_RECALL_SCOPES.includes(autoRecallScope as MemoryAutoRecallScope)) ||
+    (autoMaxItems !== undefined &&
+      (!Number.isSafeInteger(autoMaxItems) ||
+        (autoMaxItems as number) < 1 ||
+        (autoMaxItems as number) > 10)) ||
+    (autoMaxTokens !== undefined &&
+      (!Number.isSafeInteger(autoMaxTokens) ||
+        (autoMaxTokens as number) < 320 ||
+        (autoMaxTokens as number) > 1024)) ||
     (recallTriggerNoHits !== undefined &&
       (!Number.isSafeInteger(recallTriggerNoHits) ||
         (recallTriggerNoHits as number) < 1 ||
@@ -693,6 +714,9 @@ export function parseUserMemory(
   if (
     recallMode === undefined &&
     recallShadow === undefined &&
+    autoRecallScope === undefined &&
+    autoMaxItems === undefined &&
+    autoMaxTokens === undefined &&
     recallTriggerPolicy === undefined &&
     recallTriggerNoHits === undefined &&
     recallTriggerMaxSkips === undefined &&
@@ -703,6 +727,11 @@ export function parseUserMemory(
   return {
     ...(recallMode !== undefined ? { recallMode: recallMode as MemoryRecallMode } : {}),
     ...(recallShadow !== undefined ? { recallShadow } : {}),
+    ...(autoRecallScope !== undefined
+      ? { autoRecallScope: autoRecallScope as MemoryAutoRecallScope }
+      : {}),
+    ...(autoMaxItems !== undefined ? { autoMaxItems: autoMaxItems as number } : {}),
+    ...(autoMaxTokens !== undefined ? { autoMaxTokens: autoMaxTokens as number } : {}),
     ...(recallTriggerPolicy !== undefined
       ? { recallTriggerPolicy: recallTriggerPolicy as MemoryRecallTriggerPolicy }
       : {}),

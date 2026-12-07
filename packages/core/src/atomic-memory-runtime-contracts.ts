@@ -19,6 +19,13 @@ export type MemoryRecallMode = (typeof MEMORY_RECALL_MODES)[number];
 export const MEMORY_RECALL_TRIGGER_POLICIES = ["always", "adaptive"] as const;
 export type MemoryRecallTriggerPolicy = (typeof MEMORY_RECALL_TRIGGER_POLICIES)[number];
 
+/**
+ * Automatic recall cadence. `user_turn` builds the block once per user event;
+ * `model_turn` keeps the legacy behavior of rebuilding on every model turn.
+ */
+export const MEMORY_AUTO_RECALL_SCOPES = ["user_turn", "model_turn"] as const;
+export type MemoryAutoRecallScope = (typeof MEMORY_AUTO_RECALL_SCOPES)[number];
+
 /** Host identity, never an LLM-selected session identifier. */
 export function memorySessionKey(workspaceKey: string, sessionId: string): string {
   return JSON.stringify([workspaceKey, sessionId]);
