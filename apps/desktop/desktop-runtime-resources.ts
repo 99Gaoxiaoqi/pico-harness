@@ -93,7 +93,7 @@ export function copyDocumentAttachmentWorker(
     platform: "node",
     format: "cjs",
     target: "node22",
-    external: ["pdfjs-dist"],
+    external: ["pdfjs-dist", "@aws-sdk/client-s3"],
     define: { "import.meta.url": "__picoDocumentWorkerUrl" },
     banner: {
       js: 'const __picoDocumentWorkerUrl = require("node:url").pathToFileURL(__filename).href;',
