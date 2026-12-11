@@ -170,6 +170,7 @@
     "node-forge": "1.4.4",
     "node-gyp": "$node-gyp",
     "tar": "8.1.0",
+    "unzipper": "0.12.5",
     "glob": "14.0.7",
     "minimatch@^11.0.6": "11.0.10",
     "cross-spawn": "7.1.2",

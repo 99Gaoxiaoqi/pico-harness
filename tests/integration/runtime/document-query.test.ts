@@ -96,6 +96,7 @@ test(
       bundle: true,
       platform: "node",
       format: "cjs",
+      external: ["@aws-sdk/client-s3"],
       define: { "import.meta.url": "__picoParserUrl" },
       banner: { js: 'const __picoParserUrl = require("node:url").pathToFileURL(__filename).href;' },
     });
