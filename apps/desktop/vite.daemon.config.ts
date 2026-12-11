@@ -22,7 +22,13 @@ export default defineConfig({
       // Keep native addon and parser WASM package boundaries intact. Development
       // resolves them from the workspace; packaging copies dependencies beside
       // the daemon bundle during Electron's dependency-copy phase.
-      external: [nodeSqliteExternal, "fs-native-extensions", "node-pty", "web-tree-sitter"],
+      external: [
+        nodeSqliteExternal,
+        "fs-native-extensions",
+        "node-pty",
+        "web-tree-sitter",
+        "@aws-sdk/client-s3",
+      ],
       output: {
         banner: `globalThis.${bundledModuleUrlGlobal} = require("node:url").pathToFileURL(__filename).href;`,
         entryFileNames: "daemon.cjs",
